@@ -5,17 +5,18 @@
 // catch theirs to show the player a message: a mutation that timed out in
 // production was known to that player and to nobody else. Every one of those
 // call sites goes through `client.mutation` (or `client.action`, or, for a
-// one-shot read, `client.query`), so the report is made there, once, and the caller still receives the same rejection. A
-// caller that drops it still raises `unhandledrejection`: the report marks the
-// error, and `sendableErrorEvent` drops the SDK's second event for it.
+// one-shot read, `client.query`), so the report is made there, once, and the
+// caller still receives the same rejection. A caller that drops it still raises
+// `unhandledrejection`: the report marks the error, and `sendableErrorEvent`
+// drops the SDK's second event for it.
 //
 // A REFUSAL (a `ConvexError`, the app's own "no") and a FAILURE (a timeout, a
 // crash, a lost connection) are told apart by the `kind` tag and the
 // fingerprint, and never share a Sentry issue. Nothing caps the count.
 //
 // A SUBSCRIBED query does not pass there: its error is thrown into the render
-// and captured from the route's boundary, as a new object at every render. Its
-// event is named and stripped in `sendableErrorEvent`, and one Convex request id
+// and captured from the route's boundary, or handed over as a value
+// (`useResilientQuery`), as a new object at every render. Its event is named and stripped in `sendableErrorEvent`, and one Convex request id
 // is sent once.
 //
 // WHAT LEAVES THE DEVICE: the function's name, the Convex request id (the key to
@@ -110,6 +111,10 @@ export function sendableErrorEvent<
     if (feature === undefined && wasReported(hint?.originalException)) {
         return null;
     }
+    // A one-shot read of a query that is also subscribed fails on the same id.
+    if (feature === FEATURE && event.tags?.via === "query") {
+        firstSight(requestIdOf(hint?.originalException));
+    }
     const query = feature === FEATURE ? null : failedQueryOf(hint);
     if (query && !firstSight(query.requestId)) return null;
     if (feature !== FEATURE && !query) return event;
@@ -160,11 +165,18 @@ export function reportMutationFailures(
         };
         (client as unknown as Record<string, unknown>)[via] = ((
             ...params: unknown[]
-        ) =>
-            original(...params).catch((error: unknown) => {
+        ) => {
+            const failed = (error: unknown): never => {
                 report(params[0], error);
                 throw error;
-            })) as unknown;
+            };
+            try {
+                return original(...params).catch(failed);
+            } catch (error) {
+                // `client.query` throws at once a failure it already holds.
+                return failed(error);
+            }
+        }) as unknown;
     };
     wrap("query");
     wrap("mutation");

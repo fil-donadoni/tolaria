@@ -54,6 +54,14 @@ describe("a Worker's handled errors reach Sentry (issue #15354)", () => {
         });
     });
 
+    it("two requests that fail on one cause send it once", () => {
+        const { scope, messages } = worker();
+        const cause = new Error("no such shard");
+        reportFromWorker(cause, "brain-prime", scope);
+        reportFromWorker(cause, "brain-residency", scope);
+        expect(messages).toHaveLength(1);
+    });
+
     it("an unhandled rejection is reported", () => {
         const { scope, messages, reject } = worker();
         reportWorkerRejections(scope);

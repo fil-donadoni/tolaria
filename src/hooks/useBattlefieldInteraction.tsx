@@ -1,3 +1,4 @@
+import { LocalRefusal } from "~/lib/mutation-error";
 import { useEffect, useState } from "react";
 import type { CardInstance, Player } from "~/types/game";
 import type { AbilityMode, ModeSelection } from "@convex/cards/types";
@@ -867,7 +868,7 @@ export function useBattlefieldInteraction(player: Player) {
             if (alreadySelected && card.mustAttack) {
                 const name = getDefinition(displayCardId(card)).name;
                 const msg = `${name} must attack this combat if able`;
-                bufferCtx.reportError(new Error(msg));
+                bufferCtx.reportError(new LocalRefusal(msg));
                 return;
             }
             guardMutation(

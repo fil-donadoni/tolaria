@@ -34,6 +34,8 @@ async function resample(req: FaceResampleRequest): Promise<Blob | null> {
             mode: "cors",
             credentials: "omit",
         });
+        // No WebP of this print: the caller has the jpg to fall back to.
+        if (res.status === 404) return null;
         if (!res.ok) throw new Error(`Art fetch failed: ${res.status}`);
         const decoded = await createImageBitmap(await res.blob());
         try {

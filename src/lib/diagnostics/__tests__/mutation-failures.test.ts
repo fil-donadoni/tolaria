@@ -160,6 +160,22 @@ describe("reportMutationFailures (issue #15346)", () => {
         expect(sink.mock.calls[0]![1]).toMatchObject({ via: "query" });
     });
 
+    it("a query failure thrown at once is reported, and still thrown", () => {
+        const error = serverError("game:x");
+        const client = {
+            query: vi.fn(() => {
+                throw error;
+            }),
+            mutation: vi.fn(),
+            action: vi.fn(),
+        } as unknown as ConvexReactClient;
+        const sink = vi.fn<MutationFailureSink>();
+        reportMutationFailures(client, sink);
+        const read = makeFunctionReference<"query">("game:x");
+        expect(() => client.query(read, {})).toThrow(error);
+        expect(sink).toHaveBeenCalledTimes(1);
+    });
+
     it("a subscribed query's failure is named, stripped and sent once", () => {
         const failure = (id: string) =>
             new Error(

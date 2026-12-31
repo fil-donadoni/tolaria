@@ -88,7 +88,12 @@ export type TreeKeeper = {
 };
 
 /** A search failure, lowered to plain data for the `postMessage` hop. */
-export type BrainError = { name: string; message: string };
+export type BrainError = {
+    name: string;
+    message: string;
+    /** The Worker already had it reported: whoever reads the answer does not. */
+    reported?: boolean;
+};
 
 export type BrainResponse = {
     id: number;

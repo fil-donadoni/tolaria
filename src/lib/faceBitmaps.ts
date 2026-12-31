@@ -171,12 +171,10 @@ function getMember(spawn: () => ResampleWorker): PoolMember {
             const event = e as Partial<ErrorEvent> | undefined;
             // Handled here: not raised a second time on the page.
             event?.preventDefault?.();
-            reportHandledError(
-                new Error(
-                    `Face Worker failed: ${event?.message || "script failed to load"}`
-                ),
-                "face-worker"
-            );
+            const failure = `Face Worker failed: ${event?.message || "script failed to load"}`;
+            // The bug report's console ring reads it here.
+            console.warn(failure);
+            reportHandledError(new Error(failure), "face-worker");
             dropMember(member);
         };
         pool.push(member);

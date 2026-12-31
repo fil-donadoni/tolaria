@@ -176,7 +176,8 @@ function resident(
 function failResidency(id: number, cause: unknown): void {
     const error = toBrainError(cause);
     console.error("[AI] definition shards failed to install", error);
-    post({ id, move: null, trace: null, error });
+    reportFromWorker(cause, "brain-residency");
+    post({ id, move: null, trace: null, error: { ...error, reported: true } });
 }
 
 self.onmessage = (e: MessageEvent<BrainWorkerMessage>) => {
@@ -184,8 +185,8 @@ self.onmessage = (e: MessageEvent<BrainWorkerMessage>) => {
     if (isBrainPrime(message)) {
         // Not chained: the install overlaps whatever is in flight, and a
         // request that needs these shards joins the same in-flight load
-        // (the loader memoises it). A failure here is the request's to
-        // report, when one needs the shard.
+        // (the loader memoises it). Both then fail on one cause, which is
+        // reported once.
         installShards(hintedShardKeys(message.entries, hints)).catch(
             (cause: unknown) => {
                 console.warn("[AI] manifest prime failed", toBrainError(cause));

@@ -32,12 +32,20 @@ const ownScope = (): WorkerScope | null =>
         ? null
         : (self as unknown as WorkerScope);
 
-/** Have the page report an error this Worker handled. Never throws. */
+/** Causes already posted: a clone is a new object, so the page cannot tell that
+ *  two requests failed on the same one. */
+const posted = new WeakSet<object>();
+
+/** Have the page report an error this Worker handled, once. Never throws. */
 export function reportFromWorker(
     cause: unknown,
     source: string,
     scope: WorkerScope | null = ownScope()
 ): void {
+    if (typeof cause === "object" && cause !== null) {
+        if (posted.has(cause)) return;
+        posted.add(cause);
+    }
     const post = (sent: unknown) =>
         scope?.postMessage({ kind: WORKER_ERROR, cause: sent, source });
     try {

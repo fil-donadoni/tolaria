@@ -15,6 +15,7 @@ import { ConvexError } from "convex/values";
 import {
     extractMutationError,
     extractMutationErrorMessage,
+    LocalRefusal,
 } from "../mutation-error";
 
 describe("extractMutationErrorMessage", () => {
@@ -129,6 +130,9 @@ describe("an error shown to the player is reported (issue #15354)", () => {
         const local = new TypeError("x is undefined");
         expect(extractMutationErrorMessage(local)).toBe("x is undefined");
         expect(wasReported(local)).toBe(true);
+        const rule = new LocalRefusal("Must attack this combat if able");
+        expect(extractMutationError(rule).title).toBe(rule.message);
+        expect(wasReported(rule)).toBe(false);
         const refusal = new ConvexError("Not your card");
         expect(extractMutationError(refusal).title).toBe("Not your card");
         expect(wasReported(refusal)).toBe(false);

@@ -29,7 +29,7 @@ const report = { kind: WORKER_ERROR, cause: new Error("shard"), source: "w" };
 
 /** A Worker that posts an error report, then answers — or never does, or
  *  throws, as `mode` says. */
-let mode: "answers" | "silent" | "throws";
+let mode: "answers" | "failed" | "silent" | "throws";
 const prevented = vi.fn();
 class ReportingWorker {
     onmessage: ((e: { data: unknown }) => void) | null = null;
@@ -38,6 +38,11 @@ class ReportingWorker {
         this.onmessage?.({ data: report });
         if (mode === "answers") {
             const data = { id, move: null, trace: null, blob: null };
+            queueMicrotask(() => this.onmessage?.({ data }));
+        }
+        if (mode === "failed") {
+            const error = { name: "Error", message: "shard", reported: true };
+            const data = { id, move: null, trace: null, error };
             queueMicrotask(() => this.onmessage?.({ data }));
         }
         if (mode === "throws") {
@@ -122,6 +127,26 @@ describe("a Worker's page reports its errors (issue #15354)", () => {
             expect(sources()).toEqual(["w", source]);
         }
     );
+
+    it.each(["brain", "judge"] as const)(
+        "%s: a failure the Worker reported is not sent again with its answer",
+        async (name) => {
+            mode = "failed";
+            const answer = channels[name]();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(await answer).toMatchObject({ outcome: "search-error" });
+            expect(sources()).toEqual(["w"]);
+        }
+    );
+
+    it("a consult cut by the device's sleep is no timeout to report", async () => {
+        mode = "silent";
+        const answer = channels.brain();
+        vi.setSystemTime(Date.now() + 60 * 60_000);
+        await vi.advanceTimersByTimeAsync(BRAIN_CONSULT_TIMEOUT_MS);
+        expect(await answer).toMatchObject({ outcome: "timeout" });
+        expect(sources()).toEqual(["w"]);
+    });
 
     it.each([
         ["brain", "brain-worker"],

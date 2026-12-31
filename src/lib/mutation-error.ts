@@ -40,12 +40,18 @@ function infrastructureMessage(message: string): string | undefined {
     return undefined;
 }
 
+/** A rule the page itself tells the player, before asking the server: shown like
+ *  a refusal, and no error to report. */
+export class LocalRefusal extends Error {}
+
 /** Title for a message: friendly text for an infrastructure failure (raw text
  *  goes to the console), else the unwrapped inner message. */
 function displayTitle(error: unknown): string {
     // A failed Convex call is reported already, and one error is sent once:
     // this is for the failure of anything else a caller does beside it.
-    reportHandledError(error, "shown-to-player");
+    if (!(error instanceof LocalRefusal)) {
+        reportHandledError(error, "shown-to-player");
+    }
     const message = error instanceof Error ? error.message : String(error);
     const friendly = infrastructureMessage(message);
     if (friendly === undefined) return shortTitle(message);
@@ -69,7 +75,10 @@ export function convexErrorData(error: unknown): string | undefined {
 export function extractMutationErrorMessage(error: unknown): string {
     const data = convexErrorData(error);
     if (data) return shortTitle(data);
-    if (!(error instanceof Error)) return "Something went wrong";
+    if (!(error instanceof Error)) {
+        reportHandledError(error, "shown-to-player");
+        return "Something went wrong";
+    }
     return displayTitle(error);
 }
 

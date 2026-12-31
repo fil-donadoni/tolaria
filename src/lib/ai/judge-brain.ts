@@ -25,6 +25,7 @@ import type {
     BrainResponse,
 } from "./brain-request";
 import type { BrainPrime } from "./brain-residency";
+import { SUSPENDED_FACTOR } from "./consult-timeout";
 import brainWorkerUrl from "virtual:brain-worker-url";
 import {
     receiveWorkerError,
@@ -89,10 +90,6 @@ export const JUDGE_MS_PER_ITERATION_CEILING = 2_000;
 export function judgeConsultTimeoutMs(iterations: number): number {
     return iterations * JUDGE_MS_PER_ITERATION_CEILING;
 }
-
-/** A timer that fires this far past its delay did not time a search: the tab
- *  was suspended, and its Workers with it. */
-const SUSPENDED_FACTOR = 1.5;
 
 /** Consecutive Worker failures after which no more are spawned. One retry: a
  *  script that cannot load fails the same way every time. */
@@ -300,12 +297,14 @@ const CLOSED: JudgeAnswer = Object.freeze({
 
 function answerOf(response: BrainResponse): JudgeAnswer {
     if (response.error) {
-        reportHandledError(
-            Object.assign(new Error(response.error.message), {
-                name: response.error.name,
-            }),
-            "judge-search"
-        );
+        if (!response.error.reported) {
+            reportHandledError(
+                Object.assign(new Error(response.error.message), {
+                    name: response.error.name,
+                }),
+                "judge-search"
+            );
+        }
         return { move: null, outcome: "search-error" };
     }
     return {
