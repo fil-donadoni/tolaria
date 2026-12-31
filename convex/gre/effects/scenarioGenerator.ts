@@ -11178,13 +11178,19 @@ function sweepSelector(select: ForEachOp["select"]): SweepSelector | null {
         "set",
         "zone",
         "controller",
+        "owner",
         "filter",
         "excludeSource",
         "excludeTargets",
     ];
     if (!holdsOnlyKeys(select, allowed)) return null;
+    // CR 108.3 — every seeded card is controlled by its owner, so an owner
+    // scope seats like the controller scope of the same player; both at once
+    // are two clauses this board cannot tell apart.
+    if (select.controller !== undefined && select.owner !== undefined)
+        return null;
     const specs = sweepFilterSpecs(select.filter, true);
-    const seats = sweepControllerSeats(select.controller);
+    const seats = sweepControllerSeats(select.controller ?? select.owner);
     if (specs === null || seats === null) return null;
     return { set: "permanents", specs, seats };
 }
@@ -11355,15 +11361,9 @@ function planSweep(
         });
     // A guard no seeded card passes would assert only that nothing happened.
     if (!seats.some((seat) => seat.role === "member")) return null;
-    if (
-        select.controller !== undefined &&
-        typeof select.controller === "object"
-    )
-        recordSlot(
-            req,
-            (select.controller as { target: number }).target,
-            "player"
-        );
+    const scope = select.controller ?? select.owner;
+    if (scope !== undefined && typeof scope === "object")
+        recordSlot(req, (scope as { target: number }).target, "player");
     if (guard !== null) analyseValue(guard.right, req);
     if (outcome.kind === "damage") analyseValue(outcome.amount, req);
     return {

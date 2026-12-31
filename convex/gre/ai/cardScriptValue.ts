@@ -2018,11 +2018,12 @@ function readsEventPlayer(node: unknown): boolean {
 }
 
 /** A `forEach` selector that ranges over every player alike: the players
- *  themselves, or permanents with no `controller` narrowing. */
+ *  themselves, or permanents with no `controller` or `owner` narrowing. */
 function isSymmetricSelector(select: unknown): boolean {
     const sel = select as {
         set?: unknown;
         controller?: unknown;
+        owner?: unknown;
         damagedBySourceThisGame?: unknown;
         excludeTargets?: unknown;
     };
@@ -2030,6 +2031,8 @@ function isSymmetricSelector(select: unknown): boolean {
         sel.set === "players" ||
         (sel.set === "permanents" &&
             sel.controller === undefined &&
+            // CR 108.3 — one player's cards, wherever they are.
+            sel.owner === undefined &&
             // CR 120.1 — the source's damage history is one-sided.
             sel.damagedBySourceThisGame !== true &&
             // CR 115.1 — the sweep spares what its caster chose.

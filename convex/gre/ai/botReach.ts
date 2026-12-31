@@ -72,6 +72,7 @@ import type {
 import { tryGetCardByName, tryGetDefinition } from "../../cards";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { namedSweepsOf, readAsSweep } from "./namedSweep";
+import { sweepScope } from "./sweepScope";
 import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
 import { targetSlotRequirements } from "./targetSlots";
 import { castShape } from "./botReachForm";
@@ -193,7 +194,7 @@ function filteredSweepSurplus(def: CardDefinition): string[] {
     const entries = battlefieldForEaches(def, true, selfEnterEffects(def));
     for (let i = 0; i < entries.length; i++) {
         const { select, effects } = entries[i];
-        if (select.controller !== undefined || !removesSomething(effects))
+        if (sweepScope(select) !== undefined || !removesSomething(effects))
             continue;
         // `sweptTypes` already poses a type filter and a missing filter.
         if (select.filter === undefined || select.filter.type !== undefined)
@@ -246,7 +247,7 @@ function creatureSweepSurplus(def: CardDefinition): string {
     const filters: ReturnType<typeof sweepPermanentFilter>[] = [];
     for (let i = 0; i < entries.length; i++) {
         const { select, effects } = entries[i];
-        if (select.controller !== undefined || !removesSomething(effects))
+        if (sweepScope(select) !== undefined || !removesSomething(effects))
             continue;
         if (!selectsCreatures(select)) continue;
         const filter = sweepPermanentFilter(select.filter);
@@ -353,7 +354,7 @@ function sweptTypes(def: CardDefinition): ReadonlySet<SweepableType> {
     const entries = battlefieldForEaches(def, true, selfEnterEffects(def));
     for (let i = 0; i < entries.length; i++) {
         const { select, effects } = entries[i];
-        if (select.controller !== undefined || !removesSomething(effects))
+        if (sweepScope(select) !== undefined || !removesSomething(effects))
             continue;
         const named =
             select.filter === undefined
@@ -409,7 +410,7 @@ function reachesOpponentSide(
     def: CardDefinition,
     select: BattlefieldForEach["select"]
 ): boolean {
-    const controller = select.controller;
+    const controller = sweepScope(select);
     if (controller === undefined || controller === "opponent") return true;
     if (typeof controller !== "object" || !("target" in controller))
         return false;

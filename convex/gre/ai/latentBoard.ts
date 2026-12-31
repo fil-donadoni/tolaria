@@ -98,6 +98,7 @@ import { isEachPlayerRef } from "./grounding";
 import { phaseHeadOf } from "./triggerHead";
 import { seatTokenYield } from "./tokenYield";
 import { seatCounterYield } from "./counterYield";
+import { sweepScope } from "./sweepScope";
 
 // The Representative Victim lives in its own leaf module (issue #4903), so
 // the context-free ETB valuation can price a TYPED one without importing the
@@ -1469,7 +1470,7 @@ function sweptNetLoss(
     if (select.excludeTargets) return undefined;
     const filter = sweepPermanentFilter(select.filter);
     if (filter === UNREADABLE_SWEEP_FILTER) return undefined;
-    const controller = select.controller;
+    const controller = sweepScope(select);
     if (
         controller !== undefined &&
         controller !== "controller" &&

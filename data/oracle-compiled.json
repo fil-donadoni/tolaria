@@ -88489,7 +88489,7 @@
 
         {"oracleId":"ed1e065d-93b8-4017-9e12-427443548fc5","name":"Ooze Garden","state":"unparsed","poolIn":["modern","legacy","vintage","commander"],"gaps":["6387d8ac4319"]},
 
-        {"oracleId":"ed1e5d24-c8a8-48fe-a88f-1003ad432477","name":"Hurkyl's Recall","state":"ready","poolIn":["premodern","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","moveZone"],"definition":{"name":"Hurkyl's Recall","types":["Instant"],"manaCost":{"X":1,"U":1},"oracleText":"Return all artifacts target player owns to their hand.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Artifact"},"controller":{"target":0}},"effects":[{"op":"moveZone","target":{"ref":"$each"},"to":"hand"}]}],"targetRequirement":{"type":"player","count":1}},"botReach":"played"},
+        {"oracleId":"ed1e5d24-c8a8-48fe-a88f-1003ad432477","name":"Hurkyl's Recall","state":"ready","poolIn":["premodern","modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["forEach","moveZone"],"definition":{"name":"Hurkyl's Recall","types":["Instant"],"manaCost":{"X":1,"U":1},"oracleText":"Return all artifacts target player owns to their hand.","effects":[{"op":"forEach","select":{"set":"permanents","zone":"battlefield","filter":{"type":"Artifact"},"owner":{"target":0}},"effects":[{"op":"moveZone","target":{"ref":"$each"},"to":"hand"}]}],"targetRequirement":{"type":"player","count":1}},"botReach":"played","botStale":true},
 
         {"oracleId":"ed202f1d-3511-45f4-bfbc-e6b76d4311d1","name":"The Valeyard","state":"unparsed","poolIn":["legacy","vintage","commander"],"gaps":["07a3338128d4","ae12d2365c97"]},
 

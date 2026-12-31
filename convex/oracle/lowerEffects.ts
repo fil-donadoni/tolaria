@@ -1658,6 +1658,16 @@ function sweepOps(
             select: { ...mass.select, controller: { target: index.value } },
         };
     }
+    // CR 108.3 — "artifacts TARGET PLAYER owns": the announced player's
+    // cards on every battlefield.
+    if (mass.targetPlayerOwns === true) {
+        const index = slots.allocate({ type: "player", count: 1 });
+        if (!index.ok) return index;
+        subject = {
+            ...subject,
+            select: { ...subject.select, owner: { target: index.value } },
+        };
+    }
     // CR 110.2 — "lands ITS CONTROLLER controls": the head's land controller.
     if (mass.landControllerControls === true) {
         const named = site.antecedents?.landController;
@@ -1777,6 +1787,7 @@ export function destroysEveryLand(effects: readonly EffectOp[]): boolean {
         const filter = select.filter;
         if (
             select.controller !== undefined ||
+            select.owner !== undefined ||
             select.excludeSource === true ||
             select.excludeTargets === true ||
             filter === undefined ||
@@ -8313,6 +8324,7 @@ function lowerSentenceBody(
             if (
                 sentence.subject.targetPlayerControls === true ||
                 sentence.subject.targetOpponentControls === true ||
+                sentence.subject.targetPlayerOwns === true ||
                 sentence.subject.manaValueEqualsSourceCounters !== undefined ||
                 sentence.subject.manaValueAtMostX === true
             )
