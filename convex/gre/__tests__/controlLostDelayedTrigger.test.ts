@@ -163,6 +163,21 @@ describe.each(SOURCES)(
             expect(inOwnersGraveyard(state)).toBe(true);
         });
 
+        it("a source that leaves under another controller ends the watch unfired (CR 400.7)", () => {
+            const state = reanimated(id);
+            applyControlChange(state, "src", "p2", "thief");
+            drain(state);
+            endStep(state);
+            removePermanentTo(state, "src", "graveyard");
+            drain(state);
+            expect(onP1Battlefield(state, "dead")).toBe(true);
+            expect(
+                (state.delayedTriggers ?? []).some(
+                    (t) => t.timing === "control-lost"
+                )
+            ).toBe(false);
+        });
+
         it("a source gone before the creature returns never makes p1 sacrifice it", () => {
             const state = reanimated(id);
             removePermanentTo(state, "src", "graveyard");
