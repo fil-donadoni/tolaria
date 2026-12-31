@@ -3446,6 +3446,7 @@ const EVENT_COUNTERED_PERMANENT_ID = "gen-countered-permanent";
  *  read. Opt-in: a damage event's player builder is deliberately not here. */
 const EVENT_TYPES_ANSWERING_PLAYER_AND_AMOUNT: ReadonlySet<string> = new Set([
     "CREATURE_DIED",
+    "SPELL_CAST",
 ]);
 
 /** A `CREATURE_DIED` the scenario seeds: a creature on no board, controlled by
@@ -3649,6 +3650,7 @@ const EVENT_PLAYER_BUILDERS: Partial<
             spellTypes: FILLER_CARD_DEFINITION.types,
             spellSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
             spellColors: [],
+            spellManaValue: SMOKE_EVENT_AMOUNT,
         }),
     },
     // CR 120.3 — "whenever ~ deals damage to a player, that player …": the
@@ -9050,9 +9052,10 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // firing event's magnitude) it seeds and `predictAmount` reads
             // back, and what it does not model it skips under its own
             // reason. A targeted player (CR 111.2 — "target opponent creates
-            // …") is the announced slot, seeded as the opponent; a ref
-            // controller is not modelled — skip and let the card's own
-            // per-card test cover it.
+            // …") is the announced slot, seeded as the opponent; so is a
+            // player the seeded firing event names ("that player creates …",
+            // `eventPlayerFor`). Any other ref controller is not modelled —
+            // skip and let the card's own per-card test cover it.
             recordMadeToken(op, req);
             if (op.count !== undefined && typeof op.count !== "number")
                 analyseValue(op.count, req);
@@ -9061,7 +9064,10 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             if (
                 typeof op.controller === "object" &&
                 ("target" in op.controller ||
-                    ("ref" in op.controller && op.controller.ref === "$host"))
+                    ("ref" in op.controller &&
+                        (op.controller.ref === "$host" ||
+                            eventPlayerFor(req, op.controller.ref) !==
+                                undefined)))
             )
                 analysePlayer(op.controller, req, false);
             else if (
