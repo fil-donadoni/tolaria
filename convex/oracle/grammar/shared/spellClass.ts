@@ -283,6 +283,12 @@ export function readCastSpellFilter(phrase: string): RuleResult<SpellFilter> {
         if (!one.ok) return one;
         filters.push(one.value);
     }
+    // A noun after the last class ("Beast or Bird creature spell", "red
+    // instant or sorcery spell") narrows BOTH classes, but the halves are read
+    // apart, so it would land on one of them only: an "or" half narrowing on
+    // two fields is refused.
+    if (filters.length === 2 && filters.some((f) => Object.keys(f).length > 1))
+        return fail('a shared noun behind an "or" is not distributed', phrase);
     const union = filters.length === 1 ? filters[0]! : orOfTwo(filters);
     if (
         leading !== null &&
@@ -338,8 +344,9 @@ function castClassFilter(
     // one noun ("artifact creature spell") are an intersection it cannot say.
     if ((value.types?.length ?? 0) > 1 || (value.subtypes?.length ?? 0) > 1)
         return fail("stacked spell types are an intersection", phrase);
-    // CR 715.3 — an Adventure spell has only its alternative characteristics;
-    // nothing pins that the cast event carries them, so the word is refused.
+    // CR 716.3a — an Adventure is cast with only its alternative
+    // characteristics; nothing pins that the cast event carries them, so the
+    // word is refused.
     if (value.subtypes?.includes("Adventure") === true)
         return fail(
             "an Adventure spell's characteristics are not read",

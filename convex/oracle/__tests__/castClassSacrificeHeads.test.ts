@@ -737,10 +737,14 @@ describe("cast / sacrifice / enters heads — refusals stay fail-closed (ADR 010
         "Whenever you cast a historic spell, you gain 1 life.",
         "Whenever you cast a legendary spell, you gain 1 life.",
         "Whenever you cast a kicked spell, you gain 1 life.",
-        // CR 715.3 — an Adventure spell's characteristics are not read.
+        // CR 716.3a — an Adventure's characteristics are not read.
         "Whenever you cast an Adventure spell, you gain 1 life.",
         // Two types on one noun are both, which an any-of list cannot say.
         "Whenever you cast an artifact creature spell, you gain 1 life.",
+        // A noun shared by both "or" classes would narrow one half only.
+        "Whenever you cast a Beast or Bird creature spell, you gain 1 life.",
+        "Whenever you cast a red instant or sorcery spell, you gain 1 life.",
+        "Whenever an opponent casts a green or white creature spell, you gain 1 life.",
         // Three classes joined by "or".
         "Whenever you cast an artifact or creature or enchantment spell, you gain 1 life.",
         // A colour adjective beside a colour word.

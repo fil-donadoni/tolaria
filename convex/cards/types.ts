@@ -14536,7 +14536,8 @@ export interface PermanentEnteredEvent {
      *  Snapshotted at `emitPermanentEntered`; absent = entered untapped. */
     enteredTapped?: boolean;
     /** CR 105.2 + CR 603.6a — the entering permanent's colours as it entered,
-     *  continuous effects applied (`getEffectiveColors`): empty for a
+     *  read by the engine's one colour authority (`getEffectiveColors`, the
+     *  same read every colour filter makes): empty for a
      *  colourless permanent (CR 105.2c). Read by `PermanentFilter.colors` /
      *  `excludeColors` on an entry trigger ("whenever another colorless
      *  creature you control enters"). Absent on an event emitted before the
