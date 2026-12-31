@@ -330,6 +330,12 @@ const PERMANENTS: ScenarioSpec = {
                 typeLineSets: [["Creature", "Artifact"]],
                 textChanges: [
                     { kind: "color-word", from: "White", to: "Black" },
+                    {
+                        kind: "land-type",
+                        from: "Swamp",
+                        to: "Island",
+                        duration: END_OF_TURN,
+                    },
                 ],
                 colorSets: [{ colors: ["U"], duration: END_OF_TURN }],
                 subtypeSets: [

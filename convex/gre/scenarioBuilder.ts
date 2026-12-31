@@ -1132,9 +1132,19 @@ function seedOverlayLedgers(
             const holds: NonNullable<CardInstanceState["textChangeHolds"]> = [];
             card.textChangeHolds = holds;
             for (let j = 0; j < textChanges.length; j++) {
+                const { duration, ...change } = textChanges[j];
                 holds.push({
-                    change: { ...textChanges[j] },
+                    change,
                     seq: allocStaticTimestamp(state),
+                    ...(duration
+                        ? {
+                              duration: durationFromSpec(
+                                  state,
+                                  duration,
+                                  mySeatId
+                              ),
+                          }
+                        : {}),
                 });
             }
         }
@@ -1245,7 +1255,12 @@ function lowerOverlays(
     // order to lose.
     const textChangeHolds = card.textChangeHolds ?? [];
     if (textChangeHolds.length > 0) {
-        out.textChanges = bySeq(textChangeHolds).map((h) => ({ ...h.change }));
+        out.textChanges = bySeq(textChangeHolds).map((h) => ({
+            ...h.change,
+            ...(h.duration
+                ? { duration: durationToSpec(h.duration, mySeatId) }
+                : {}),
+        }));
     }
     // Issue #12830 — CR 205.1a / 305.7: the subtype SETS, in timestamp order.
     const subtypeSets = lowerSubtypeSets(
