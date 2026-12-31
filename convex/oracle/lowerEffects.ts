@@ -7448,7 +7448,6 @@ function lowerSentenceBody(
                 const announced = slots.requirements();
                 if (
                     announced.length !== 1 ||
-                    (announced[0]!.count ?? 1) !== 1 ||
                     walk.actedOn !== null ||
                     walk.gatedRemoval ||
                     walk.handledAnother ||

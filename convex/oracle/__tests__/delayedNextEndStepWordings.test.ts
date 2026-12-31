@@ -3,15 +3,15 @@
 // to its owner's hand …":
 //
 //  1. GOLDEN — the whole Compiled Definition:
-//     - Cauldron Dance (its GOLDEN_FIXTURES row): "Return it to your hand …" after a targeted return
-//       (CR 400.3 — a card goes to its owner's hand), and "Its controller
-//       sacrifices it …" after the optional hand drop (CR 701.21a — the
-//       permanent's controller sacrifices it).
+//     - Cauldron Dance (its GOLDEN_FIXTURES row): "Return it to your hand
+//       …" after a targeted return (CR 400.3 — a card goes to its owner's
+//       hand), and "Its controller sacrifices it …" after the optional hand
+//       drop (CR 701.21a — the permanent's controller sacrifices it).
 //     - Celestial Sword: "Its controller sacrifices it …" naming the ONE
 //       announced target of the pump before it (CR 608.2h).
 //  2. REFUSALS — the neighbours stay unparsed: "your hand" on the cleanup
-//     step or on "that card", "Its controller sacrifices it" behind two
-//     announced targets, and "Its controller exiles it".
+//     step or on "that card", "Its controller sacrifices it" behind a second
+//     target, and "Its controller exiles it".
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -148,10 +148,10 @@ describe("delayed next-end-step wordings — refused neighbours (fail-closed)", 
         ).toBe("unparsed");
     });
 
-    // Each first sentence compiles alone ("Tap two target creatures." and
-    // the two pumps are `ready`): only the delayed sentence's lowering
+    // Each first part compiles alone ("Tap two target creatures." and the
+    // pump-then-life pair are `ready`): only the delayed sentence's lowering
     // refuses the card.
-    it('"Its controller sacrifices it" behind one announcement of two targets names no one object', () => {
+    it('"Its controller sacrifices it" behind a sentence acting on a second target names no one object', () => {
         expect(
             compileCard(
                 instant(
@@ -161,11 +161,11 @@ describe("delayed next-end-step wordings — refused neighbours (fail-closed)", 
         ).toBe("unparsed");
     });
 
-    it('"Its controller sacrifices it" behind two announced targets names no one object', () => {
+    it('"Its controller sacrifices it" behind a second announced target is not read (no fixture)', () => {
         expect(
             compileCard(
                 instant(
-                    "Target creature gets +2/+2 until end of turn. Target creature gets -2/-2 until end of turn. Its controller sacrifices it at the beginning of the next end step."
+                    "Target creature gets +3/+3 until end of turn. Target player gains 3 life. Its controller sacrifices it at the beginning of the next end step."
                 )
             ).state
         ).toBe("unparsed");
