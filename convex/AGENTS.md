@@ -210,10 +210,9 @@ shipped bug.**
 
 ## Frontend wiring analysis (mandatory for EVERY new card/mechanic)
 
-A card fully correct in the GRE can be dead in the UI: the client sees only
-**view reducers**, and every reducer can silently drop a field. This is the
-single most common recurring bug class — all server-side tests pass, no
-affordance appears. **Walk the reducers before marking done.**
+A card correct in the GRE can be dead in the UI: the client sees only **view
+reducers**, and each can silently drop a field (the commonest recurring bug:
+server tests pass, no affordance appears). **Walk them before marking done.**
 
 | Reducer                                     | Lives in                                          | Drives                                               | Drop symptom                                                      |
 | ------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------- |
@@ -240,8 +239,7 @@ affordance appears. **Walk the reducers before marking done.**
 The exact mirror of the section above. A card that resolves right AND renders
 right can still be one the Bot never plays — it never enumerates the action,
 cannot answer a choice the card raises, or has no opinion on whether the effect
-is worth anything. Silent in a way the UI case is not: no test reds, the card
-simply never shows up in a game against the Bot.
+is worth anything. Silent: no test reds, the card simply never shows up in a Bot game.
 
 | Seam                                                   | Question                  | What already guards it                                                                  |
 | ------------------------------------------------------ | ------------------------- | --------------------------------------------------------------------------------------- |
@@ -250,8 +248,7 @@ simply never shows up in a game against the Bot.
 | `OP_VALUERS` / `OP_BENEFICENCE`                        | does it know it WANTS to? | both censused in the bot suite; a `"neutral"` sign needs a written reason (issue #3006) |
 
 Declare the outcome in the PR: a `must` blade entry, or one line naming the
-covering seam. Ignored and frozen are both unshipped. Procedure, checklist and
-the failure gallery: `docs/guides/bot-reachability.md`.
+covering seam. Procedure and failure gallery: `docs/guides/bot-reachability.md`.
 
 ## Pending-choice wire safety (CR 406.3)
 
