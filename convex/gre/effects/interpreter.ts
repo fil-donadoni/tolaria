@@ -6739,7 +6739,9 @@ export const OP_EXECUTORS: {
     // target's text uses (CR 612.2), then its replacement from the same
     // family; each pick suspends until answered, and a lone candidate needs
     // no prompt. Skipped when the object is gone (CR 608.2b) or its text uses
-    // no word of the named families.
+    // no word of the named families. Naming a word the text does not use is
+    // legal but changes nothing, so it is never offered: that pick and "no
+    // change" are the same outcome.
     addTextChange(ctx, op) {
         const target = resolveObjectRef(ctx, op.target);
         if (!target) return; // CR 608.2b — the object is gone
