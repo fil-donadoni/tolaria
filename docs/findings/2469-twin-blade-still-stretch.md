@@ -47,3 +47,6 @@ only). Whether this deserves its own ticket depends on whether the same
 entries once they, too, become reachable through granted-ability
 enumeration — worth re-checking the next time a combo-shaped card is worked,
 rather than opening a ticket for one still-`stretch` entry today.
+
+**Update (issue #13714, 2026-12-31).** The `stretch` tier no longer exists (ADR 0070, Amendment I): an entry the
+Bot gets wrong is a row of `convex/gre/ai/blade/knownFailures.ts`.

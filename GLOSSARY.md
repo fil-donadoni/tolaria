@@ -683,8 +683,12 @@ The component that computes the **Bot**'s next move. Distinct from authority: th
 _Avoid_: AI engine, solver
 
 **Test Position**:
-A **Verdict** frozen into a test: the position, a fixed seed, a fixed search budget and the move expected of the **Brain** — or the move it must avoid. There is one tier, _must_. A position enters it only by **Admission**: ten expert players would give the same answer for the same reason, never merely "worse on average". Whether the **Brain** plays it today is not part of the question: one it gets wrong is a **Known Failure**. The **Brain**'s correctness floor, as **Held-out Agreement** is its strength number. A **Verdict** never admitted is only a **Verdict**.
+A **Verdict** frozen into a test: the position, a fixed seed, a fixed search budget and the move expected of the **Brain** — or the move it must avoid. There is one tier, _must_. A position enters it only by **Admission**: ten expert players would give the same answer for the same reason, never merely "worse on average". Whether the **Brain** plays it today is not part of the question: one it gets wrong is a **Known Failure**. It states its lesson in one sentence, its **Moral**; one whose answer is plain to any player is a floor, counted apart. The **Brain**'s correctness floor, as **Held-out Agreement** is its strength number. A **Verdict** never admitted is only a **Verdict**.
 _Avoid_: Blade Scenario (the former name), AI test, benchmark position, puzzle
+
+**Moral**:
+The one sentence a strong player would draw from a **Test Position** after the game. It is the reason all ten experts give the same answer, so two positions with one moral are one too many unless they are the two halves of a **Minimal Pair**.
+_Avoid_: concept (a tag), note (the history of an entry), rule
 
 **Known Failure**:
 A **Test Position** the **Brain** gets wrong today, listed with the issue that owns the fix. The list is held to its claim at every run: a listed position must fail, and the day it passes its row is deleted. It says nothing about the position, whose answer stays the only one; it is a debt of the **Brain**.

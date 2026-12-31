@@ -44,3 +44,6 @@ tally 9), but its neighbours flip by seed, so it was not added as a `must`.
 iterations; a higher budget was not tried. A tally of 10 in one turn is rare, and
 few cards exile from a library by target. It may be a line on a broader
 library-valuation ticket.
+
+**Update (issue #13714, 2026-12-31).** The entry named above was rewritten as "library kill: exiles the last two
+cards instead of adding a blocker"; the probes were made on the old position.

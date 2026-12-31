@@ -22,3 +22,6 @@ each with the same `requireAssertions` error.
 **Fix shape.** The report-only branch owes one trivially true assertion (e.g.
 `expect(result).toBeDefined()`) or `expect.requireAssertions` off for the
 stretch tier only — not a relaxation of the `must` tier.
+
+**Update (issue #13714, 2026-12-31).** Moot: the `stretch` tier and its script no longer exist (ADR 0070,
+Amendment I).

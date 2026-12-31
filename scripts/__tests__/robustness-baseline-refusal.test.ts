@@ -6,7 +6,7 @@ import { robustnessBaselineRefusal } from "../lib/robustness-baseline-refusal";
 // sorcery" baseline row — and left the row; the next health run went RED on
 // "is robust now — delete its baseline row". `land` now refuses that shape.
 const DISCARD = {
-    label: "Discard sorcery with a sacrifice cost: casts it into a full hand",
+    label: "discard with a sacrifice cost: Tendrils of Despair eats the pacified Hill Giant and both last cards, where Duress takes one",
     issue: 4917,
 };
 const GRAPESHOT = {

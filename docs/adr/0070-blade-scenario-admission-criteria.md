@@ -143,3 +143,27 @@ budget is not raised, it is a known failure. An entry that fails on some seeds
 is either a position without one answer, and leaves, or a Bot that is right by
 noise, and is a known failure: the runner calls an entry failed when any of its
 seeds fails.
+
+## Amendment II (2026-12-31, issue #13714): the reviewed set, and what an entry says
+
+Every entry was read again under Amendment I: 356 of the 699 left, 383 were
+written, 343 stayed, most of them moved to the step where waiting loses.
+
+**Who judges an entry.** Four models read the position without the answer, each
+on its own, and all four must give the same move for the same reason. A
+position any of them contests goes to the owner, who rules it. Two moves that
+are equally good make no entry, whatever the matcher accepts: the position is
+changed until one of them is wrong.
+
+**The lesson is written.** `moral` holds the one sentence a strong player would
+draw from the position. Two entries with one moral are one too many, unless
+they are the two halves of a pair, where the same scene asks for opposite plays.
+
+**Plain answers are counted apart.** An entry any player would get right is a
+floor. It stays, marked `obvious`, and a figure about how well the Bot plays
+does not mix it with the rest.
+
+**What tests the engine leaves.** A position whose only question is whether a
+move is offered, paid for or priced is a test of that mechanism and not a
+judgement: it lives in `candidateBoards.helper.ts`, `soleMoveBoards.helper.ts`
+or `mechanismBoards.helper.ts`, runs with the unit tests, and enters no fit.

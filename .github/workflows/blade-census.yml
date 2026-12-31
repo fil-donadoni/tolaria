@@ -36,7 +36,7 @@ on:
             tier:
                 description: "blade tier"
                 type: choice
-                options: [must, stretch]
+                options: [must]
                 default: must
             match:
                 description: "regex over entry labels; empty = the whole tier"
