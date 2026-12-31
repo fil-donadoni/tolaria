@@ -1350,7 +1350,10 @@ export function lowerCondition(
             // CR 601.2h — "it" is the spell another player's (or any) cast
             // head introduced; "when you cast this spell" prints "this spell".
             return head.kind === "spell-cast" && head.scope !== "self"
-                ? { kind: "no-mana-spent-to-cast" }
+                ? {
+                      kind: "no-mana-spent-to-cast",
+                      ...(condition.colored ? { colored: true } : {}),
+                  }
                 : '"no mana was spent to cast it" needs a head that introduced the spell cast';
         case "was-cast":
             // CR 400.7d — "it" is the permanent whose entry this firing is

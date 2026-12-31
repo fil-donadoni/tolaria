@@ -298,6 +298,9 @@ export function commitCast(
     // card asked for (Soul Burn, Sunburst).
     let riders: SpellManaRiders = { ...NO_SPELL_MANA_RIDERS };
     let notedManaSpent: Record<string, number> | undefined;
+    // CR 601.2h — the colours of the mana spent, carried on SPELL_CAST for "if
+    // no colored mana was spent to cast it" (CR 603.4).
+    let manaSpentByColor: Record<string, number> = {};
     if (Object.keys(plan.manaCost).length > 0) {
         const payment = payCastManaCost(
             state,
@@ -318,6 +321,7 @@ export function commitCast(
         );
         riders = payment.riders;
         notedManaSpent = payment.notedManaSpent;
+        manaSpentByColor = payment.manaSpentByColor;
         commitLandsForCost(caster, plan.manaCost);
     }
     // CR 702.132a / 601.2h — the assistant's share of the total cost. It is mana
@@ -340,14 +344,15 @@ export function commitCast(
             haste: riders.haste || payment.riders.haste,
         };
         if (payment.notedManaSpent) {
-            const merged: Record<string, number> = { ...notedManaSpent };
-            const entries2 = Object.entries(payment.notedManaSpent);
-            for (let j = 0; j < entries2.length; j++) {
-                const [color, n] = entries2[j];
-                merged[color] = (merged[color] ?? 0) + n;
-            }
-            notedManaSpent = merged;
+            notedManaSpent = addManaSpent(
+                notedManaSpent,
+                payment.notedManaSpent
+            );
         }
+        manaSpentByColor = addManaSpent(
+            manaSpentByColor,
+            payment.manaSpentByColor
+        );
         commitLandsForCost(assistant, assistCost);
     }
     // CR 601.2h — the mana spent on the total cost: the mana leg as priced
@@ -691,7 +696,7 @@ export function commitCast(
         // CR 601.2i — the spell is cast: make it a public object and let
         // cast triggers fire. The resolver runs the trigger pass once its own
         // resolution completes.
-        emitSpellCastEvent(state, stackItem, manaSpentToCast);
+        emitSpellCastEvent(state, stackItem, manaSpentToCast, manaSpentByColor);
         return stackItem;
     }
 
@@ -708,10 +713,24 @@ export function commitCast(
     // draining first would resolve — or suspend mid-resolution on a choice —
     // the very spell whose trigger has not been placed yet, then bury the
     // half-resolved spell under its own trigger.
-    emitSpellCastEvent(state, stackItem, manaSpentToCast);
+    emitSpellCastEvent(state, stackItem, manaSpentToCast, manaSpentByColor);
     processPendingActionTriggers(state);
     drainAutoPasses(state);
     return stackItem;
+}
+
+/** Two per-colour records of mana spent, summed into a new one. */
+function addManaSpent(
+    a: Record<string, number> | undefined,
+    b: Record<string, number>
+): Record<string, number> {
+    const sum: Record<string, number> = { ...a };
+    const entries = Object.entries(b);
+    for (let i = 0; i < entries.length; i++) {
+        const [color, n] = entries[i];
+        sum[color] = (sum[color] ?? 0) + n;
+    }
+    return sum;
 }
 
 /** CR 601.2h — the units of mana a priced mana leg owes: every pip counts

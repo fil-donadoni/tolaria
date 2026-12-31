@@ -200,6 +200,8 @@ export const EVENT_FIELD_KINDS: {
         casterSpellTypeCountsThisTurn: "scalar",
         casterPriorSpellsThisTurn: "scalar",
         manaSpentToCast: "scalar",
+        // CR 601.2h — a plain colour → amount map.
+        manaSpentToCastByColor: "scalar",
         spellManaValue: "scalar",
     },
     // CR 702.33d — a Kicker was paid.

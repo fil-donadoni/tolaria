@@ -146051,6 +146051,16 @@
         "source": "compiled"
     },
     {
+        "name": "Void Mirror",
+        "scryfallId": "6f906219-7a6a-427b-93c4-4d958cbd171c",
+        "oracleId": "08aaafc7-5fc0-4c28-a361-2a22536ec080",
+        "firstSet": "mh2",
+        "firstPrintId": "6f906219-7a6a-427b-93c4-4d958cbd171c",
+        "firstPrintSet": "mh2",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Void Rend",
         "scryfallId": "2daab74d-d66b-4164-aa19-24e8d5536f7d",
         "oracleId": "713f16db-95ec-479e-a48c-7a69f7668d7f",

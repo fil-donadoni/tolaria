@@ -217,9 +217,9 @@ export type TriggerConditionIR =
     /**
      * CR 601.2h + CR 603.4 — "if no mana was spent to cast it": "it" is the
      * spell a cast head introduced, so lowering refuses it behind any other
-     * head.
+     * head. `colored` is "no colored mana" (CR 105.1).
      */
-    | { readonly kind: "no-mana-spent-to-cast" }
+    | { readonly kind: "no-mana-spent-to-cast"; readonly colored?: true }
     /**
      * CR 603.4 + CR 400.7d — "if you cast it", "if it was cast", "if it
      * wasn't cast", "if you didn't cast it from your hand": "it" is the one
@@ -452,9 +452,11 @@ const ARTICLES: readonly string[] = ["a ", "an "];
 const NO_MANA_ADDED_BY_THIS_ABILITY =
     /^you haven't added mana with this ability this turn$/;
 
-/** `"no mana was spent to cast it"` (CR 601.2h) — "it" only: "this spell"
- *  names the source, a different referent no cast head here introduces. */
-const NO_MANA_SPENT_TO_CAST = /^no mana was spent to cast it$/;
+/** `"no mana was spent to cast it"` / `"no colored mana was spent to cast it"`
+ *  (CR 601.2h) — "it" only: "this spell" names the source, a different
+ *  referent no cast head here introduces. One named colour, or colourless, is
+ *  a question the condition does not hold. */
+const NO_MANA_SPENT_TO_CAST = /^no (colored )?mana was spent to cast it$/;
 
 /** `"they entered or were cast from a graveyard"` (CR 603.4) — both halves
  *  and any graveyard: one half alone, or "your graveyard", is a narrower
@@ -598,8 +600,12 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return ok({
                 kind: "no-mana-added-by-this-ability-this-turn" as const,
             });
-        if (NO_MANA_SPENT_TO_CAST.test(clause))
-            return ok({ kind: "no-mana-spent-to-cast" as const });
+        const noManaSpent = clause.match(NO_MANA_SPENT_TO_CAST);
+        if (noManaSpent !== null)
+            return ok({
+                kind: "no-mana-spent-to-cast" as const,
+                ...(noManaSpent[1] ? { colored: true as const } : {}),
+            });
         if (opensCastProvenance(clause)) {
             const test = castProvenanceRule.run(clause, ctx);
             return test.ok
