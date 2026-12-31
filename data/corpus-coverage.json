@@ -2,40 +2,40 @@
     "corpusUpdatedAt": "2026-12-20T22:02:14.974+00:00",
     "total": {
         "cards": 35423,
-        "grammar": 13649,
-        "handWritten": 1793,
+        "grammar": 13526,
+        "handWritten": 1794,
         "botGap": 319,
-        "untested": 8
+        "untested": 7
     },
     "formats": [
         {
             "format": "standard",
             "cards": 5473,
-            "grammar": 2433,
-            "handWritten": 237,
+            "grammar": 2409,
+            "handWritten": 238,
             "botGap": 31,
-            "untested": 1
+            "untested": 0
         },
         {
             "format": "pioneer",
             "cards": 15412,
-            "grammar": 6905,
-            "handWritten": 388,
+            "grammar": 6851,
+            "handWritten": 389,
             "botGap": 106,
-            "untested": 3
+            "untested": 2
         },
         {
             "format": "modern",
             "cards": 23064,
-            "grammar": 10438,
-            "handWritten": 746,
+            "grammar": 10333,
+            "handWritten": 747,
             "botGap": 197,
-            "untested": 5
+            "untested": 4
         },
         {
             "format": "premodern",
             "cards": 5408,
-            "grammar": 2546,
+            "grammar": 2543,
             "handWritten": 963,
             "botGap": 79,
             "untested": 1
@@ -43,18 +43,18 @@
         {
             "format": "legacy",
             "cards": 32605,
-            "grammar": 13550,
-            "handWritten": 1793,
+            "grammar": 13427,
+            "handWritten": 1794,
             "botGap": 316,
-            "untested": 8
+            "untested": 7
         },
         {
             "format": "vintage",
             "cards": 32605,
-            "grammar": 13550,
-            "handWritten": 1793,
+            "grammar": 13427,
+            "handWritten": 1794,
             "botGap": 316,
-            "untested": 8
+            "untested": 7
         }
     ]
 }
