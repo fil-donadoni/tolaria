@@ -1,12 +1,7 @@
 import { afterAll, describe, it, expect } from "vitest";
 import { createHash } from "node:crypto";
-import {
-    bladeDeckKnowledge,
-    buildBladeState,
-    seatPlayerId,
-    BLADE_SCENARIOS,
-    type BladeScenario,
-} from "../ai/blade";
+import { bladeDeckKnowledge, buildBladeState, seatPlayerId } from "../ai/blade";
+import { pinnedPosition } from "../ai/blade/__tests__/mechanismBoards.helper";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,11 +85,7 @@ const FIXTURES: Fixture[] = [
     },
 ];
 
-function scenarioFor(prefix: string): BladeScenario {
-    const found = BLADE_SCENARIOS.filter((s) => s.label.startsWith(prefix));
-    expect(found).toHaveLength(1);
-    return found[0];
-}
+const scenarioFor = pinnedPosition;
 
 describe("forced-pass fast path: decisions are byte-identical (issue #4460)", () => {
     // Record mode (`bun run bot:refit`, issue #6690).

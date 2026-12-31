@@ -3210,6 +3210,170 @@ export const MECHANISM_BOARDS: BladeScenario[] = [
         expect: { moves: [{ kind: "cast-spell", card: "Living Death" }] },
         note: "Issue #12018, anchor of the hand-cast pair (the control). Three large creature cards in the Bot's graveyard against two small ones on its battlefield: the spell is the whole game. Measured: cast on 20 of 20 seeds, before and after the graveyard-reach change. The board sits at the reward ceiling, so the pick is `material-tiebreak` on every seed, by a margin gap near 280.",
     },
+    {
+        // ADVENTURE reachability (CR 716.3, issue #3303). The bot holds one
+        // card with two castable halves and only two lands: the creature half
+        // ({2}{R}) is unaffordable, the Adventure ({1}{R}) kills the
+        // opponent's only creature outright. Every other line on this board —
+        // pass, play nothing — leaves a 2/2 alive for free.
+        //
+        // The claim is REACHABILITY, not preference, and it is the claim worth
+        // pinning: an Adventure is not a cheaper price for the same spell, it
+        // is a DIFFERENT spell with its own cost, type line and script (CR
+        // 716.3b), reached only if `enumerateMoves` offers the alternative cast
+        // option and the commit path stamps it. Nothing else goes red when that
+        // seam breaks — the bot simply never plays the half, the same silent
+        // failure the ninjutsu entry above exists for.
+        //
+        // It also covers this slice's new Op end to end: Stomp's script is
+        // `suppressDamagePrevention` followed by `dealDamage`, so a valuer or
+        // beneficence row that read the first Op as a reason NOT to cast would
+        // show up here as a bot that declines a free kill.
+        label: "adventure: casts Stomp to kill the blocker, not the Giant it cannot afford",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Bonecrusher Giant", owner: "me", zone: "hand" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        tier: "must",
+        expect: {
+            predicate: (move) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                (move.alternativeCostId ?? "").startsWith("adventure:"),
+            describe: "casts Bonecrusher Giant as its Adventure half (Stomp)",
+        },
+        note: "CR 716.3 Adventure reachability. `MoveMatcher` has no field for `alternativeCostId`, so the predicate shape (as for overload / dash). Also the end-to-end cover for the `suppressDamagePrevention` Op inside Stomp's script.",
+    },
+    {
+        label: "redirection shield: shields ITS OWN side and points the damage at the opponent",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Captain's Maneuver", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Craw Wurm", owner: "opp", zone: "battlefield" },
+                // A library each side, so no line ends in a decking win and
+                // the position does not evaluate flat.
+                { name: "Craw Wurm", owner: "me", zone: "library", count: 15 },
+                { name: "Craw Wurm", owner: "opp", zone: "library", count: 20 },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 5,
+            libraryCount: 0,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        // A PREDICATE, not `moves`: the claim is about the ORIENTATION of two
+        // announced slots, and `MoveMatcher.target` matches when ANY target
+        // resolves to a name — so the blunder and the good play carry the
+        // identical matcher. It is also why this entry does not lower to a
+        // Verdict and obliges no weight refit: nothing here prefers one BOARD
+        // over another, it rejects an announcement that points a gift at the
+        // opponent and a hit at itself.
+        expect: {
+            predicate: (move, state) => {
+                if (!move || move.kind !== "cast-spell") return false;
+                const me = state.players[0]!.id;
+                const sideOf = (t: { type: string; id: string }): string =>
+                    t.type === "player"
+                        ? t.id === me
+                            ? "me"
+                            : "opp"
+                        : state.players.find((p) =>
+                                p.battlefield.some((c) => c.id === t.id)
+                            )?.id === me
+                          ? "me"
+                          : "opp";
+                const [from, to] = move.targets ?? [];
+                if (!from || !to) return false;
+                // CR 614.9 — slot 0 is the SHIELDED recipient and slot 1 the
+                // destination. Shielding the opponent and aiming the damage at
+                // yourself is the same spell run backwards.
+                return sideOf(from) === "me" && sideOf(to) === "opp";
+            },
+            describe:
+                "casts Captain's Maneuver shielding its OWN side (slot 0) and pointing the redirect at the opponent (slot 1)",
+        },
+        note: 'CR 614.9 recipient-keyed redirection (issue #3810). A redirect conserves the stake, so its per-OP beneficence sign is genuinely `"neutral"` and its two announced slots carry OPPOSITE signs — carried per FIELD by `SPLIT_SIGN_OPS` (`gre/ai/beneficence.ts`), which `misdirectedTargetCount` reads to rank sibling target tuples. Proof-of-failure: dropping the `redirectDamage` row from `SPLIT_SIGN_OPS` reds this at EVERY seed — the bot shields the opponent and redirects the damage onto its own face, the Wild Growth gift in a new costume.',
+    },
+    {
+        // FINITE MANA SOURCE — the SPEND half (CR 118.3 / 701.21, issue
+        // #3530). Sandstone Needle on its LAST charge beside two Mountains,
+        // Fireball ({X}{R}) in hand, the opponent at 3. Four mana on the board
+        // and no other way to reach them: X=3 is lethal and it is payable only
+        // by tapping the Needle, which removes its last depletion counter and
+        // sacrifices the land (CR 701.21).
+        //
+        // The pair is the point. A Brain that simply never spends a finite
+        // source passes the entry above and fails this one by casting a
+        // smaller Fireball; a Brain that always spends fails the entry above.
+        // Only one that PRICES the charge — and lets a win dominate it, as
+        // `evaluate`'s terminal band does — answers both.
+        label: "depletion land: spends the last charge because it is the only lethal, before combat",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                {
+                    name: "Sandstone Needle",
+                    owner: "me",
+                    zone: "battlefield",
+                    counters: { depletion: 1 },
+                },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Mountain", owner: "me", zone: "battlefield" },
+                { name: "Fireball", owner: "me", zone: "hand" },
+            ],
+            life: { opp: 3 },
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 200 },
+        tier: "must",
+        // A `predicate`, like the reachability entry above and for a reason
+        // MEASURED on this position: `expect.moves` is what
+        // `verdictsFromRegistry` turns into a fitted verdict (ADR 0124 §5), and
+        // the claim here is a TERMINAL one. A win's magnitude is scaled by no
+        // fittable weight, so the Eval Pair "X=3 over X=2" carries an all-zero
+        // feature basis — it landed in the fit's own CONTRADICTORY bucket
+        // ("identical feature vectors, opposite order") beside every other
+        // win-decided pair, contributing noise to the vector rather than a
+        // preference. The entry still blocks at `must`; what it does not do is
+        // vote on the weights. The entry ABOVE is the half that carries the
+        // preference into the corpus.
+        expect: {
+            predicate: (move) =>
+                move !== null &&
+                move.kind === "cast-spell" &&
+                // X=3 is the lethal one, and only it needs all three sources —
+                // the third being the Needle's last charge.
+                move.chosenX === 3 &&
+                move.tapPlan.length === 3,
+            describe:
+                "casts Fireball for X=3 off all three sources, spending Sandstone Needle's last charge",
+        },
+        note: "Issue #3530, the SPEND half of the pair opened above. Also the guard that the scarcity weight stays under a win: a fit that priced a charge above the terminal band would take the smaller Fireball and this entry reds.",
+    },
 ];
 
 /** The position with this label: a mechanism's own board, else the registry's
@@ -3220,4 +3384,14 @@ export function positionNamed(label: string): BladeScenario {
         findBladeScenario(label);
     if (!found) throw new Error(`no position is labelled "${label}"`);
     return found;
+}
+
+/** The one mechanism board whose label starts with `prefix`: the pinned
+ *  positions of the search and evaluation snapshots, which must not move when
+ *  a `must` entry is corrected. */
+export function pinnedPosition(prefix: string): BladeScenario {
+    const found = MECHANISM_BOARDS.filter((b) => b.label.startsWith(prefix));
+    if (found.length !== 1)
+        throw new Error(`${found.length} boards start with "${prefix}"`);
+    return found[0];
 }

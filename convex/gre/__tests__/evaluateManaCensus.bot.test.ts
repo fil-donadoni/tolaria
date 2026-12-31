@@ -1,11 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-    bladeDeckKnowledge,
-    buildBladeState,
-    seatPlayerId,
-    BLADE_SCENARIOS,
-} from "../ai/blade";
-import { MECHANISM_BOARDS } from "../ai/blade/__tests__/mechanismBoards.helper";
+import { bladeDeckKnowledge, buildBladeState, seatPlayerId } from "../ai/blade";
+import { pinnedPosition } from "../ai/blade/__tests__/mechanismBoards.helper";
 import { cloneGameState } from "../clone";
 import {
     evaluateBreakdown,
@@ -53,11 +48,7 @@ const SEED = 0xb1ade;
 describe("evaluation values and reactive priors are census-cache invariant (issue #4461)", () => {
     for (const prefix of PREFIXES) {
         it(prefix, () => {
-            const starts = (s: { label: string }) => s.label.startsWith(prefix);
-            const own = MECHANISM_BOARDS.filter(starts);
-            const found = own.length ? own : BLADE_SCENARIOS.filter(starts);
-            expect(found).toHaveLength(1);
-            const scenario = found[0];
+            const scenario = pinnedPosition(prefix);
             const state = buildBladeState(scenario);
             const botId = seatPlayerId(state, scenario.bot);
             const oppId = state.players.find((p) => p.id !== botId)!.id;

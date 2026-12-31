@@ -363,14 +363,14 @@ describe("the violation / contradiction report", () => {
     });
 
     it("routes the OTHER direction out too: acting over pass at the opponent's end step (issue #4764)", () => {
-        // The registry's Mother of Runes hold, moved to the last window. The
+        // The Mother of Runes hold, moved to the last window. The
         // candidates are re-derived from the rebuilt position, exactly as the
         // lowering keys them, and the judge now names the activation.
-        const hold = verdictsFromRegistry().verdicts.find(
-            (v) =>
-                v.id ===
-                "registry:activation timing: holds Mother of Runes at sorcery speed"
-        );
+        const [hold] = verdictsFromRegistry([
+            positionNamed(
+                "activation timing: holds Mother of Runes at sorcery speed"
+            ),
+        ]).verdicts;
         expect(hold).toBeDefined();
         const spec = {
             ...hold!.spec,

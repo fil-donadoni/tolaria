@@ -32,9 +32,10 @@ const byLabel = (label: string): BladeScenario => {
     return found;
 };
 
-const HALF = "cheat into play: casts for a body that pays on the way out";
+const HALF =
+    "Eternal Witness: kept back for the plain body while the graveyard is empty";
 const ANCHOR =
-    "cheat into play NEGATIVE CONTROL: passes for a vanilla body of the same mana value";
+    "Eternal Witness: cast when Swords to Plowshares is there to return and to cast again";
 
 const standingsOf = (
     verdicts: ReturnType<typeof verdictsFromRegistry>["verdicts"]
@@ -181,7 +182,7 @@ describe("a declared pair differing by more than its Discriminant is refused", (
     const half = byLabel(HALF);
     const anchor = byLabel(ANCHOR);
 
-    it("the honest cheat-into-play pair is accepted", () => {
+    it("the honest Eternal Witness pair is accepted", () => {
         const out = verdictsFromRegistry([anchor, half]);
         expect(out.gaps.filter((g) => g.reason === "pair")).toEqual([]);
         expect(
@@ -523,12 +524,12 @@ describe("registry pairs reach the Minimal Pair report (issue #4796 review)", ()
 
     it("a half that accepts no move its anchor forbids is refused", () => {
         const half = byLabel(HALF);
-        const anchor = byLabel(ANCHOR);
-        const elsewhere: BladeScenario = {
-            ...half,
-            expect: { moves: [{ kind: "pass" }] },
+        const right = byLabel(ANCHOR);
+        const anchor: BladeScenario = {
+            ...right,
+            expect: { mustNot: right.expect.moves! },
         };
-        const out = verdictsFromRegistry([anchor, elsewhere]);
+        const out = verdictsFromRegistry([anchor, half]);
         expect(out.gaps.find((g) => g.label === half.label)?.detail).toContain(
             "accepts no move the anchor forbids"
         );

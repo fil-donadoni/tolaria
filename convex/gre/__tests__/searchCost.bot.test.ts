@@ -1,11 +1,6 @@
 import { afterAll, afterEach, describe, it, expect, vi } from "vitest";
-import {
-    bladeDeckKnowledge,
-    buildBladeState,
-    seatPlayerId,
-    BLADE_SCENARIOS,
-    type BladeScenario,
-} from "../ai/blade";
+import { bladeDeckKnowledge, buildBladeState, seatPlayerId } from "../ai/blade";
+import { pinnedPosition } from "../ai/blade/__tests__/mechanismBoards.helper";
 import * as clone from "../clone";
 import * as evaluate from "../evaluate";
 import * as moves from "../moves";
@@ -147,11 +142,7 @@ const POSITIONS: Position[] = [
     },
 ];
 
-function scenarioFor(prefix: string): BladeScenario {
-    const found = BLADE_SCENARIOS.filter((s) => s.label.startsWith(prefix));
-    expect(found).toHaveLength(1);
-    return found[0];
-}
+const scenarioFor = pinnedPosition;
 
 /** Count every call to `spy` — the original runs unchanged. */
 function callCount(spy: { mock: { calls: unknown[] } }): () => number {

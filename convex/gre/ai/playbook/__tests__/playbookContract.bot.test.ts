@@ -50,6 +50,7 @@ import type {
     PlaybookSource,
 } from "../types";
 import { positionNamed } from "../../blade/__tests__/mechanismBoards.helper";
+import type { BladeScenario } from "../../blade/types";
 
 const FIXTURE_PATH = fileURLToPath(
     new URL("../playbook-contract.jsonl", import.meta.url)
@@ -81,6 +82,18 @@ const K = 2;
 /** A constant, so the fixture does not move with every catalogue rebuild. */
 const CATALOGUE_VERSION = "contract-fixture";
 
+/** The fixture is shared with the private service, so its positions stay as
+ *  they were written: the land drop is asked before combat, where the `must`
+ *  entry now asks it after. */
+function fixturePosition(label: string): BladeScenario {
+    const scenario = positionNamed(label);
+    if (label !== QUERY_LABEL) return scenario;
+    return {
+        ...scenario,
+        spec: { ...scenario.spec, phase: "PRECOMBAT_MAIN" },
+    };
+}
+
 function entryOfLabel(
     label: string,
     options: {
@@ -89,9 +102,7 @@ function entryOfLabel(
         variant?: string;
     } = {}
 ): PlaybookEntry {
-    const scenario = positionNamed(label);
-    if (!scenario) throw new Error(`no blade entry "${label}"`);
-    const lowered = verdictFromScenario(scenario);
+    const lowered = verdictFromScenario(fixturePosition(label));
     if (!("verdict" in lowered))
         throw new Error(`"${label}" yields no Verdict`);
     const verdict =
