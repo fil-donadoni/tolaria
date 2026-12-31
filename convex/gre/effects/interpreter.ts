@@ -11360,9 +11360,19 @@ function selectForEachMembers(
             return filtered.map((c) => c.id);
         });
     }
-    const ids = owners.flatMap((pid) =>
+    const swept = owners.flatMap((pid) =>
         battlefieldIdsFor(ctx, pid, select.filter)
     );
+    // CR 108.3 — "all artifacts target player owns": every battlefield is
+    // swept, and only the named player's own cards stay members.
+    const ownerId =
+        select.owner === undefined
+            ? undefined
+            : (resolvePlayerRef(ctx, select.owner) ?? null);
+    const ids =
+        ownerId === undefined
+            ? swept
+            : swept.filter((id) => ctx.getOwnerId(id) === ownerId);
     // Reflexive self-exclude (issue #1957, Waterspout Elemental — "return all
     // OTHER creatures"): drop the resolving ability/spell's own source from
     // the frozen member set. Mirrors `TargetRequirement.excludeSource`'s

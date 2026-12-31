@@ -149,6 +149,7 @@ function antecedentSweepSubtype(
         earlier.damagedBySourceThisGame === true ||
         JSON.stringify(earlier.controller) !==
             JSON.stringify(select.controller) ||
+        JSON.stringify(earlier.owner) !== JSON.stringify(select.owner) ||
         select.filter?.excludeSubtype !== undefined
     )
         return undefined;

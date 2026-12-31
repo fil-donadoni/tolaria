@@ -59,6 +59,7 @@ import { FEATURE_BASIS } from "./featureBasis";
 import type { OpValue, ValueTag } from "./featureBasis";
 import { seatTokenYield } from "./tokenYield";
 import { seatCounterYield } from "./counterYield";
+import { sweepScope } from "./sweepScope";
 import type {
     Color,
     EffectCardFilter,
@@ -1008,12 +1009,9 @@ function resolveForEachCountAgainstBoard(
         case "players":
             return state.players.length;
         case "permanents": {
-            const pid = select.controller
-                ? resolveFixedPlayerRef(
-                      state,
-                      perspectivePlayerId,
-                      select.controller
-                  )
+            const scope = sweepScope(select);
+            const pid = scope
+                ? resolveFixedPlayerRef(state, perspectivePlayerId, scope)
                 : undefined;
             const cards = pid
                 ? getPlayer(state, pid).battlefield

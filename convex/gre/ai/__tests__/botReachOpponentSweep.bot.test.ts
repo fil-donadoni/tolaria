@@ -92,4 +92,21 @@ describe("Bot-play sweep — a sweep of the opponent's creatures alone (CR 120.3
         );
         posesNothing(getCardByName("Day"));
     });
+
+    it("an owner-scoped sweep reads as that player's side, not every player's (CR 108.3)", () => {
+        posesSurplus(
+            forEachDamage(
+                "damage-owned-by-target-player",
+                { owner: { target: 0 }, filter: { type: "Creature" } },
+                { type: "player", count: 1 }
+            )
+        );
+        posesNothing(
+            forEachDamage(
+                "damage-owned-by-target-self",
+                { owner: { target: 0 }, filter: { type: "Creature" } },
+                { type: "player", count: 1, controller: "you" }
+            )
+        );
+    });
 });

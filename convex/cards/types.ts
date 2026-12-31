@@ -20023,6 +20023,11 @@ export type EffectForEachSelector =
           /** Whose battlefield (CR 109.5 relative selectors). Omitted =
            *  every player's (mass sweeps). */
           controller?: EffectPlayerRef;
+          /** CR 108.3 — "all artifacts target player OWNS": keeps only the
+           *  permanents this player owns, read on every battlefield, so one
+           *  another player controls is a member and one the player controls
+           *  but does not own is not. Composes with `controller` (AND). */
+          owner?: EffectPlayerRef;
           /** Optional type/subtype filter (AND, CR 205). Omitted = all. */
           filter?: EffectCardFilter;
           /** Reflexive self-EXCLUDE (issue #1957, Waterspout Elemental —
