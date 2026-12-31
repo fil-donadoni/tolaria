@@ -8352,10 +8352,16 @@ export interface SpellContext {
         duration?: DurationSpec
     ) => void;
     /** Adds a text-changing effect (CR 612, layer 3) to a target permanent or
-     *  spell. The change rides the target instance, so it lasts indefinitely
-     *  and ends on a zone change (CR 612.6/612.7). Used by Magical Hack /
-     *  Sleight of Mind. No-op if the target has left play / the stack. */
-    addTextChange: (target: TargetSelection, change: TextChange) => void;
+     *  spell. The change rides the target instance and ends on a zone change
+     *  (CR 400.7). `duration` ends it at a phase boundary on a permanent
+     *  ("until end of turn"); omitted lasts indefinitely (CR 611.2a). Used by
+     *  Magical Hack / Sleight of Mind and the `addTextChange` Op. No-op if the
+     *  target has left play / the stack. */
+    addTextChange: (
+        target: TargetSelection,
+        change: TextChange,
+        duration?: DurationSpec
+    ) => void;
     /** The basic land types currently referenced by a target — its land
      *  subtypes plus the types its landwalk keywords reference, read through
      *  any active text changes (CR 612.6). These are the legal `from` choices
@@ -22624,6 +22630,28 @@ export type EffectOp =
           op: "setColor";
           target: EffectObjectSelector;
           colors: Color[];
+          duration?: DurationSpec;
+      }
+    /** CR 612.1 / 613.1c (layer 3, issue #2763) — a one-shot text-changing
+     *  effect: "change the text of <target> by replacing all instances of one
+     *  color word with another[ or one basic land type with another][ until
+     *  end of turn]". A thin declarative skin over `SpellContext.addTextChange`,
+     *  one execution path (ADR 0045). The Op owns both picks, made by the
+     *  resolving controller: the REPLACED word is one the target's text
+     *  actually uses as a word of a family in `kinds` (CR 612.2 — read through
+     *  `getColorWordsPresent` / `getLandTypesPresent`; one candidate is taken
+     *  without a prompt, none skips the Op with no prompt at all), then the
+     *  REPLACEMENT is another word of that same family. `target` is an
+     *  announced slot (a permanent or a spell), `$source` or a forEach `$each`.
+     *  `duration` ends the change at a phase boundary ("until end of turn",
+     *  Crystal Spray); omitted = INDEFINITE (CR 611.2a — Sleight of Mind's
+     *  "This effect lasts indefinitely"), mirroring `setColor`'s split. A
+     *  spell target keeps the change while it is on the stack. Skipped when
+     *  the referenced object is gone (CR 608.2b). */
+    | {
+          op: "addTextChange";
+          target: EffectObjectSelector;
+          kinds: TextChange["kind"][];
           duration?: DurationSpec;
       }
     /** CR 305.7 (layer 4, issue #1083) — replaces a target land's subtypes for

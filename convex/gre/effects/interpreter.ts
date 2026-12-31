@@ -115,11 +115,13 @@ import type {
     PermanentFilter,
     SpellContext,
     TargetSelection,
+    TextChange,
     TokenSpec,
     TriggerGrantPayload,
 } from "../../cards/types";
 import type { DamageSourceFilter } from "../../cards/filters";
 import {
+    BASIC_LAND_SUBTYPES,
     chosenColorOf,
     countGraveyardCardTypes,
     isChoiceCountRange,
@@ -136,6 +138,7 @@ import { getEventFieldRow } from "../../cards/mechanicsRegistry";
 import type { EventFieldFamily } from "../../cards/mechanicsRegistry";
 import { resolveTokenTriggeredAbilities } from "../../cards/tokenTriggeredAbilities";
 import { parseProtectionFromColor } from "../protection";
+import { COLOR_WORD_TO_CODE, COLOR_WORDS } from "../textChanges";
 import { typeLineMatcher } from "../activationPrecondition";
 import {
     parseSnapshotNameRef,
@@ -267,6 +270,23 @@ function chooseHalf(
 }
 
 const HALF_CHOICE_ID = "half";
+
+/** The two picks of an `addTextChange` Op: the word replaced, then its
+ *  replacement. `requestOptionChoice` folds the Op's checkpointed position
+ *  into each key, so fixed ids are unique per Op. */
+const TEXT_CHANGE_FROM_CHOICE_ID = "textChangeFrom";
+const TEXT_CHANGE_TO_CHOICE_ID = "textChangeTo";
+
+function textChangeWordLabel(word: string): string {
+    return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/** A colour word's swatch on its option; a land type has none. */
+function textChangeWordColor(change: TextChange): { color?: Color } {
+    if (change.kind !== "color-word") return {};
+    const color = COLOR_WORD_TO_CODE[change.from];
+    return color ? { color } : {};
+}
 
 type OpOf<K extends EffectOp["op"]> = Extract<EffectOp, { op: K }>;
 
@@ -6713,6 +6733,69 @@ export const OP_EXECUTORS: {
         if (!target) return;
         ctx.setColorOverride(target, op.colors, op.duration);
     },
+    // CR 612.1 / 613.1c layer 3 (issue #2763) — a one-shot text change. A thin
+    // declarative skin over `addTextChange`, ONE execution path (ADR 0045).
+    // The resolving controller picks the REPLACED word among those the
+    // target's text uses (CR 612.2), then its replacement from the same
+    // family; each pick suspends until answered, and a lone candidate needs
+    // no prompt. Skipped when the object is gone (CR 608.2b) or its text uses
+    // no word of the named families. Naming a word the text does not use is
+    // legal but changes nothing, so it is never offered: that pick and "no
+    // change" are the same outcome.
+    addTextChange(ctx, op) {
+        const target = resolveObjectRef(ctx, op.target);
+        if (!target) return; // CR 608.2b — the object is gone
+        const candidates: TextChange[] = [];
+        for (let i = 0; i < op.kinds.length; i++) {
+            const kind = op.kinds[i];
+            const present =
+                kind === "color-word"
+                    ? ctx.getColorWordsPresent(target)
+                    : ctx.getLandTypesPresent(target);
+            for (let j = 0; j < present.length; j++)
+                candidates.push({ kind, from: present[j], to: present[j] });
+        }
+        if (candidates.length === 0) return;
+        const candidateId = (c: TextChange): string =>
+            op.kinds.length > 1 ? `${c.kind}:${c.from}` : c.from;
+        const fromId =
+            candidates.length === 1
+                ? candidateId(candidates[0])
+                : ctx.requestOptionChoice({
+                      playerId: ctx.controller,
+                      choiceId: TEXT_CHANGE_FROM_CHOICE_ID,
+                      prompt: "Replace which word?",
+                      options: candidates.map((c) => ({
+                          id: candidateId(c),
+                          label: textChangeWordLabel(c.from),
+                          ...textChangeWordColor(c),
+                      })),
+                  });
+        if (fromId === undefined) return "suspend";
+        const replaced = candidates.find((c) => candidateId(c) === fromId);
+        if (!replaced) return;
+        const family: readonly string[] =
+            replaced.kind === "color-word" ? COLOR_WORDS : BASIC_LAND_SUBTYPES;
+        const to = ctx.requestOptionChoice({
+            playerId: ctx.controller,
+            choiceId: TEXT_CHANGE_TO_CHOICE_ID,
+            prompt: `Replace "${replaced.from}" with:`,
+            options: family
+                .filter((word) => word !== replaced.from)
+                .map((word) => ({
+                    id: word,
+                    label: textChangeWordLabel(word),
+                    ...textChangeWordColor({ ...replaced, from: word }),
+                })),
+        });
+        if (to === undefined) return "suspend";
+        if (!family.includes(to) || to === replaced.from) return;
+        ctx.addTextChange(
+            target,
+            { kind: replaced.kind, from: replaced.from, to },
+            op.duration
+        );
+    },
     // CR 305.7 layer 4 (issue #1083) — replace a target land's subtypes for a
     // limited duration. A thin declarative skin over `setSubtypesUntil`, ONE
     // execution path (ADR 0045). Skipped when the referenced permanent is
@@ -10595,6 +10678,7 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     airbend:
         "exiles the object through the move that takes both cards, then grants each itself (CR 713.8e)",
     addCardType: BATTLEFIELD_ONLY,
+    addTextChange: BATTLEFIELD_ONLY,
     addSubtype: BATTLEFIELD_ONLY,
     animate: BATTLEFIELD_ONLY,
     attach: BATTLEFIELD_ONLY,

@@ -10157,6 +10157,27 @@ function lowerFrameChain(
                 });
                 break;
             }
+            // CR 612.1 + CR 613.1c (issue #2763) — one text change on a
+            // permanent or a spell, for the printed duration or indefinitely
+            // (CR 611.2a). The same allow-list as a colour change: a player
+            // or a card in another zone has no text this Op reaches.
+            case "changeText": {
+                const target = colorChangeSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                ops.push({
+                    op: "addTextChange",
+                    target: target.value,
+                    kinds: [...frame.kinds],
+                    ...(frame.duration === undefined
+                        ? {}
+                        : { duration: durationSpec(frame.duration) }),
+                });
+                break;
+            }
             // CR 205.1b + CR 613.1d (issue #3725) — one card type added,
             // keeping the object's own, for the printed duration or
             // indefinitely (CR 611.2a). A permanent on the battlefield only.

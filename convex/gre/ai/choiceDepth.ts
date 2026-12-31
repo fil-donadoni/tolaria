@@ -234,6 +234,8 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     setBasePT: false,
     setCardTypes: false,
     addCardType: false,
+    // Suspends for the replaced word (when several) and its replacement.
+    addTextChange: true,
     setColor: false,
     restrictAttackers: false,
     setProtectionFromEverything: false,

@@ -23105,10 +23105,24 @@ export function buildSpellContext(
             }
         },
 
-        addTextChange(target: TargetSelection, change: TextChange): void {
-            // CR 612: the change rides the target instance, so it lasts
-            // indefinitely and ends on a zone change (CR 612.7). Appended so
-            // multiple changes stack in timestamp order (CR 612.6).
+        addTextChange(
+            target: TargetSelection,
+            change: TextChange,
+            duration?: DurationSpec
+        ): void {
+            // CR 612: the change rides the target instance and ends on a zone
+            // change (CR 400.7). Appended so multiple changes stack in
+            // timestamp order (CR 613.7). A `duration` is resolved to its
+            // concrete boundary now (CR 611.2a), like `setColorOverride`'s.
+            const timed = duration
+                ? {
+                      duration: resolveDuration(
+                          duration,
+                          item.controllerId,
+                          state
+                      ),
+                  }
+                : {};
             if (target.type === "permanent") {
                 const found = findOnBattlefield(state, target.id);
                 if (!found) return;
@@ -23117,7 +23131,9 @@ export function buildSpellContext(
                 // from the ledger in CR 612.6 timestamp order.
                 found.card.textChangeHolds = (
                     found.card.textChangeHolds ?? []
-                ).concat([{ change, seq: allocStaticTimestamp(state) }]);
+                ).concat([
+                    { change, seq: allocStaticTimestamp(state), ...timed },
+                ]);
                 syncLayers2to5(state);
             } else if (target.type === "spell") {
                 const si = state.stack.find((s) => s.id === target.id);
@@ -23126,7 +23142,7 @@ export function buildSpellContext(
                 // permanent does; `applySubstitution` reads either shape
                 // (`textChangesOf`, `gre/textChanges.ts`).
                 si.textChangeHolds = (si.textChangeHolds ?? []).concat([
-                    { change, seq: allocStaticTimestamp(state) },
+                    { change, seq: allocStaticTimestamp(state), ...timed },
                 ]);
             }
         },

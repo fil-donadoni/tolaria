@@ -4346,6 +4346,15 @@ const SCENARIO_SKIPS = {
         code: "op-own-tests",
         reason: `Op "addCardType" adds a card type to a permanent (CR 205.1b) — covered by the Op's own interpreter + wire-format tests`,
     },
+    // `addTextChange` (issue #2763) rewrites a colour word or basic land type
+    // in the target's text (CR 612.1, layer 3). The canned filler's text uses
+    // no such word, so the Op would skip without a prompt and the only
+    // outcome left to assert is "nothing changed" — vacuous. The Op earns its
+    // own interpreter + wire-format tests on a target whose text has the words.
+    addTextChange: {
+        code: "op-own-tests",
+        reason: `Op "addTextChange" changes words in an object's text (CR 612.1) — the canned filler has none, so it is covered by the Op's own interpreter + wire-format tests`,
+    },
     // `loseAllAbilities` (issue #2361) strips a permanent's abilities
     // indefinitely (CR 613.1f layer 6). The canned generator seeds a
     // VANILLA filler creature at a permanent slot, so the only outcome
