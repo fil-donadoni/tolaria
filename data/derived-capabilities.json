@@ -1,5 +1,5 @@
 {
-  "cardsRead": 15787,
+  "cardsRead": 15788,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2586,"unread":77},
     {"rule":"in-graveyard.land.enabler","fires":1338,"unread":77},
@@ -41,7 +41,7 @@
     {"rule":"ramp.enabler","fires":972,"unread":0},
     {"rule":"spells-cast.enabler","fires":73,"unread":0},
     {"rule":"spells-cast.payoff","fires":264,"unread":0},
-    {"rule":"artifact-count.enabler","fires":1776,"unread":0},
+    {"rule":"artifact-count.enabler","fires":1777,"unread":0},
     {"rule":"artifact-count.payoff","fires":63,"unread":0},
     {"rule":"cheap-spell.enabler","fires":3378,"unread":0},
     {"rule":"cheap-spell.payoff","fires":235,"unread":0},
@@ -13898,6 +13898,7 @@
     {"id":"0eae2efb-bf25-48ee-9c07-9098008110ad","name":"Void Extrapolator","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","aggro"],"payoff":["in-graveyard.any"]},
     {"id":"6c2e37e2-a4bd-4f90-9191-3125784a3369","name":"Void Grafter","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters"]},
     {"id":"ef7ac731-b31e-4404-a3d5-fb865822958a","name":"Void Helix","enabler":["cheap-spell","removal.creature","direct-damage"],"payoff":["ramp"],"hate":["aggro"]},
+    {"id":"6f906219-7a6a-427b-93c4-4d958cbd171c","name":"Void Mirror","enabler":["artifact-count"],"payoff":[]},
     {"id":"2daab74d-d66b-4164-aa19-24e8d5536f7d","name":"Void Rend","enabler":["cheap-spell","removal.permanent"],"payoff":[]},
     {"id":"94efe426-0fb2-4a24-9b50-914e48105b57","name":"Void Snare","enabler":["cheap-spell","removal.permanent"],"payoff":[]},
     {"id":"3d8a7aee-6403-44ce-a119-66147aa311fd","name":"Void Squall","enabler":["cheap-spell","removal.permanent"],"payoff":["ramp"]},
