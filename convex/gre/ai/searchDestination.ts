@@ -334,6 +334,50 @@ export function choiceFindDestination(
     return moveDestinationFor(ops, choiceOp.bind);
 }
 
+/** The zone the cards picked at `choice` go to when the controller pays every
+ *  optional price the script offers: {@link choiceFindDestination} with the
+ *  moves on the UNPAID arm of the controller's own `mayPay` set aside ("if you
+ *  don't, put it into its owner's graveyard"). That arm runs only on a decline
+ *  the searcher chooses, so it is no destination the find is forced into.
+ *  `undefined` under the same fail-closed contract. Pure. */
+export function choiceFindDestinationWhenPaid(
+    state: GameState,
+    choice: PendingChoice
+): SearchFindDestination | undefined {
+    const item = choiceStackItem(state, choice.stackItemId);
+    if (!item || item.controllerId !== choice.playerId) return undefined;
+    const script = resolvingEffectScript(item);
+    if (!script) return undefined;
+    const ops = flattenOps(script, []);
+    const choiceOp = choiceOpFor(ops, choice.choiceId);
+    if (!choiceOp) return undefined;
+    const payBinds = new Set<string>();
+    for (let i = 0; i < ops.length; i++) {
+        const op = ops[i];
+        if (op.op === "mayPay" && op.player === "controller" && op.bind) {
+            payBinds.add(op.bind);
+        }
+    }
+    const declined = new Set<EffectOp>();
+    for (let i = 0; i < ops.length; i++) {
+        const op = ops[i];
+        if (op.op !== "if") continue;
+        const predicate = op.predicate as Record<string, unknown>;
+        if (
+            typeof predicate.binding !== "string" ||
+            Object.keys(predicate).length !== 1 ||
+            !payBinds.has(predicate.binding)
+        ) {
+            continue;
+        }
+        flattenOps(op.else ?? [], []).forEach((o) => declined.add(o));
+    }
+    return moveDestinationFor(
+        ops.filter((o) => !declined.has(o)),
+        choiceOp.bind
+    );
+}
+
 /** Whether a string names `bind` itself or a path off it (`$picked`,
  *  `$picked.manaValue`) — the spellings a later Op reads a binding through. */
 function namesBinding(value: string, bind: string): boolean {
@@ -344,14 +388,107 @@ function namesBinding(value: string, bind: string): boolean {
     );
 }
 
-/** Whether anything in `value` reads `bind`, OTHER than the three sites the
+/** Whether `value` reads `bind` anywhere other than as the picks' mana value,
+ *  `{ sum: { of: { ref: bind }, read: "manaValue" } }`: the read a comparison
+ *  or a price makes of what was found. */
+function readsBindingBeyondManaValue(value: unknown, bind: string): boolean {
+    if (typeof value === "string") return namesBinding(value, bind);
+    if (Array.isArray(value)) {
+        return value.some((v) => readsBindingBeyondManaValue(v, bind));
+    }
+    if (!value || typeof value !== "object") return false;
+    const rec = value as Record<string, unknown>;
+    const sum = rec.sum as Record<string, unknown> | undefined;
+    const of = sum?.of as Record<string, unknown> | undefined;
+    if (
+        sum &&
+        of?.ref === bind &&
+        Object.keys(of).length === 1 &&
+        sum.read === "manaValue"
+    ) {
+        return Object.entries({ ...rec, ...sum }).some(
+            ([k, v]) =>
+                k !== "sum" &&
+                k !== "of" &&
+                readsBindingBeyondManaValue(v, bind)
+        );
+    }
+    return Object.values(rec).some((v) => readsBindingBeyondManaValue(v, bind));
+}
+
+/** Whether `op` does nothing but move or reveal the picks bound at `bind`
+ *  under the controller, offer the controller an optional payment priced at
+ *  most by the picks' mana value, or branch on such a payment's answer into
+ *  more of the same. None of these charges anything the searcher cannot
+ *  decline. */
+function onlyHandlesTheFind(op: EffectOp, bind: string): boolean {
+    const rec = op as unknown as Record<string, unknown>;
+    if (op.op === "moveZone" || op.op === "reveal") {
+        const { cards, ...rest } = rec;
+        return (
+            (cards as { ref?: unknown } | undefined)?.ref === bind &&
+            rec.bind === undefined &&
+            (op.op === "reveal" || rec.player === "controller") &&
+            !readsBindingBeyondManaValue(rest, bind)
+        );
+    }
+    if (op.op === "mayPay") {
+        return (
+            rec.player === "controller" &&
+            !readsBindingBeyondManaValue(rec, bind)
+        );
+    }
+    if (op.op === "if") {
+        const predicate = rec.predicate as Record<string, unknown>;
+        return (
+            typeof predicate.binding === "string" &&
+            Object.keys(predicate).length === 1 &&
+            armsOnlyHandleTheFind(rec, bind)
+        );
+    }
+    return false;
+}
+
+/** Whether both arms of the `if` record hold only {@link onlyHandlesTheFind}
+ *  Ops. */
+function armsOnlyHandleTheFind(
+    rec: Record<string, unknown>,
+    bind: string
+): boolean {
+    const arms = [
+        ...((rec.then as EffectOp[] | undefined) ?? []),
+        ...((rec.else as EffectOp[] | undefined) ?? []),
+    ];
+    return arms.every((o) => onlyHandlesTheFind(o, bind));
+}
+
+/** Whether the `if` record branches on the mana value of the picks bound at
+ *  `bind` ("if that card's mana value is less than or equal to …") into arms
+ *  that only move, reveal or price the find ({@link onlyHandlesTheFind}). The
+ *  empty answer reads a mana value of 0 and moves nothing, so whichever arm a
+ *  find takes, it ends where an optional payment lets the searcher put it. */
+function branchesOnTheFindsManaValue(
+    rec: Record<string, unknown>,
+    bind: string
+): boolean {
+    return (
+        rec.op === "if" &&
+        JSON.stringify(rec.predicate ?? null).includes(`"${bind}"`) &&
+        !readsBindingBeyondManaValue(rec.predicate, bind) &&
+        armsOnlyHandleTheFind(rec, bind)
+    );
+}
+
+/** Whether anything in `value` reads `bind`, OTHER than the sites the
  *  sole-move shape allows: the raising `choice` Op's own `bind` / `id`, the
  *  `cards` of a `moveZone` that moves the picks under the controller and binds
- *  nothing itself, and the `cards` of a `reveal` that binds nothing ("reveal
- *  it, put it into your hand"). A `moveZone` that re-binds what entered
- *  ("sacrifice it at the beginning of the next end step") hands the find to a
- *  later reader, so it counts as a read. A reveal only shows the card to every
- *  player (CR 701.20a): it charges, deals and counts nothing. */
+ *  nothing itself, the `cards` of a `reveal` that binds nothing ("reveal it,
+ *  put it into your hand"), and an `if` that branches on the picks' mana value
+ *  into arms that only move or price them ({@link branchesOnTheFindsManaValue}).
+ *  A `moveZone` that re-binds what entered ("sacrifice it at the beginning of
+ *  the next end step") hands the find to a later reader, so it counts as a
+ *  read. A reveal only shows the card to every player (CR 701.20a): it
+ *  charges, deals and counts nothing. */
 function readsBindingElsewhere(
     value: unknown,
     bind: string,
@@ -367,6 +504,8 @@ function readsBindingElsewhere(
     if (rec === (choiceOp as unknown)) {
         skip.add("bind");
         skip.add("id");
+    } else if (branchesOnTheFindsManaValue(rec, bind)) {
+        return false;
     } else if (
         rec.op === "moveZone" &&
         (rec.cards as { ref?: unknown } | undefined)?.ref === bind

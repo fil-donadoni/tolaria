@@ -151,6 +151,7 @@ import {
 } from "./candidateValue";
 import {
     choiceFindDestination,
+    choiceFindDestinationWhenPaid,
     choicePicksADiscard,
     choicePicksAnImposedExile,
     choicePicksOnlyMoved,
@@ -1486,11 +1487,15 @@ function searchFailToFindIsDominated(
  *
  *  Dominated when ALL of these hold, each a reason finding could hurt:
  *  - the find goes to the searcher's HAND or BATTLEFIELD — an exile, graveyard
- *    or library-top find is a trade the searcher may decline;
+ *    or library-top find is a trade the searcher may decline. A move on the
+ *    unpaid arm of the searcher's own `mayPay` is set aside
+ *    ({@link choiceFindDestinationWhenPaid}): paying puts the find where the
+ *    other moves do, so declining is the searcher's trade to make;
  *  - out of the searcher's OWN library — a find out of an opponent's library
  *    moves their card, not a gain of the searcher's;
  *  - the script only MOVES the picks ({@link choicePicksOnlyMoved}) — no later
- *    Op charges, deals or counts by what was found;
+ *    Op charges, deals or counts by what was found, beyond branching on its
+ *    mana value into arms that move it or price it with an optional payment;
  *  - the library keeps at least `deckingHorizon` cards after the find — below
  *    it the evaluator charges for every card the library loses (CR 104.3c), so
  *    a find has a price the empty answer does not pay;
@@ -1514,7 +1519,9 @@ function failToFindIsDominated(
         bestFindWorth: number;
     }
 ): boolean {
-    if (read.destination !== "hand" && read.destination !== "battlefield") {
+    const destination =
+        read.destination ?? choiceFindDestinationWhenPaid(state, choice);
+    if (destination !== "hand" && destination !== "battlefield") {
         return false;
     }
     if (!read.zoneOwnerIsSearcher) return false;

@@ -29,7 +29,12 @@ import {
     type PendingChoice,
 } from "../../state";
 import { choiceCandidates } from "../choiceCandidates";
-import { choicePicksOnlyMoved } from "../searchDestination";
+import {
+    choiceFindDestinationWhenPaid,
+    choicePicksOnlyMoved,
+} from "../searchDestination";
+import { applyPendingChoiceSubmit } from "../../pendingChoiceSubmit";
+import { transmuteArtifact } from "../../../cards/sets/atq/blue.cards";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import { tinker } from "../../../cards/sets/ulg/blue.cards";
 import { mysticalTutor } from "../../../cards/sets/mir/blue.cards";
@@ -273,5 +278,160 @@ describe("choicePicksOnlyMoved", () => {
         expect(choicePicksOnlyMoved(state, { ...choice, playerId: OPP })).toBe(
             false
         );
+    });
+});
+
+/** A may-search whose find is compared by mana value with 1: a cheaper or
+ *  equal find goes onto the battlefield (plus `cheapArmExtra`), a dearer one
+ *  asks the searcher's `mayPay` for the difference and goes to `unpaidTo` if
+ *  declined. `dearerDirect` replaces that payment with a direct move. */
+function registerManaValueCompare(
+    id: string,
+    opts: {
+        cheapArmExtra?: CardDefinition["effects"];
+        unpaidTo?: "graveyard" | "exile";
+        dearerDirect?: "graveyard";
+    } = {}
+): string {
+    const manaValue = {
+        sum: {
+            of: { ref: "$picked" },
+            read: "manaValue",
+            zone: "library",
+            player: "controller",
+        },
+    };
+    const toZone = (to: string) => ({
+        op: "moveZone",
+        cards: { ref: "$picked" },
+        player: "controller",
+        from: "library",
+        to,
+    });
+    registerTokenDefinition({
+        id,
+        name: `Test ${id}`,
+        rarity: "common",
+        manaCost: { U: 1 },
+        types: ["Sorcery"],
+        effects: [
+            {
+                op: "choice",
+                kind: "search-library",
+                player: "controller",
+                zone: "library",
+                filter: { type: "Artifact" },
+                count: { min: 0, max: 1 },
+                prompt: "Search your library for an artifact card.",
+                bind: "$picked",
+            },
+            {
+                op: "if",
+                predicate: { left: manaValue, op: "le", right: 1 },
+                then: [toZone("battlefield"), ...(opts.cheapArmExtra ?? [])],
+                else: opts.dearerDirect
+                    ? [toZone(opts.dearerDirect)]
+                    : [
+                          {
+                              op: "mayPay",
+                              player: "controller",
+                              cost: {
+                                  genericEqualTo: {
+                                      difference: { from: manaValue, minus: 1 },
+                                  },
+                              },
+                              prompt: "Pay the difference?",
+                              bind: "$paid",
+                          },
+                          {
+                              op: "if",
+                              predicate: { binding: "$paid" },
+                              then: [toZone("battlefield")],
+                              else: [toZone(opts.unpaidTo ?? "graveyard")],
+                          },
+                      ],
+            },
+            { op: "libraryLook", action: "shuffle", player: "controller" },
+        ],
+    } as CardDefinition);
+    return id;
+}
+
+describe("a find compared by mana value, with the difference payable (CR 701.23b)", () => {
+    it("Transmute Artifact's search drops the empty branch", () => {
+        const state = makeState({
+            players: [
+                makePlayer(ME, {
+                    battlefield: [
+                        makeInstance(ornithopter().id, {
+                            id: "sac-artifact",
+                            controllerId: ME,
+                            ownerId: ME,
+                        }),
+                    ],
+                    library: Array.from({ length: ROOMY }, () =>
+                        makeInstance(juggernaut().id, {
+                            controllerId: ME,
+                            ownerId: ME,
+                            zone: "library",
+                        })
+                    ),
+                }),
+                makePlayer(OPP),
+            ],
+        });
+        pushSpell(state, transmuteArtifact().id, ME);
+        resolveTopOfStack(state);
+        const sac = state.pendingChoices![0];
+        applyPendingChoiceSubmit(state, {
+            playerId: ME,
+            stackItemId: sac.stackItemId,
+            step: sac.step,
+            choiceId: sac.choiceId,
+            cardInstanceIds: ["sac-artifact"],
+        });
+        const choice = state.pendingChoices![0];
+        expect(choice.kind).toBe("search-library");
+        expect(choicePicksOnlyMoved(state, choice)).toBe(true);
+        expect(choiceFindDestinationWhenPaid(state, choice)).toBe(
+            "battlefield"
+        );
+        expect(keys(state, choice)).toEqual(["search-library:Juggernaut"]);
+    });
+
+    it("keeps the empty branch when an arm of the comparison charges something", () => {
+        const { state, choice } = openSearchChoice(
+            registerManaValueCompare("test-14453-arm-charges", {
+                cheapArmExtra: [
+                    { op: "loseLife", player: "controller", amount: 3 },
+                ],
+            }),
+            Array.from({ length: ROOMY }, () => juggernaut().id)
+        );
+        expect(choicePicksOnlyMoved(state, choice)).toBe(false);
+        expect(keys(state, choice)).toContain(NONE);
+    });
+
+    it("keeps the empty branch when the dearer find goes to the graveyard with no payment offered", () => {
+        const { state, choice } = openSearchChoice(
+            registerManaValueCompare("test-14453-no-payment", {
+                dearerDirect: "graveyard",
+            }),
+            Array.from({ length: ROOMY }, () => juggernaut().id)
+        );
+        expect(choicePicksOnlyMoved(state, choice)).toBe(true);
+        expect(choiceFindDestinationWhenPaid(state, choice)).toBeUndefined();
+        expect(keys(state, choice)).toContain(NONE);
+    });
+
+    it("sets aside only the unpaid arm of the searcher's own payment", () => {
+        const { state, choice } = openSearchChoice(
+            registerManaValueCompare("test-14453-paid"),
+            Array.from({ length: ROOMY }, () => juggernaut().id)
+        );
+        expect(choiceFindDestinationWhenPaid(state, choice)).toBe(
+            "battlefield"
+        );
+        expect(keys(state, choice)).not.toContain(NONE);
     });
 });
