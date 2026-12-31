@@ -5459,6 +5459,8 @@ const youControlHostRule: Rule<StaticClauseIR> = pattern(
 // ── Frame: the equipped creature (CR 301.5a) ──────────────────────────────
 
 const EQUIPPED_SUBJECT = /^Equipped creature (.+)$/;
+const EQUIPPED_QUOTED_GRANT =
+    /^(?:gets ([+-]\d+)\/([+-]\d+) and )?has ("[^"]+")$/;
 
 /**
  * "Equipped creature gets +N/+N[ and has <keyword list>]" and "Equipped
@@ -5469,8 +5471,9 @@ const EQUIPPED_SUBJECT = /^Equipped creature (.+)$/;
  * card must be an Equipment (CR 301.5): CR 301.5f lets any permanent say
  * "equipped creature", but no golden pins a non-Equipment printing it, so the
  * sentence there is refused, not read. The P/T clause may count a set ("for
- * each artifact you control", `readCountedPump`). Every tail beyond the P/T
- * clause and one keyword list — a quoted ability, "loses", "is every creature
+ * each artifact you control", `readCountedPump`). The P/T clause may also be
+ * followed by ONE quoted ability ("… and has \"{T}: …\""), or the quoted
+ * ability may stand alone. Every other tail — "loses", "is every creature
  * type", "can't block" — fails the frame whole.
  */
 const equippedHostRule: Rule<StaticClauseIR> = rule(
@@ -5488,6 +5491,33 @@ const equippedHostRule: Rule<StaticClauseIR> = rule(
         if (loses !== undefined) {
             if (!loses.ok) return loses;
             return ok({ kind: "equipped-host" as const, effects: loses.value });
+        }
+        // CR 113.1a — "[gets +N/+N and ]has \"<ability>\"": the quoted
+        // ability is read on the creature that gains it, by the shared
+        // reader the characteristic sentence uses (`readPredicateGrant`).
+        const quoted = match[1]!.match(EQUIPPED_QUOTED_GRANT);
+        if (quoted !== null) {
+            const grant = readPredicateGrant(
+                quoted[3]!,
+                "Creature",
+                ctx as ParseContext
+            );
+            if (!grant.ok) return grant;
+            return ok({
+                kind: "equipped-host" as const,
+                effects: [
+                    ...(quoted[1] !== undefined
+                        ? [
+                              {
+                                  kind: "pt-buff" as const,
+                                  power: signedModifier(quoted[1]),
+                                  toughness: signedModifier(quoted[2]!),
+                              },
+                          ]
+                        : []),
+                    ...grant.value,
+                ],
+            });
         }
         // CR 509.1b — "gets +N/+N and can't be blocked": the P/T clause and
         // the evasion no creature satisfies, the `unblockable` keyword the
