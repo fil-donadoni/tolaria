@@ -1132,7 +1132,8 @@ function legalNamePool(
 
 /**
  * Case-folded (matching `nameRegistry`'s own `.toLowerCase()` convention,
- * ADR 0057) pool of Premodern POOL-MEMBER card names, read from the generated, committed `data/oracle-legality.json`.
+ * ADR 0057) pool of Premodern POOL-MEMBER card names, read from the
+ * generated, committed `data/oracle-legality.json`.
  *
  * Despite the name, this deliberately INCLUDES cards Scryfall lists as
  * `banned` (and `restricted`), not just `legal` — pool membership and ban
