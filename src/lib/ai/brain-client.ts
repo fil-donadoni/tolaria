@@ -114,6 +114,7 @@ export {
     BRAIN_CONSULT_TIMEOUT_MS,
     BRAIN_CONSULT_TRANSPORT_MARGIN_MS,
 } from "./consult-timeout";
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 
 /** How many CONSECUTIVE Worker failures give up on the Worker and hand the rest
  *  of the game to the in-thread fallback (issue #3040).
@@ -260,6 +261,7 @@ function createBrainChannel(): BrainChannel {
             } catch (cause: unknown) {
                 // Whoever waits for an idle Bot never costs the Bot its move.
                 console.error("[AI] busy listener failed", cause);
+                reportHandledError(cause, "brain-busy-listener");
             }
         }
     }
@@ -343,6 +345,12 @@ function createBrainChannel(): BrainChannel {
      *  this thread instead of being reported as a dead end. */
     function handleWorkerFailure(e: unknown): void {
         const reason = describeWorkerFailure(e);
+        // The Worker runs no Sentry SDK: its death is reported from here
+        // (issue #15354).
+        reportHandledError(
+            new Error(`Brain Worker failed: ${reason}`),
+            "brain-worker"
+        );
 
         const dead = worker;
         worker = null;
@@ -831,6 +839,14 @@ function fromResponse(
     via: "worker" | "inline"
 ): BrainResult {
     if (res.error) {
+        // A throw inside the Worker (or the in-thread fallback) reaches the page
+        // only as this structured answer, so it is reported here (issue #15354).
+        reportHandledError(
+            Object.assign(new Error(res.error.message), {
+                name: res.error.name,
+            }),
+            "brain-search"
+        );
         return {
             move: null,
             trace: null,
