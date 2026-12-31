@@ -31,10 +31,11 @@
 //   SHIPPED by #2765: Shoreline Raider — the CR 702.16a SUBTYPE protection
 //   quality (not CR 702.16k, a player quality that already shipped).
 //
+//   SHIPPED: Breaking Wave — its tapped/untapped split reads
+//   `EffectCardFilter.tapped`; see its active `CardDefinition` below.
+//
 //   OWNED BY A CAPABILITY ISSUE:
 //     Crystal Spray      -> #2763  one-shot text-changing Op (CR 612)
-//     Breaking Wave      -> #3714  `EffectCardFilter.tapped` (its cast
-//                                  rider shipped with #2146)
 //
 //   SINGLE-CONSUMER GAPS, catalogue lines on #1332 (censused, not scheduled):
 //     Essence Leak, Mana Maze, Psychic Battle, Temporal Distortion
@@ -702,34 +703,60 @@ export const blindSeer = defineCard(() => ({
     ],
 }));
 
-// Breaking Wave — "You may cast this spell as though it had flash if you pay
-// {2} more to cast it. Simultaneously untap all tapped creatures and tap all
-// untapped creatures." The card carried TWO independent gaps and only ONE of
-// them is now closed.
+// Breaking Wave — {2}{U}{U} Sorcery. The cast rider is the Invasion cycle's
+// `flashSurcharge` (CR 601.3c), exactly as on Rout.
 //
-// CLOSED (issue #2146): the CR 601.3c cast rider. `CardDefinition.
-// flashSurcharge` ships with the other four cards of the cycle (Rout,
-// Twilight's Call, Ghitu Fire, Saproling Symbiosis) and would apply verbatim
-// here — `flashSurcharge: { X: 2 }`, nothing card-specific about it.
-//
-// STILL OPEN, and why this card stays a stub: no `EffectCardFilter`
-// (`cards/types.ts`) field reads a permanent's own TAPPED state, so
-// `objectMatchesFilter` cannot express "all tapped creatures" / "all untapped
-// creatures", and the two clauses are SIMULTANEOUS (CR 608.2 — one event, on
-// one snapshot of the board), which rules out the sequential workaround of
-// untapping everything and then tapping what was untapped. Shipping the rider
-// alone would leave the card castable and inert, which is exactly the
-// partial-mechanic failure the divergence rules forbid; deliberately NOT
-// widened here either, since a new filter field is a catalogue-wide input to
-// every `isCardFilter` consumer and belongs to its own slice.
-// tracked-by: #3714
-// export const breakingWave: CardDefinition = {
-//     id: "1b39cd77-97aa-4099-8405-366f82079758",
-//     name: "Breaking Wave",
-//     rarity: "rare",
-//     manaCost: { X: 2, U: 2 },
-//     types: ["Sorcery"],
-// };
+// "Simultaneously untap all tapped creatures and tap all untapped creatures"
+// is ONE sweep over every creature, frozen when the `forEach` starts, whose
+// body branches on that member's own status: tapped → untap, else tap. No
+// member is read after a sibling changed, and changing one permanent's status
+// moves no other's (CR 701.26a / CR 701.26b), so the result is the
+// simultaneous one. Two sequential sweeps would be wrong: the creatures the
+// first one untapped would then be tapped by the second.
+// hand-tail: Simultaneously untap all tapped creatures and tap all untapped creatures. (#3714)
+export const breakingWave = defineCard(() => ({
+    id: "1b39cd77-97aa-4099-8405-366f82079758",
+    name: "Breaking Wave",
+    rarity: "rare",
+    oracleText:
+        "You may cast this spell as though it had flash if you pay {2} more to cast it. Simultaneously untap all tapped creatures and tap all untapped creatures.",
+    manaCost: { X: 2, U: 2 },
+    types: ["Sorcery"],
+    flashSurcharge: { X: 2 },
+    effects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature" },
+            },
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$each" },
+                        filter: { tapped: true },
+                    },
+                    then: [
+                        {
+                            op: "tapUntap",
+                            action: "untap",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
 
 // Crystal Spray — "Change the text of target spell or permanent by replacing
 // all instances of one color word with another or one basic land type with
