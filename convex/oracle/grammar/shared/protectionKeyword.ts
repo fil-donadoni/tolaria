@@ -13,7 +13,8 @@
  * parser is accepted here with no edit.
  *
  * Fail-closed: a quality the parser returns `null` for ("non-Spirit
- * creatures", a counter clause, …) is REFUSED, never compiled to a protection that would ship inert.
+ * creatures", a counter clause, …) is REFUSED, never compiled to a
+ * protection that would ship inert.
  *
  * CR 702.16g — "protection from [quality A] and from [quality B]" is
  * shorthand for two separate protection abilities, so it lowers to two

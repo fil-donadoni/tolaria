@@ -448,9 +448,7 @@ export function parseProtectionQuality(
     const rest = normalized.slice(PROTECTION_PREFIX.length);
     const count = COLOR_COUNT_QUALITIES.find((q) => q === rest);
     if (count) return { kind: "color-count", count };
-    return parseCharacteristicQuality(
-        normalized.slice(PROTECTION_PREFIX.length)
-    );
+    return parseCharacteristicQuality(rest);
 }
 
 /** The separator `renderKeyword` (`gre/continuousEffects.ts`) joins a
