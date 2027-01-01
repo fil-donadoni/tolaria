@@ -10168,11 +10168,11 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Sol Ring" }] },
-        note: "One Forest casts one of the two mana sources. The Ring first pays for the Battering Ram this turn; the Elves first cast nothing else until next turn. The gain is a turn of tempo, read through the card the Ring's mana casts, not through any mana-value reading of the Ring.",
+        note: "One Forest casts one of the two mana sources. The Ring first pays for the Battering Ram this turn; the Elves first cast nothing else. The library is Forests, so next turn both lines end with the Ring, the Elves and the Ram: the Ring line's edge is the Ram a turn early and one more spare mana, read through the card the Ring's mana casts, not through any mana-value reading of the Ring. A small margin: at the declared budget the material tie-break settles it, at twice the budget the mean reward does.",
     },
     {
         label: "fast mana: Llanowar Elves before Sol Ring when the Ring's colourless mana pays for nothing",
-        moral: "A colourless rock whose mana your hand cannot spend this turn waits: the coloured source comes first, because next turn it pays for the coloured spells the rock cannot.",
+        moral: "A colourless rock whose mana your hand cannot spend this turn waits: the coloured source comes first, and by next turn it is ready to tap and attack.",
         pairOf: {
             anchor: "fast mana: Sol Ring before Llanowar Elves when the Ring pays for the Battering Ram this turn",
             discriminant: {
@@ -10197,7 +10197,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [0xb1ade, 1, 2, 3, 4],
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Llanowar Elves" }] },
-        note: "The Battering Ram swapped for Grizzly Bears: the Ring's {C}{C} cannot pay the Bears' {G}, so the Ring first casts nothing else this turn and leaves one green source next turn. The Elves first give two green sources next turn, enough for the Ring and the Bears together.",
+        note: "The Battering Ram swapped for Grizzly Bears: the Ring's {C}{C} cannot pay the Bears' {G}, so the Ring first casts nothing else this turn. With the Forest drawn next turn both lines end with the Ring, the Elves and the Bears, but the Elves line has one more spare mana and Elves already able to tap and attack.",
     },
     {
         label: "fast mana: casts Mana Vault for the Craw Wurm it pays for this turn",
