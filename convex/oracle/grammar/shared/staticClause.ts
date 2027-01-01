@@ -636,9 +636,9 @@ export type StaticClauseIR =
           readonly onlyAgainst?: { readonly keyword: "flying" };
       }
     /**
-     * CR 509.1b — "This creature can't be blocked by <colour> creatures" /
-     * "… by creatures with power N or less" / "… power N or greater": the
-     * source's own printed evasion restriction, naming who may NOT block it.
+     * CR 509.1b — "This creature can't be blocked [except] by <blocker
+     * group>": the source's own printed evasion restriction, naming who may
+     * NOT block it ("by") or the only creatures that may ("except by").
      */
     | ({
           readonly kind: "self-evasion-restriction";
@@ -4220,9 +4220,9 @@ const selfAttackRequirementRule: Rule<StaticClauseIR> = pattern(
  */
 function readBlockerGroup(
     span: string,
-    ctx: unknown
+    ctx: RuleContext
 ): RuleResult<CombatCounterpartFilter> {
-    const read = descriptorRule.run(span, ctx as ParseContext | undefined);
+    const read = descriptorRule.run(span, ctx);
     if (!read.ok) return read;
     const { plural, types, ...narrowing } = read.value;
     if (plural !== true || types?.length !== 1 || types[0] !== "Creature")
