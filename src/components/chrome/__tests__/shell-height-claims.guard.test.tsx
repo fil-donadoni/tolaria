@@ -114,6 +114,10 @@ const VIEWPORT_HEIGHT_ALLOWLIST: Record<
         why: "Rendered only by `game.route.tsx` while an opponent is awaited — `/game`, no header band.",
         routePath: "/game",
     },
+    "components/ui/focused-choice.tsx": {
+        why: "The full-screen choice over the board (issue #15260): a portalled dialog, opened only by the surfaces of `/game`.",
+        routePath: "/game",
+    },
     // The auth screens render OUTSIDE `AppShell` entirely — `router.tsx` wraps
     // the shell in `<AuthGate>`, so neither is ever a descendant of `<main>`.
     // That premise is checked structurally by the test below, not declared.
