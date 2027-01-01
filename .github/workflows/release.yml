@@ -5,7 +5,8 @@
 # branch is fast-forwarded to the base tip (a plain `<sha>:refs/heads/<release>`
 # refspec, never `--force`), the script waits for Vercel's `Vercel` commit
 # status on that sha, then makes ONE request to production (`PRODUCTION_URL`)
-# and reads that the app's page answers. It runs no suite, no repair rounds and
+# and reads that the app's page answers, then calls the public `decks:list` on
+# the production Convex deployment (`PRODUCTION_CONVEX_URL`). It runs no suite, no repair rounds and
 # no health proof. A failure after the push opens ONE issue naming the sha and
 # fails the job; nothing is rolled back. A Sentry alert on the new release's
 # error rate (first hour) is the other half: docs/guides/github-pipeline.md
@@ -75,6 +76,7 @@ jobs:
                   # token cannot make: `STAGING_PUSH_TOKEN` when it is set.
                   GH_TOKEN: ${{ secrets.STAGING_PUSH_TOKEN || github.token }}
                   PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+                  PRODUCTION_CONVEX_URL: ${{ vars.PRODUCTION_CONVEX_URL }}
                   VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
                   DRY_RUN: ${{ inputs.dry_run }}
                   DEPLOY_ONLY: ${{ inputs.deploy_only }}

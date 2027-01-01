@@ -10,6 +10,9 @@ import {
     RELEASE_ISSUE_LABELS,
     appAnswerRefusal,
     checkAppAnswers,
+    checkLobbyLoads,
+    convexUrl,
+    lobbyAnswerRefusal,
     parseReleaseArgs,
     productionUrl,
     releaseIssueBody,
@@ -108,6 +111,101 @@ describe("checkAppAnswers", () => {
         expect(await checkAppAnswers("https://x.test/", down)).toMatch(
             /ECONNREFUSED/
         );
+    });
+});
+
+describe("convexUrl", () => {
+    it("reads the production deployment URL, or why not", () => {
+        expect(convexUrl(undefined)).toHaveProperty("error");
+        expect(convexUrl("nope")).toHaveProperty("error");
+        expect(convexUrl("https://prod.convex.cloud/")).toEqual({
+            url: "https://prod.convex.cloud",
+        });
+    });
+});
+
+describe("lobbyAnswerRefusal", () => {
+    const ok = (value: unknown) => JSON.stringify({ status: "success", value });
+    it("passes a non-empty list", () => {
+        expect(
+            lobbyAnswerRefusal({ status: 200, body: ok([{ id: 1 }]) })
+        ).toBeNull();
+    });
+    it("refuses an empty list, an error body and an HTTP failure", () => {
+        expect(lobbyAnswerRefusal({ status: 200, body: ok([]) })).toMatch(
+            /empty/
+        );
+        expect(
+            lobbyAnswerRefusal({
+                status: 200,
+                body: JSON.stringify({
+                    status: "error",
+                    errorMessage: "Function timed out",
+                }),
+            })
+        ).toMatch(/timed out/);
+        expect(lobbyAnswerRefusal({ status: 503, body: "" })).toMatch(/503/);
+        expect(lobbyAnswerRefusal({ status: 200, body: "<html>" })).toMatch(
+            /not JSON/
+        );
+    });
+});
+
+describe("checkLobbyLoads", () => {
+    const good = JSON.stringify({ status: "success", value: [{ id: 1 }] });
+    const reply = (status: number, body: string) =>
+        vi.fn(async () => new Response(body, { status }));
+    const opts = { retries: 2, delayMs: 0 };
+
+    it("calls decks:list once, unauthenticated, and passes", async () => {
+        const f = reply(200, good);
+        expect(
+            await checkLobbyLoads("https://p.test", f as never, opts)
+        ).toBeNull();
+        expect(f).toHaveBeenCalledTimes(1);
+        const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+        expect(url).toBe("https://p.test/api/query");
+        expect(JSON.parse(String(init.body)).path).toBe("decks:list");
+        expect(new Headers(init.headers).has("authorization")).toBe(false);
+    });
+
+    it("fails on a persistent error answer", async () => {
+        const f = reply(
+            200,
+            JSON.stringify({ status: "error", errorMessage: "boom" })
+        );
+        expect(
+            await checkLobbyLoads("https://p.test", f as never, opts)
+        ).toMatch(/boom/);
+        expect(f).toHaveBeenCalledTimes(3);
+    });
+
+    it("fails on a persistent empty list", async () => {
+        const f = reply(200, JSON.stringify({ status: "success", value: [] }));
+        expect(
+            await checkLobbyLoads("https://p.test", f as never, opts)
+        ).toMatch(/empty/);
+    });
+
+    it("fails on a persistent timeout", async () => {
+        const f = vi.fn(async () => {
+            throw new DOMException("timed out", "TimeoutError");
+        });
+        expect(
+            await checkLobbyLoads("https://p.test", f as never, opts)
+        ).toMatch(/timed out/);
+        expect(f).toHaveBeenCalledTimes(3);
+    });
+
+    it("retries one dropped answer before it counts as red", async () => {
+        const f = vi
+            .fn()
+            .mockRejectedValueOnce(new Error("ECONNRESET"))
+            .mockResolvedValueOnce(new Response(good, { status: 200 }));
+        expect(
+            await checkLobbyLoads("https://p.test", f as never, opts)
+        ).toBeNull();
+        expect(f).toHaveBeenCalledTimes(2);
     });
 });
 
