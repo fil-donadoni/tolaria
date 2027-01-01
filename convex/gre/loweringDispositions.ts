@@ -459,6 +459,8 @@ export const GAME_STATE_DISPOSITIONS: Readonly<
     // the current turn; an older stamp reads as none (its only reader compares
     // it with `turn`), so it is left out.
     speedTriggeredOnTurn: LOWERED,
+    // CR 601.2i — `turnHistory.lastSpellCastColors`, read by the colour lock.
+    lastSpellCastThisTurn: LOWERED,
     // CR 305.1 / 614.12a (issue #15033) — `spec.landEntry`: a land PLAYED
     // with an empty stack, parked on its as-enters choices with none answered
     // yet, lowered into the zone it was played from and replayed

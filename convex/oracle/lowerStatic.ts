@@ -1151,6 +1151,22 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 601.3 + CR 105.2 — the read-time cast gate on every player,
+        // against the colours of the last spell cast this turn.
+        case "last-spell-colour-cast-lock":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "cast-restriction",
+                            id: nextId("last-spell-colour-lock"),
+                            oracleText,
+                            sharesColorWithLastSpellCast: true,
+                        },
+                    ],
+                },
+            };
         // CR 121.2b — the cap the draw seam reads (`gre/drawCaps.ts`).
         case "per-turn-draw-cap":
             return {

@@ -6918,6 +6918,14 @@ export type GameState = {
      *  only on its controller's own turn, so one turn number serves both
      *  players and nothing resets it. */
     speedTriggeredOnTurn?: number;
+    /** CR 601.2i — the colours (CR 105.2, layer 5 included) the spell most
+     *  recently cast this turn had as it became cast, whoever cast it.
+     *  Written by `emitSpellCastEvent`, reset at the start of each turn
+     *  (`advanceTurn`); read by a `cast-shared-color-lock`. Absent: no spell
+     *  cast yet this turn; empty `colors`: the last spell was colourless (a
+     *  record, not a bare array, so the save keeps that claim). A copy is
+     *  not cast (CR 707.10) and never writes it. */
+    lastSpellCastThisTurn?: { colors: Color[] };
     /** CR 614.1c / 614.12a (ADR 0100 D2) — permanents that have left their
      *  origin zone but have NOT yet entered the battlefield because their
      *  controller still owes one or more "as it enters" choices (a matching

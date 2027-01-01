@@ -1942,6 +1942,10 @@ export const PERSISTED_OPTIONAL_KEYS = [
     // CR 702.179d — the once-each-turn stamp of the inherent speed trigger; a
     // plain turn number, and a save between two life losses must not re-arm it.
     "speedTriggeredOnTurn",
+    // CR 601.2i — the colours of the spell most recently cast this turn, a
+    // plain record (empty `colors` = colourless); a save between two casts
+    // keeps the colour lock that reads it.
+    "lastSpellCastThisTurn",
     // Cosmetic crown provenance (issue #1305) — a plain string scalar keying
     // the end-step draw tile's themed marker art; round-trips generically.
     "monarchSourceCardId",

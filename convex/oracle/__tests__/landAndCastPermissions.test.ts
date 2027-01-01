@@ -110,6 +110,30 @@ describe("graveyard land play — golden fixture (CR 305.1)", () => {
     });
 });
 
+describe("graveyard land play and cast — golden fixture (CR 305.1, 601.3)", () => {
+    it("a lone Yawgmoth's Agenda permission line", () => {
+        const text = "You may play lands and cast spells from your graveyard.";
+        expect(
+            sortKeys(
+                compiled({
+                    name: "Graveyard Play Probe",
+                    manaCost: "{3}{B}{B}",
+                    typeLine: "Enchantment",
+                    oracleText: text,
+                })
+            )
+        ).toEqual(
+            sortKeys({
+                name: "Graveyard Play Probe",
+                types: ["Enchantment"],
+                manaCost: { X: 3, B: 2 },
+                oracleText: text,
+                graveyardPlayPermission: { actions: ["play-land", "cast"] },
+            })
+        );
+    });
+});
+
 const BARRACUDA = {
     name: "Tidal Barracuda",
     manaCost: "{3}{U}",
@@ -161,8 +185,10 @@ describe("land and cast permissions — refusals (fail-closed)", () => {
         "You may look at the top card of your library.",
         // a gated or wider graveyard permission (ADR 0093)
         "During each of your turns, you may play a land from your graveyard.",
-        "You may play lands and cast spells from your graveyard.",
         "You may play lands from your graveyard this turn.",
+        "You may play lands and cast spells from your graveyard this turn.",
+        "You may play lands and cast creature spells from your graveyard.",
+        "Each player may play lands and cast spells from their graveyard.",
         // another class, window or caster (CR 601.3)
         "Your opponents can't cast noncreature spells during your turn.",
         "Your opponents can't cast spells during combat.",

@@ -184,6 +184,7 @@ describe("debugSetupScenario args validator declares `life` (issue #2147, sixth 
                     hasDrawnFromEmpty: true,
                 },
                 speedTriggeredOnTurn: 3,
+                lastSpellCastColors: ["U"],
             },
             activePlayer: "me",
             startingPlayer: "opp",

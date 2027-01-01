@@ -334,6 +334,7 @@ const STORED: Required<ScenarioSpec> = {
         },
         opp: { lifeLostThisTurn: 3, leftGraveyardThisTurn: 1 },
         speedTriggeredOnTurn: 5,
+        lastSpellCastColors: [],
     },
 };
 

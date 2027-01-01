@@ -366,6 +366,7 @@ export const GAME_STATE_SHAPE_RULES: {
     dayNight: HASH,
     previousTurnActiveSpells: HASH,
     speedTriggeredOnTurn: HASH,
+    lastSpellCastThisTurn: HASH,
     stagedEntries: HASH,
     expectedInput: HASH,
     continuousEffects: {

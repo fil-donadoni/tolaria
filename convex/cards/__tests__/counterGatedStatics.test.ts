@@ -103,6 +103,7 @@ const KIND_MATERIALIZATION: Record<
     "cast-count-cap": "recomputed",
     "draw-count-cap": "recomputed",
     "cast-mana-value-lock": "recomputed",
+    "cast-shared-color-lock": "recomputed",
     "cast-timing-lock": "recomputed",
     "activation-restriction": "recomputed",
     "spell-counter-immunity": "recomputed",

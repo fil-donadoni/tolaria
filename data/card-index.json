@@ -78710,6 +78710,16 @@
         "rarity": "rare"
     },
     {
+        "name": "Mana Maze",
+        "scryfallId": "0d62cc17-8fa3-495c-a098-ffbbec89fa53",
+        "oracleId": "5b6f9d55-eae8-48fd-a1d1-d56939adaf3a",
+        "firstSet": "inv",
+        "firstPrintId": "0d62cc17-8fa3-495c-a098-ffbbec89fa53",
+        "firstPrintSet": "inv",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Mana Prism",
         "scryfallId": "81137c17-18b8-484e-8334-28f143c08177",
         "oracleId": "f4669822-716b-45c7-a7f2-040062509fe9",
@@ -153288,6 +153298,16 @@
         "firstSet": "mh1",
         "firstPrintId": "8690cbcc-f8fd-41f7-9e28-e61c12b04014",
         "firstPrintSet": "mh1"
+    },
+    {
+        "name": "Yawgmoth's Agenda",
+        "scryfallId": "50f7ea7f-4f17-4f78-b68e-693e265ca829",
+        "oracleId": "72177c93-ed1f-47bd-99a6-ad229a292d46",
+        "firstSet": "inv",
+        "firstPrintId": "50f7ea7f-4f17-4f78-b68e-693e265ca829",
+        "firstPrintSet": "inv",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Yawgmoth's Bargain",
