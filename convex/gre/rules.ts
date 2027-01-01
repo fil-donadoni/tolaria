@@ -148,6 +148,7 @@ import {
     type FlashbackAdditionalCost,
 } from "./flashback";
 import { getMadnessCost, isMadnessCastable } from "./madness";
+import { isReboundRecast } from "./rebound";
 import { getForetellCost } from "./foretell";
 import {
     countDistinctCardTypes,
@@ -2375,7 +2376,11 @@ export function getLegalActions(
         if (
             passesCastPhaseRestriction(state, card) &&
             anyCastAnnouncementLegal(state, caster, card, {
-                timingZone: "exile",
+                // CR 702.88a — a rebound recast runs no timing gate: it is
+                // made as its window resolves (CR 608.2g), like madness.
+                timingZone: isReboundRecast(card, caster.id)
+                    ? undefined
+                    : "exile",
                 // CR 118.6a — the mana cost is waived entirely, for either
                 // half. `{}` is the waived cost, never a short-circuit: cost
                 // increases still fold onto it inside `canPotentiallyPayCost`.
