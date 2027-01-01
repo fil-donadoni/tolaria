@@ -1,5 +1,5 @@
 {
-  "cardsRead": 15822,
+  "cardsRead": 15823,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2587,"unread":77},
     {"rule":"in-graveyard.land.enabler","fires":1339,"unread":77},
@@ -43,7 +43,7 @@
     {"rule":"spells-cast.payoff","fires":264,"unread":0},
     {"rule":"artifact-count.enabler","fires":1782,"unread":0},
     {"rule":"artifact-count.payoff","fires":63,"unread":0},
-    {"rule":"cheap-spell.enabler","fires":3392,"unread":0},
+    {"rule":"cheap-spell.enabler","fires":3393,"unread":0},
     {"rule":"cheap-spell.payoff","fires":236,"unread":0},
     {"rule":"go-wide.enabler","fires":1041,"unread":84},
     {"rule":"go-wide.payoff","fires":568,"unread":0},
@@ -52,7 +52,7 @@
     {"rule":"removal.creature.enabler","fires":2088,"unread":0},
     {"rule":"removal.land.enabler","fires":119,"unread":0},
     {"rule":"removal.permanent.enabler","fires":786,"unread":0},
-    {"rule":"removal.spell.enabler","fires":221,"unread":0},
+    {"rule":"removal.spell.enabler","fires":222,"unread":0},
     {"rule":"removal.hand.enabler","fires":200,"unread":0},
     {"rule":"direct-damage.enabler","fires":1088,"unread":2},
     {"rule":"direct-damage.payoff","fires":300,"unread":0},
@@ -7409,6 +7409,7 @@
     {"id":"1a129f22-dd7e-4b2c-a514-a2ac55bb5661","name":"Mage-Ring Bully","enabler":["aggro"],"payoff":["cheap-spell"]},
     {"id":"7c60473d-5065-4e63-bfc2-a041a8ca48ed","name":"Mage-Ring Responder","enabler":["artifact-count","removal.creature"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.artifact-from-hand","cheat.artifact-from-library","cheat.artifact-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.attacks","ramp"]},
     {"id":"95b0f586-a100-4817-93f8-1ee2df39ce03","name":"Magebane Armor","enabler":["artifact-count"],"payoff":["cheat.artifact-from-hand","cheat.artifact-from-library","cheat.artifact-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
+    {"id":"c516861c-68d9-4d02-a343-689dba0526c6","name":"Mages' Contest","enabler":["cheap-spell","removal.spell"],"payoff":[]},
     {"id":"ab2c3dc4-bb49-4ec3-a6c8-4256d1939326","name":"Maggot Carrier","enabler":["direct-damage","aggro"],"payoff":["trigger.enters"]},
     {"id":"6ab963aa-2304-4ee6-a8c7-c485c5133b40","name":"Maggot Therapy","enabler":["removal.creature"],"payoff":[]},
     {"id":"44921b2e-5938-4f63-92b9-0b719a2f8c68","name":"Magic Damper","enabler":["cheap-spell"],"payoff":[]},
