@@ -5,7 +5,7 @@
 // drag math is a pure function of committed order + live pointer.
 import {
     REVEAL,
-    GAP_FUSED,
+    BOTTOM_OVERLAP,
     GAP_DETACHED,
     LIB_OVERLAP,
     deckWidthFor,
@@ -55,7 +55,7 @@ export function computeLayout(
     const secondSlotW = hasSecond
         ? Math.max(zoneWidth(secondCount, cardW), cardW)
         : 0;
-    const gapL = hasSecond ? (detached ? GAP_DETACHED : GAP_FUSED) : 0;
+    const gapL = hasSecond ? (detached ? GAP_DETACHED : -BOTTOM_OVERLAP) : 0;
     const libStart = secondSlotW + gapL;
     const deckW = deckWidthFor(cardW);
     const libCenter = libStart + deckW / 2;

@@ -17,8 +17,9 @@ export function cardHeightFor(cardW: number): number {
 }
 /** Visible width per overlapped card in a zone fan (overlap = CARD_W − REVEAL). */
 export const REVEAL = 60;
-/** Small gap fusing a zone onto the library (scry/ponder continuous fan). */
-export const GAP_FUSED = 14;
+/** How much the bottom pile tucks UNDER the library's left edge: one pile with
+ *  the face-down cards, not a zone beside it. */
+export const BOTTOM_OVERLAP = 40;
 /** Bigger gap around a DETACHED zone (surveil graveyard, its own dashed box). */
 export const GAP_DETACHED = 44;
 /** How much the top fan tucks UNDER the library's right edge (Arena fuse). */

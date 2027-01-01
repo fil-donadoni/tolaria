@@ -42,6 +42,8 @@ type CastCostDialogProps = {
         id: string;
         description: string;
         multi: boolean;
+        /** PROTOTYPE (issue #15260). */
+        effect?: string;
         announcesX?: boolean;
         /** CR 107.3a / 601.2h (issue #4506) — this Kicker's `{X}` carries
          *  "spend only colored mana on X, no more than one of each color"
@@ -320,6 +322,7 @@ export default function CastCostDialog({
                 (k): CostLine => ({
                     key: k.id,
                     label: k.description,
+                    effect: k.effect,
                     kind: k.multi ? "count" : "toggle",
                     value: kickerRaw[k.id] ?? "0",
                     onChange: (next) =>

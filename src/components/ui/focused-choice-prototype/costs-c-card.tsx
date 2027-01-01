@@ -41,6 +41,11 @@ export default function CostsCCard({
                                     className={`flex-1 type-panel-title ${isPaid(l) ? "text-parchment" : "text-text-muted"}`}
                                 >
                                     {formatOracleText(l.label)}
+                                    {l.effect && (
+                                        <span className="block font-sans type-body text-text-muted">
+                                            {formatOracleText(l.effect)}
+                                        </span>
+                                    )}
                                 </span>
                                 <span
                                     className={

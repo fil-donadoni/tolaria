@@ -10,6 +10,8 @@ export type CostLine = {
     min?: number;
     max?: number;
     note?: string;
+    /** What paying it gives, in the card's own words. */
+    effect?: string;
     /** More to choose once paid (the distinct colours of a kicked X). */
     extra?: ReactNode;
 };

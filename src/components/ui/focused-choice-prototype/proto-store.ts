@@ -18,6 +18,8 @@ export const SCENES = [
     { key: "kicker", name: "One kicker" },
     { key: "offspring", name: "One offspring" },
     { key: "costs", name: "Several costs and X" },
+    { key: "kickers", name: "Two kickers (Cetavolver)" },
+    { key: "modes", name: "Choose three (Mystic Confluence)" },
 ] as const;
 export type Scene = (typeof SCENES)[number]["key"];
 

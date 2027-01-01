@@ -1,5 +1,7 @@
 // surface-form: focused-choice
 import { useState } from "react";
+import ModesCList from "~/components/ui/focused-choice-prototype/modes-c-list";
+import { useProtoVariant } from "~/components/ui/focused-choice-prototype/proto-store";
 import type { Color, ModeOption } from "@convex/cards/types";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
@@ -18,6 +20,8 @@ import {
 type MultiModePickerProps = {
     modes: ReadonlyArray<ModeOption & { color?: Color }>;
     cardName: string;
+    /** PROTOTYPE (issue #15260). */
+    cardId?: string;
     constraint: ModePickerConstraint;
     /** The chosen ids in printed order, repeats consecutive (CR 700.2d). */
     onConfirm: (modeIds: string[]) => void;
@@ -33,6 +37,7 @@ type MultiModePickerProps = {
 export default function MultiModePicker({
     modes,
     cardName,
+    cardId,
     constraint,
     onConfirm,
     onCancel,
@@ -46,6 +51,35 @@ export default function MultiModePicker({
         }));
     const shortfallNote = modePickerShortfallNote(constraint);
     const canConfirm = canConfirmModePicks(constraint, counts);
+
+    const proto = useProtoVariant();
+    if (proto === "C" && constraint.repeats) {
+        const picked = Object.values(counts).reduce((a, b) => a + b, 0);
+        return (
+            <FocusedChoice
+                collapsed={collapsed}
+                onCollapse={collapse}
+                title={cardName}
+                subtitle={`${modePickerHeading(constraint)}. You may choose the same mode more than once.`}
+                counter={`${picked} of ${constraint.max}`}
+                cancel={{ label: "Cancel", onClick: onCancel }}
+                confirm={{
+                    label: "Confirm",
+                    disabled: !canConfirm,
+                    onClick: () =>
+                        onConfirm(chosenModeIdsFromCounts(modes, counts)),
+                }}
+            >
+                <ModesCList
+                    modes={modes}
+                    counts={counts}
+                    constraint={constraint}
+                    onStep={step}
+                    art={cardId}
+                />
+            </FocusedChoice>
+        );
+    }
 
     return (
         <FocusedChoice

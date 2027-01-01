@@ -2,6 +2,7 @@
 import { useState } from "react";
 import LibraryOrderPicker from "~/components/board/library-order/library-order-picker";
 import MulliganPrompt from "~/components/board/mulligan-prompt";
+import MultiModePicker from "~/components/cards/multi-mode-picker";
 import CastCostDialog from "~/components/cards/cast-cost-dialog";
 import { PendingChoiceBufferContext } from "~/hooks/usePendingChoiceBuffer";
 import FocusedChoiceSpecimen from "~/routes/design-system/focused-choice-specimen";
@@ -52,6 +53,19 @@ const SCRY = [P.bolt, P.goblin, P.hillGiant, P.mountain].map((defId, i) => ({
     instanceId: `scry-${i}`,
     defId,
 }));
+const MODES = [
+    {
+        id: "counter",
+        label: "Counter",
+        oracleText: "Counter target spell unless its controller pays {3}.",
+    },
+    {
+        id: "bounce",
+        label: "Bounce",
+        oracleText: "Return target creature to its owner's hand.",
+    },
+    { id: "draw", label: "Draw", oracleText: "Draw a card." },
+];
 const noop = () => {};
 
 function SceneBody() {
@@ -156,6 +170,49 @@ function SceneBody() {
                         },
                     ]}
                     buyback
+                    onConfirm={noop}
+                    onCancel={noop}
+                />
+            );
+        case "kickers":
+            return (
+                <CastCostDialog
+                    open
+                    cardName="Cetavolver"
+                    cardId="69063cc2-4f6e-4cce-bb09-ccd57b69b993"
+                    askX={false}
+                    kickers={[
+                        {
+                            id: "red",
+                            description: "Kicker {1}{R}",
+                            multi: false,
+                            effect: "It enters with two +1/+1 counters on it and with first strike.",
+                        },
+                        {
+                            id: "green",
+                            description: "Kicker {G}",
+                            multi: false,
+                            effect: "It enters with a +1/+1 counter on it and with trample.",
+                        },
+                    ]}
+                    onConfirm={noop}
+                    onCancel={noop}
+                />
+            );
+        case "modes":
+            return (
+                <MultiModePicker
+                    modes={MODES}
+                    cardName="Mystic Confluence"
+                    cardId="62e5d409-c0b6-4123-802d-eb32f223bd1a"
+                    constraint={{
+                        min: 3,
+                        max: 3,
+                        repeats: true,
+                        legalModeIds: MODES.map((m) => m.id),
+                        requiredCount: 3,
+                        shortfall: false,
+                    }}
                     onConfirm={noop}
                     onCancel={noop}
                 />

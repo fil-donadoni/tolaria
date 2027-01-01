@@ -17,7 +17,7 @@ export default function AnswerPlate({
             size="large"
             onClick={action.onClick}
             disabled={action.disabled}
-            className={`col-span-1 min-h-16 w-full flex-col gap-0.5 whitespace-normal short-viewport:min-h-12 ${primary ? "col-start-2" : "bg-surface-base/80"}`}
+            className={`min-h-16 w-[calc(50%-0.375rem)] sm:w-80 flex-col gap-0.5 whitespace-normal short-viewport:min-h-12 ${primary ? "" : "bg-surface-base/80"}`}
         >
             <span className="type-panel-title">
                 {withSymbols(action.label)}

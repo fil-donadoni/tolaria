@@ -11,7 +11,7 @@ import ProtoHeading from "./proto-heading";
 export default function VariantCPlates(p: LayoutProps) {
     return (
         <>
-            <div className="grid shrink-0 grid-cols-2 items-start gap-2 p-3 sm:grid-cols-[1fr_auto_1fr] sm:p-4 short-viewport:p-2">
+            <div className="flex shrink-0 items-start justify-between gap-2 p-3 sm:p-4 short-viewport:p-2 short-viewport:pointer-events-none short-viewport:absolute short-viewport:inset-x-0 short-viewport:top-0 short-viewport:z-10 short-viewport:*:pointer-events-auto">
                 <div className="flex gap-2">
                     {p.cancel && (
                         <Button
@@ -35,10 +35,6 @@ export default function VariantCPlates(p: LayoutProps) {
                         </Button>
                     )}
                 </div>
-                <ProtoHeading
-                    {...p}
-                    className="items-center text-center max-sm:order-last max-sm:col-span-2 max-sm:pt-4"
-                />
                 <div className="flex justify-end">
                     <Button
                         variant="secondary"
@@ -53,22 +49,27 @@ export default function VariantCPlates(p: LayoutProps) {
                 </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-auto p-2">
-                <div className="my-auto flex w-full min-w-0 flex-col gap-6 short-viewport:gap-2 [&_.opening-hand-stage]:h-[min(26rem,50dvh)]! sm:px-4">
+                <div className="my-auto flex w-full min-w-0 flex-col gap-8 short-viewport:gap-3 [&_.opening-hand-stage]:h-[min(26rem,50dvh)]! sm:px-4">
+                    <ProtoHeading
+                        {...p}
+                        className="items-center px-4 text-center"
+                    />
                     {p.children}
                 </div>
             </div>
-            <div className="mx-auto grid w-full max-w-3xl shrink-0 grid-cols-2 items-stretch gap-3 p-3 sm:pb-8 short-viewport:pb-2">
-                {p.alternative ? (
-                    <AnswerPlate action={p.alternative} />
-                ) : (
+            <div className="flex shrink-0 flex-col items-center gap-3 p-3 sm:pb-8 short-viewport:gap-1.5 short-viewport:pb-2">
+                {p.counter && (
                     <span
                         aria-live="polite"
-                        className="self-center text-center type-section-title tabular-nums text-text"
+                        className="text-center type-panel-title tabular-nums text-text"
                     >
                         {p.counter}
                     </span>
                 )}
-                {p.confirm && <AnswerPlate action={p.confirm} primary />}
+                <div className="flex w-full items-stretch justify-center gap-3">
+                    {p.alternative && <AnswerPlate action={p.alternative} />}
+                    {p.confirm && <AnswerPlate action={p.confirm} primary />}
+                </div>
             </div>
         </>
     );
