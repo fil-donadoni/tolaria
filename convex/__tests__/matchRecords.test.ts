@@ -159,6 +159,20 @@ describe("a played Match", () => {
         expect(activityOf(db, "bo")?.human).toMatchObject({ draw: 1 });
     });
 
+    it("tells a clock, a Bot fault and a concession apart", async () => {
+        const endingOf = async (gameOver: Record<string, unknown>) => {
+            const db = table();
+            await over(db, { winnerId: "bo", loserId: "ada", ...gameOver });
+            return recordOf(db, "ada")?.ending;
+        };
+        // An expired clock is stored as a concession with `timedOut`.
+        expect(await endingOf({ reason: "concede", timedOut: true })).toBe(
+            "timeout"
+        );
+        expect(await endingOf({ reason: "concede" })).toBe("conceded");
+        expect(await endingOf({ reason: "bot-fault" })).toBe("fault");
+    });
+
     it("is not recorded twice when its end is reported again", async () => {
         const db = table();
         const end = { winnerId: "bo", loserId: "ada", reason: "life" };

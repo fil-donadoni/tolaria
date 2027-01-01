@@ -212,6 +212,27 @@ describe("counters equal a recount", () => {
         expect(recounted).toEqual(kept);
     });
 
+    it("a Limited deck counts apart from the constructed ones", async () => {
+        const deck = { userId: "bo", name: "Pool", colors: [], cards: [] };
+        const db = makeInMemoryDb({
+            users: USERS,
+            userDecks: [
+                { ...deck, _id: "pool", format: "limited" },
+                { ...deck, _id: "burn", format: "legacy" },
+            ],
+        });
+        await run(recountUsers, db, null);
+        expect(activityOf(db, "bo")).toMatchObject({
+            decks: 1,
+            limitedDecks: 1,
+        });
+        await run(removeDeck, db, "bo", { id: "pool" });
+        expect(activityOf(db, "bo")).toMatchObject({
+            decks: 1,
+            limitedDecks: 0,
+        });
+    });
+
     it("after events are created, joined, left, cancelled and swept", async () => {
         const db = makeInMemoryDb({ users: USERS });
         const event = () =>
