@@ -279,6 +279,78 @@ describe("non-mana flashback cast enumeration (CR 702.34a / 118.8)", () => {
         expect(castsOf(state, "dart")).toEqual([]);
     });
 
+    describe("counted sacrifice and tap legs (CR 702.34a / 118.8)", () => {
+        const CREATURE = { types: ["Creature"] as string[] };
+        function bear(id: string, isTapped = false): CardInstanceState {
+            return makeInstance(grizzlyBears().id, {
+                id,
+                controllerId: ME,
+                ownerId: ME,
+                zone: "battlefield",
+                isTapped,
+                // CR 302.6 — no {T} symbol: a summoning-sick creature pays.
+                isSummoningSick: true,
+            });
+        }
+        function dartWith(
+            grantedFlashback: NonNullable<CardInstanceState["grantedFlashback"]>
+        ): CardInstanceState {
+            return makeInstance(lavaDart().id, {
+                id: "dart",
+                controllerId: ME,
+                ownerId: ME,
+                zone: "graveyard",
+                grantedFlashback,
+            });
+        }
+
+        it("enumerates a tap-leg flashback and taps the creatures in both sandboxes", () => {
+            const state = stateWith({
+                battlefield: [bear("b1"), bear("b2"), bear("b3", true)],
+                graveyard: [dartWith({ tap: { filter: CREATURE, count: 2 } })],
+            });
+            const casts = castsOf(state, "dart");
+            expect(casts.length).toBeGreaterThan(0);
+            const cast = casts[0];
+            const tappedIn = (s: GameState) =>
+                s.players[0].battlefield
+                    .filter((c) => c.isTapped)
+                    .map((c) => c.id)
+                    .sort();
+            const greedy = applyMoveForSearch(state, ME, cast);
+            expect(tappedIn(greedy)).toEqual(["b1", "b2", "b3"]);
+            expect(greedy.players[0].battlefield).toHaveLength(3);
+            const tree = cloneGameState(state);
+            applyMoveInSearch(tree, ME, cast);
+            expect(tappedIn(tree)).toEqual(["b1", "b2", "b3"]);
+        });
+
+        it("does not offer a tap-leg flashback with too few untapped creatures", () => {
+            const state = stateWith({
+                battlefield: [bear("b1"), bear("b2", true)],
+                graveyard: [dartWith({ tap: { filter: CREATURE, count: 2 } })],
+            });
+            expect(castsOf(state, "dart")).toEqual([]);
+        });
+
+        it("sacrifices every creature a counted leg owes, and needs them all", () => {
+            const cost = { sacrifice: CREATURE, sacrificeCount: 3 };
+            const two = stateWith({
+                battlefield: [bear("b1"), bear("b2")],
+                graveyard: [dartWith(cost)],
+            });
+            expect(castsOf(two, "dart")).toEqual([]);
+            const three = stateWith({
+                battlefield: [bear("b1"), bear("b2"), bear("b3")],
+                graveyard: [dartWith(cost)],
+            });
+            const cast = castsOf(three, "dart")[0];
+            expect(cast).toBeDefined();
+            const greedy = applyMoveForSearch(three, ME, cast);
+            expect(greedy.players[0].battlefield).toEqual([]);
+        });
+    });
+
     it("enumerates Flash of Insight and sizes its exile cost to the announced X", () => {
         // Flashback—{1}{U}, Exile X BLUE cards from your graveyard. The
         // fillers are Islands (blue? no — lands are colourless), so the

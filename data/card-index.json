@@ -10340,6 +10340,16 @@
         "source": "compiled"
     },
     {
+        "name": "Battle Screech",
+        "scryfallId": "c3c38264-0d79-47d4-bca2-a20a991bbac9",
+        "oracleId": "e73131cd-b454-405b-9539-9d777e232b9e",
+        "firstSet": "jud",
+        "firstPrintId": "c3c38264-0d79-47d4-bca2-a20a991bbac9",
+        "firstPrintSet": "jud",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Battle Sliver",
         "scryfallId": "68490b8c-e9d1-4f5c-9001-750be0e0569f",
         "oracleId": "d513e5df-31b0-4756-bf47-403460d0068e",
@@ -25492,6 +25502,16 @@
         "source": "compiled"
     },
     {
+        "name": "Coral Reef",
+        "scryfallId": "42fe2280-a996-4072-b5bf-f4fd56607a51",
+        "oracleId": "37a40a53-2668-4521-a786-c5747eedeeb2",
+        "firstSet": "hml",
+        "firstPrintId": "42fe2280-a996-4072-b5bf-f4fd56607a51",
+        "firstPrintSet": "hml",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Coral Sword",
         "scryfallId": "13e81e32-7246-46b9-872e-cde77cedd197",
         "oracleId": "d4f0dd14-bc2a-4c6d-bfd5-bc5838ab18a5",
@@ -35522,6 +35542,16 @@
         "firstPrintId": "eb25d674-11f3-42d2-ba2f-e9a5d55a7852",
         "firstPrintSet": "por",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Dread Return",
+        "scryfallId": "d7e304fc-0ace-459e-8d2f-376f1899639c",
+        "oracleId": "352b64d2-2ae5-44ee-a64f-94932ef545d3",
+        "firstSet": "tsp",
+        "firstPrintId": "d7e304fc-0ace-459e-8d2f-376f1899639c",
+        "firstPrintSet": "tsp",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -57962,6 +57992,16 @@
         "firstPrintId": "4ca76e9a-672f-49eb-86c6-00fac60d3065",
         "firstPrintSet": "wwk",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Group Project",
+        "scryfallId": "e8abc1eb-6225-4b18-8502-b5324b818aed",
+        "oracleId": "e1ce210e-2d1d-4ab4-bfb7-8e36884797fc",
+        "firstSet": "sos",
+        "firstPrintId": "e8abc1eb-6225-4b18-8502-b5324b818aed",
+        "firstPrintSet": "sos",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

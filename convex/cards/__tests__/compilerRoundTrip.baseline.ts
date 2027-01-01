@@ -389,7 +389,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Halam Djinn",
     "Halfdane",
     "Halls of Mist",
-    "Hand of Justice",
     "Harsh Judgment",
     "Hasran Ogress",
     "Haunting Wind",
