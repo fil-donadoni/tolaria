@@ -318,6 +318,9 @@ function battlefieldForEaches(
     if (withSpell) {
         visit(def.effects);
         visit(def.modes);
+        // A `resolve()` card's script is its `aiEffects` shadow: the one the
+        // Bot values it by, so the one its sweep is posed from.
+        if (def.effects === undefined) visit(def.aiEffects);
     }
     extraRoots.forEach(visit);
     return found;
