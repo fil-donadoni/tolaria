@@ -10461,6 +10461,116 @@ describe("EffectCardFilter.manaValueEquals (issue #1083)", () => {
     });
 });
 
+describe("EffectCardFilter.manaValueEquals — a numeric binding ref (CR 107.1c + CR 202.3)", () => {
+    // Void's shape: "Choose a number. Destroy all artifacts and creatures with
+    // mana value equal to that number. Then target player reveals their hand
+    // and discards all nonland cards with mana value equal to the number."
+    // The nominated number is read back, as the filter is applied, by BOTH a
+    // battlefield sweep (the `PermanentFilter` resolution) and a hand discard
+    // (the hidden-zone matcher).
+    const MV3_ID = "test-effects-mv-ref-creature3";
+    const MV2_ID = "test-effects-mv-ref-creature2";
+    registerTokenDefinition({
+        id: MV3_ID,
+        name: MV3_ID,
+        rarity: "common",
+        manaCost: { X: 3 },
+        types: ["Creature"],
+        power: 2,
+        toughness: 2,
+    });
+    registerTokenDefinition({
+        id: MV2_ID,
+        name: MV2_ID,
+        rarity: "common",
+        manaCost: { X: 2 },
+        types: ["Creature"],
+        power: 2,
+        toughness: 2,
+    });
+
+    it("destroys and discards exactly the objects whose mana value is the chosen number", () => {
+        const id = registerScript(
+            "test-op-manavalue-equals-chosen-number",
+            [
+                {
+                    op: "chooseNumber",
+                    player: "controller",
+                    prompt: "Choose a number.",
+                    bind: "$n",
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: {
+                            type: ["Artifact", "Creature"],
+                            manaValueEquals: { ref: "$n" },
+                        },
+                    },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+                { op: "reveal", player: { target: 0 }, zone: "hand" },
+                {
+                    op: "discard",
+                    player: { target: 0 },
+                    filter: {
+                        excludeType: "Land",
+                        manaValueEquals: { ref: "$n" },
+                    },
+                },
+            ],
+            { targetRequirement: { type: "player", count: 1 } }
+        );
+        expect(
+            validateEffectScript(getDefinition(id) as ExpandedCardDefinition)
+        ).toEqual([]);
+        const onBoard3 = makeInstance(MV3_ID, {
+            id: "mvRefBoard3",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const onBoard2 = makeInstance(MV2_ID, {
+            id: "mvRefBoard2",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const inHand3 = makeInstance(MV3_ID, {
+            id: "mvRefHand3",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "hand",
+        });
+        const inHand2 = makeInstance(MV2_ID, {
+            id: "mvRefHand2",
+            controllerId: "p2",
+            ownerId: "p2",
+            zone: "hand",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", {
+                    battlefield: [onBoard3, onBoard2],
+                    hand: [inHand3, inHand2],
+                }),
+            ],
+        });
+        pushSpell(state, id, "p1", [{ type: "player", id: "p2" }]);
+        resolveTopOfStack(state);
+        applyNumberChoiceSubmit(state, { playerId: "p1", amount: 3 });
+
+        const p2 = state.players[1];
+        expect(p2.battlefield.map((c) => c.id)).toEqual(["mvRefBoard2"]);
+        expect(p2.hand.map((c) => c.id)).toEqual(["mvRefHand2"]);
+        expect(p2.graveyard.map((c) => c.id).sort()).toEqual([
+            "mvRefBoard3",
+            "mvRefHand3",
+        ]);
+    });
+});
+
 describe("EffectCardFilter.manaCostEquals (issue #1881, ADR 0078 decision 8)", () => {
     // Urza's Saga III's "an artifact card with mana cost {0} or {1}" — NOT
     // mana value. `manaValueAtMost: 1` would wrongly admit an `{X}`-costed
