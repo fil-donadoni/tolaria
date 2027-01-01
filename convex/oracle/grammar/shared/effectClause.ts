@@ -9282,14 +9282,6 @@ const ACTED_ON_DEALS_DAMAGE_EQUAL_MANA_VALUE =
  *  recipient, so no single counted amount (`countedAmount.ts`) says it. */
 const DAMAGE_EACH_PLAYER_COUNT =
     /^(.+) deals damage to each player equal to (twice )?(the number of .+?) that player controls$/;
-/** CR 120.1 + CR 608.2h — "<self> deals damage equal to the sacrificed
- *  creature's power to <recipient>". */
-const DAMAGE_EQUAL_VICTIM_POWER =
-    /^(.+) deals damage equal to the sacrificed creature(?:'|’)s power to (.+)$/;
-/** CR 121.1 + CR 608.2h — "Draw cards equal to the sacrificed creature's
- *  power." */
-const DRAW_EQUAL_VICTIM_POWER =
-    /^Draw cards equal to the sacrificed creature(?:'|’)s power$/;
 /**
  * CR 608.2h + CR 208.1 — "{self} deals damage equal to its power to target
  * creature" (Cinder Shade): the dealer's OWN power, last known because the
@@ -14343,36 +14335,6 @@ function verbSentence(
     // ── damage equal to the dealer's own power (CR 608.2h) ────────────────
     const reflexiveBody = readReflexiveBodySentence(span, ctx);
     if (reflexiveBody !== null) return reflexiveBody;
-    const damageVictim = span.match(DAMAGE_EQUAL_VICTIM_POWER);
-    if (damageVictim !== null) {
-        const dealer = uncapitalise(damageVictim[1]!);
-        if (!isSelfPhrase(dealer))
-            return fail(
-                `"${dealer}" deals no damage by the sacrificed creature's power`,
-                span
-            );
-        const to = subjectRule.run(damageVictim[2]!, ctx);
-        if (!to.ok) return to;
-        return ok({
-            kind: "deal-damage" as const,
-            amount: {
-                kind: "cost-victim-characteristic" as const,
-                noun: "creature" as const,
-                characteristic: "power" as const,
-            },
-            to: to.value,
-        } satisfies EffectSentenceIR);
-    }
-    if (DRAW_EQUAL_VICTIM_POWER.test(span))
-        return ok({
-            kind: "draw" as const,
-            player: { kind: "you" as const },
-            count: {
-                kind: "cost-victim-characteristic" as const,
-                noun: "creature" as const,
-                characteristic: "power" as const,
-            },
-        } satisfies EffectSentenceIR);
     const damageToItself = span.match(DAMAGE_TO_ITSELF_EQUAL_POWER);
     if (damageToItself !== null)
         return readDamageByPower(damageToItself[1]!, false, null, span, ctx);
