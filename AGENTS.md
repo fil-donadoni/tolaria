@@ -127,6 +127,8 @@ that can be checked by a script belongs in a gated script, not in prose.
    `docs/research/`, dated by sha.
 6. **Validate** — targeted `bunx vitest run <paths touched>` green;
    `bun run base:drift --rebase` before the review (issue #6647).
+   **No `bun run test:blade` for now**: it validates no issue and blocks none
+   until issue #13714 lands (`/bot-change` § Gate).
 7. **Hand off** — a SHORT PR, `bun run land:ready <PR#>`, then
    `bun run gate:wait <PR#>`; a red gate on your head is yours to repair.
 
