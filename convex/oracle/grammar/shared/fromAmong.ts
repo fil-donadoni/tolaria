@@ -71,7 +71,7 @@ export interface AmongPickSentenceIR {
     readonly tapped?: true;
     /** "up to two … cards": how many cards the pick may take; absent = one. */
     readonly upTo?: number;
-    /** CR 608.2c — "any number of … cards": the pick may take every card of
+    /** CR 107.1c — "any number of … cards": the pick may take every card of
      *  the set the filter admits, or none. Never with `upTo`. */
     readonly anyNumber?: true;
     /** "… and the rest [of the revealed cards] <rest>": the pick sentence
@@ -345,7 +345,7 @@ export function readAmongHandRoute(
 /**
  * CR 608.2c — the plural pick into the hand, from its match: how many cards
  * ("up to N", or "any number of"), and the kind of card. "X and/or Y cards"
- * admits each card that is an X or a Y (CR 205.2a), the union the singular
+ * admits each card that is an X or a Y, the union the singular
  * or-list reads; a count the printed word does not give ("up to X") is
  * refused.
  */
@@ -363,7 +363,7 @@ function readPluralHandPick(
             : readNumberWord(count.replace(/^up to /, ""));
     if (upTo === 0 || (count !== "any number of" && upTo === null))
         return fail(`"${count}" is not a count this pick reads`, count);
-    const singular = kind.replace(/ and\/or /, " or ");
+    const singular = kind.replace(/ and\/or /g, " or ");
     const article = /^[aeiouAEIOU]/.test(singular) ? "an" : "a";
     const pick = amongPickRule.run(
         `${article} ${singular} card ${BACK_REFERENCE}`,

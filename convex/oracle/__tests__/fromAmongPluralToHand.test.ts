@@ -200,6 +200,65 @@ describe("the plural pick behind three positions", () => {
     });
 });
 
+const WINDING_WAY =
+    "Choose creature or land. Reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard.";
+
+/** CR 701.20a — every card of `type` in the revealed window to the hand. */
+const digAll = (look: number, type: string) => ({
+    op: "digMatchingToHand",
+    player: "controller",
+    look,
+    filter: { type },
+    destination: "graveyard",
+});
+
+describe("all cards of a type revealed this way — goldens (CR 701.20a, 608.2d)", () => {
+    it("Winding Way — the chosen type, chosen before the reveal, the whole definition", () => {
+        const outcome = compile(
+            "Winding Way",
+            "{1}{G}",
+            "Sorcery",
+            WINDING_WAY
+        );
+        expect(outcome).toMatchObject({ state: "ready" });
+        expect(outcome.state !== "unparsed" && outcome.definition).toEqual({
+            name: "Winding Way",
+            types: ["Sorcery"],
+            manaCost: { X: 1, G: 1 },
+            oracleText: WINDING_WAY,
+            effects: [
+                {
+                    op: "optionChoice",
+                    prompt: "Choose creature or land (Winding Way).",
+                    modes: [
+                        {
+                            id: "Creature",
+                            label: "Creature",
+                            effects: [digAll(4, "Creature")],
+                        },
+                        {
+                            id: "Land",
+                            label: "Land",
+                            effects: [digAll(4, "Land")],
+                        },
+                    ],
+                },
+            ],
+        });
+    });
+
+    it("Mulch — one printed card type", () => {
+        const outcome = compile(
+            "Mulch",
+            "{1}{G}",
+            "Sorcery",
+            "Reveal the top four cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard."
+        );
+        expect(outcome).toMatchObject({ state: "ready" });
+        expect(effectsOf(outcome)).toEqual([digAll(4, "Land")]);
+    });
+});
+
 describe("refusals (fail-closed)", () => {
     const rest =
         "Put the rest on the bottom of your library in a random order.";
@@ -218,6 +277,15 @@ describe("refusals (fail-closed)", () => {
         "Mill five cards. You may put up to two artifact cards from among them into your hand.",
         // A plural pick with no window in front of it.
         "You may put up to two artifact cards from among them into your hand.",
+        // "the chosen type" with no choice in front of the window.
+        "Reveal the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard.",
+        // "revealed this way" after a private look (CR 701.20a).
+        "Choose creature or land. Look at the top four cards of your library. Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard.",
+        "Look at the top four cards of your library. Put all land cards revealed this way into your hand and the rest into your graveyard.",
+        // A chosen type whose window is never routed.
+        "Choose creature or land. Reveal the top four cards of your library.",
+        // A word that is not a card type.
+        "Reveal the top four cards of your library. Put all snow cards revealed this way into your hand and the rest into your graveyard.",
     ])("%s", (oracleText) => {
         expect(compile("Probe", "{2}{G}", "Sorcery", oracleText).state).toBe(
             "unparsed"

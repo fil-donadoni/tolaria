@@ -2911,6 +2911,29 @@ export const EFFECT_SENTENCE_KINDS_MATCH_UNION: KindsAgree<
 export type LibraryRouteIR =
     | { readonly kind: "all-of-subtype"; readonly subtype: string }
     | {
+          /**
+           * CR 701.20a + CR 205.2a — "Put all land cards revealed this way
+           * into your hand and the rest into your graveyard": every card of
+           * one card type goes to the hand, with no choice; the rest go to
+           * the graveyard.
+           */
+          readonly kind: "all-of-type";
+          readonly type: CardType;
+      }
+    | {
+          /**
+           * CR 608.2d + CR 205.2a — "Choose creature or land. Reveal the top
+           * four cards … Put all cards of the chosen type revealed this way
+           * into your hand and the rest into your graveyard": the same route
+           * over the type a "Choose …" sentence before the window named.
+           * `types` and `prompt` are that sentence's, filled by
+           * `assembleSentences`; empty = no choice in front of the window.
+           */
+          readonly kind: "all-of-chosen-type";
+          readonly types: readonly CardType[];
+          readonly prompt: string;
+      }
+    | {
           readonly kind: "take";
           readonly count: AmountIR;
           readonly rest: LibraryRestIR;
@@ -5251,6 +5274,30 @@ export function assembleSentences(
                 reason: '"Create a token that\'s a copy of it" follows no chosen permanent',
             };
         if (chosenCardType !== null) {
+            // CR 608.2d — the chosen type may instead be read by the route of
+            // the REVEAL that follows it: the window waits, the route reads
+            // the choice, and the three sentences fold into one effect.
+            if (sentence.role === "library-look" && window === null) {
+                window = sentence;
+                continue;
+            }
+            if (
+                window !== null &&
+                sentence.role === "library-route" &&
+                sentence.route.kind === "all-of-chosen-type"
+            ) {
+                const folded = foldLibraryRoute(window, {
+                    ...sentence.route,
+                    types: chosenCardType.types,
+                    prompt: chosenCardType.prompt,
+                });
+                if (typeof folded === "string")
+                    return { ok: false, reason: folded };
+                effects.push(folded);
+                window = null;
+                chosenCardType = null;
+                continue;
+            }
             if (sentence.role !== "destroy-chosen-card-type")
                 return {
                     ok: false,
@@ -7029,8 +7076,15 @@ function foldLibraryRoute(
     window: Extract<SentenceIR, { role: "library-look" }>,
     route: LibraryRouteIR
 ): EffectSentenceIR | string {
-    if (route.kind === "all-of-subtype" && !window.reveal)
+    if (
+        (route.kind === "all-of-subtype" ||
+            route.kind === "all-of-type" ||
+            route.kind === "all-of-chosen-type") &&
+        !window.reveal
+    )
         return '"revealed this way" follows a look, not a reveal (CR 701.20a)';
+    if (route.kind === "all-of-chosen-type" && route.types.length === 0)
+        return '"the chosen type" follows no chosen card type (CR 608.2d)';
     if (route.kind === "take" && window.reveal)
         return "a pick from a revealed window is not in this grammar";
     // CR 701.20e — "one of them" three times splits a private look of exactly
@@ -9833,6 +9887,13 @@ const LIBRARY_REORDER_THAT_PLAYER =
 /** The routing half, every matching card: "Put all Goblin cards revealed …". */
 const ROUTE_ALL_OF_SUBTYPE =
     /^Put all (\S+) cards revealed this way into your hand and the rest on the bottom of your library in any order$/;
+/** The routing half, every card of one card type: "Put all land cards
+ *  revealed this way into your hand and the rest into your graveyard". */
+const ROUTE_ALL_OF_TYPE =
+    /^Put all ([a-z]+) cards revealed this way into your hand and the rest into your graveyard$/;
+/** The same route over the type a "Choose …" sentence named. */
+const ROUTE_ALL_OF_CHOSEN_TYPE =
+    "Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard";
 /** The routing half, a pick: "Put one of them into your hand and the rest …",
  *  or the count spelled "Put X cards from among them …". */
 const ROUTE_TAKE =
@@ -12764,6 +12825,27 @@ function libraryHalf(span: string, ctx: unknown) {
             role: "pile-route" as const,
             pronoun: pileRoute[1] as "one" | "that",
         } satisfies SentenceIR);
+    if (span === ROUTE_ALL_OF_CHOSEN_TYPE)
+        return ok({
+            role: "library-route" as const,
+            route: {
+                kind: "all-of-chosen-type" as const,
+                types: [],
+                prompt: "",
+            },
+        } satisfies SentenceIR);
+    const allOfType = span.match(ROUTE_ALL_OF_TYPE);
+    if (allOfType !== null) {
+        // CR 205.2a — a card type; a subtype or another word is a different
+        // filter.
+        const types = permanentCardTypeList(allOfType[1]!);
+        if (types === null || types.length !== 1)
+            return fail(`"${allOfType[1]}" is not a card type`, span);
+        return ok({
+            role: "library-route" as const,
+            route: { kind: "all-of-type" as const, type: types[0]! },
+        } satisfies SentenceIR);
+    }
     const all = span.match(ROUTE_ALL_OF_SUBTYPE);
     if (all !== null) {
         // CR 205.3m — a creature type; anything else ("land", "creature")
