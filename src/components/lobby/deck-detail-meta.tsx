@@ -1,5 +1,5 @@
 import { FORMAT_RULES } from "@convex/formats";
-import type { LobbyDeck } from "~/lib/deckTypes";
+import { deckCounts, type LobbyDeck } from "~/lib/deckTypes";
 import ManaSymbol from "../cards/mana-symbol";
 
 /** The deck page's subtitle line (issue #11636): colours, card count and
@@ -20,7 +20,8 @@ export default function DeckDetailMeta({
                 ))}
             </span>
             <span className="text-xs">
-                {deck.cards.length} cards · {FORMAT_RULES[deck.format].label}
+                {deckCounts(deck).main} cards ·{" "}
+                {FORMAT_RULES[deck.format].label}
             </span>
             {deck.format === "limited" && (
                 <span className="text-xs" data-deck-provenance="">

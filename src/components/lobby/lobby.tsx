@@ -8,6 +8,7 @@ import { useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { usePageVisible } from "~/hooks/usePageVisible";
+import { useHydratedDecks } from "~/hooks/useHydratedDecks";
 import { usePresetLobbyDecks } from "~/hooks/usePresetLobbyDecks";
 import { useStartMatch } from "~/hooks/useStartMatch";
 import { useUserDecks } from "~/hooks/useUserDecks";
@@ -56,9 +57,16 @@ function Lobby() {
     const { start, busy, error } = useStartMatch();
 
     const presets = usePresetLobbyDecks(presetDecks);
-    const decks = useMemo<LobbyDeck[]>(
+    const listed = useMemo<LobbyDeck[]>(
         () => [...(userDecks ?? []), ...presets],
         [userDecks, presets]
+    );
+    // Play again sends the remembered decks' cards, which the list rows lack.
+    const remembered = useMemo(() => loadSetup(), []);
+    const decks = useHydratedDecks(
+        listed,
+        remembered.myDeckId,
+        remembered.opponentDeckId
     );
 
     if (

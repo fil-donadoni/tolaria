@@ -84,16 +84,27 @@ vi.mock("~/hooks/useUserDecks", () => ({
     useUserDeckMutations: () => ({ remove: vi.fn() }),
 }));
 
+// What `decks.list` sends (issue #15505): counts, no cards. The deck's cards
+// come from `decks.getPreset`, read by slug.
 const PRESET_DECK = {
     presetId: "mono-red-burn",
     name: "Mono Red Burn",
     format: "old-school",
     colors: ["R"],
     cards: [],
-    sideboard: [],
+    cardCount: 1,
+    sideboardCount: 0,
     featuredCardId: null,
     isLegal: true,
     reasons: [],
+};
+
+const FULL_PRESET_DECK = {
+    ...PRESET_DECK,
+    cards: [{ cardId: "c1", cardName: "Lightning Bolt", definitionId: "c1" }],
+    sideboard: [],
+    cardCount: undefined,
+    sideboardCount: undefined,
 };
 
 beforeEach(() => {
@@ -101,7 +112,13 @@ beforeEach(() => {
     currentUser = null;
     routeSlug = "mono-red-burn";
     routeSearch = {};
-    useQueryMock.mockImplementation(() => [PRESET_DECK]);
+    useQueryMock.mockImplementation((_fn: unknown, args: unknown) =>
+        args === "skip"
+            ? undefined
+            : typeof args === "object" && args !== null && "slug" in args
+              ? FULL_PRESET_DECK
+              : [PRESET_DECK]
+    );
     localStorage.clear();
     // The manual-deck branch is catalogue-backed (`useFullCatalogue`), which
     // issues a real catalogue request; one still in flight at window teardown
@@ -179,9 +196,29 @@ describe("DeckDetailRoute 'Play' opens the setup wizard (issue #12080)", () => {
     });
 });
 
+describe("DeckDetailRoute reads a preset's cards by slug (issue #15505)", () => {
+    it("waits for them: the list row has none, so no Play yet", () => {
+        useQueryMock.mockImplementation((_fn: unknown, args: unknown) =>
+            args === "skip"
+                ? undefined
+                : typeof args === "object" && args !== null && "slug" in args
+                  ? undefined
+                  : [PRESET_DECK]
+        );
+        render(<DeckDetailRoute />);
+        expect(screen.getByText("Loading the deck")).toBeTruthy();
+        expect(screen.queryByText("Play")).toBeNull();
+    });
+
+    it("shows the deck once its cards arrive", () => {
+        render(<DeckDetailRoute />);
+        expect(screen.getByText("Play")).toBeTruthy();
+    });
+});
+
 describe("DeckDetailRoute keeps the view in the URL (issue #15161)", () => {
     const seven = {
-        ...PRESET_DECK,
+        ...FULL_PRESET_DECK,
         cards: Array.from({ length: 7 }, () => ({
             cardId: "d05b92bd-797e-413f-a8b0-32e0937a1ee0",
             cardName: "Savannah Lions",
@@ -191,7 +228,15 @@ describe("DeckDetailRoute keeps the view in the URL (issue #15161)", () => {
         screen.getByRole("radio", { checked: true, name: /Piles|List/ })
             .textContent;
 
-    beforeEach(() => useQueryMock.mockImplementation(() => [seven]));
+    beforeEach(() =>
+        useQueryMock.mockImplementation((_fn: unknown, args: unknown) =>
+            args === "skip"
+                ? undefined
+                : typeof args === "object" && args !== null && "slug" in args
+                  ? seven
+                  : [{ ...PRESET_DECK, cards: [], cardCount: 7 }]
+        )
+    );
 
     it("opens on the last view used, and the URL's wins over it", () => {
         saveDeckPageView("list");

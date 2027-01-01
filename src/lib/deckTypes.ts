@@ -56,6 +56,13 @@ export interface LobbyDeckBase {
 
 export interface PresetLobbyDeck extends LobbyDeckBase {
     kind: "preset";
+    // Card counts, carried by the `decks.list` row whose card lists are left
+    // out (issue #15505): a tile shows them without the cards.
+    cardCount?: number;
+    sideboardCount?: number;
+    // False on a list row — `cards` is empty until the deck is read by slug
+    // (`useHydratedDecks`). Anything that sends or lists the cards waits for it.
+    cardsLoaded?: boolean;
 }
 
 export interface UserLobbyDeck extends LobbyDeckBase {
@@ -75,6 +82,9 @@ export type LobbyDeck = PresetLobbyDeck | UserLobbyDeck;
 type PresetSource = Omit<DeckPreset, "cards" | "sideboard"> & {
     cards: StoredDeckCard[];
     sideboard?: StoredDeckCard[];
+    // Present on a `decks.list` row only, which carries no card lists.
+    cardCount?: number;
+    sideboardCount?: number;
     isLegal?: boolean;
     reasons?: Reason[];
     // The lobby query resolves and surfaces this server-side; bare in-code
@@ -124,10 +134,27 @@ export function toPresetLobbyDeck(
         colors: d.colors,
         cards: d.cards,
         sideboard: d.sideboard ?? [],
+        cardCount: d.cardCount ?? d.cards.length,
+        sideboardCount: d.sideboardCount ?? d.sideboard?.length ?? 0,
+        cardsLoaded: d.cardCount === undefined,
         featuredCardId,
         isLegal: legality.isLegal,
         reasons: legality.reasons,
     };
+}
+
+/** The main deck and sideboard sizes a tile shows. */
+export function deckCounts(deck: LobbyDeck): { main: number; side: number } {
+    const counted = deck.kind === "preset" ? deck : null;
+    return {
+        main: counted?.cardCount ?? deck.cards.length,
+        side: counted?.sideboardCount ?? deck.sideboard?.length ?? 0,
+    };
+}
+
+/** Does `deck` carry its cards? A preset list row does not. */
+export function hasCards(deck: LobbyDeck): boolean {
+    return deck.kind !== "preset" || deck.cardsLoaded !== false;
 }
 
 // A `userDecks.listMine` row may already carry server-resolved legality for a
