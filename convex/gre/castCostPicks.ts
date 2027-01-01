@@ -65,7 +65,10 @@ import {
     nextSacrificeCandidates,
 } from "./paymentPicks";
 import { buildCastExileCostChoice, type CastFromZone } from "./castCost";
-import { getFlashbackAdditionalCost } from "./flashback";
+import {
+    flashbackPermanentRequirements,
+    getFlashbackAdditionalCost,
+} from "./flashback";
 import {
     canCollectEvidence,
     withCollectEvidenceExile,
@@ -213,10 +216,10 @@ export function buildCastCostSelection(
             snapshot: owed === 1,
         });
     }
-    // CR 702.34a / 118.8 — the flashback-only "Sacrifice a <filter>" cost (Lava
-    // Dart), owed ONLY on a FLASHBACK cast. Exactly one permanent, and NOT
-    // snapshot-flagged: the flashback resolution reads no sacrificed-permanent
-    // data. Mirrors `buildCastSacrificeSelection`'s own branch exactly.
+    // CR 702.34a / 118.8 — the flashback-only permanent legs (Lava Dart's
+    // sacrifice, Dread Return's three, Battle Screech's tap), owed ONLY on a
+    // FLASHBACK cast. Mirrors `buildCastSacrificeSelection`'s own branch
+    // exactly: both read `flashbackPermanentRequirements`.
     //
     // The zone alone does not decide it — `hasEscape` does, in the SAME
     // precedence `castRawManaCost` and `graveyardCastStackFlags` use (CR
@@ -227,8 +230,9 @@ export function buildCastCostSelection(
     // Mountain for the escape's {R} and sacrifice that same Mountain in the
     // same move (measured, issue #2980).
     if (castFromZone === "graveyard" && !hasEscape(state, card)) {
-        const fbSacrifice = getFlashbackAdditionalCost(card)?.sacrifice;
-        if (fbSacrifice) specs.push({ filter: fbSacrifice, count: 1 });
+        specs.push(
+            ...flashbackPermanentRequirements(getFlashbackAdditionalCost(card))
+        );
     }
     // CR 601.2f / 118.5 — the board-wide static additional sacrifice (Drought),
     // per effect, per colour symbol in the PRINTED mana cost.
