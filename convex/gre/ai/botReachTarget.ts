@@ -455,12 +455,20 @@ const TOUGHNESS_BOOST = 2;
 
 /** The literal damage the script deals to its first target — every
  *  `dealDamage` naming `{ target: 0 }` with a numeric amount, summed. A
- *  computed amount (X, a count, a ref) is not read: the pose cannot size it. */
+ *  computed amount (X, a count, a ref) is not read: the pose cannot size it.
+ *  An `if` with an `else` runs ONE branch, so it deals the smaller of the two:
+ *  the damage the cast is sure of whatever the pose's creature turns out to be
+ *  (1 to any creature, 4 only to a white or blue one). */
 function damageToFirstTarget(node: unknown): number {
     if (Array.isArray(node))
         return node.reduce((n: number, c) => n + damageToFirstTarget(c), 0);
     if (node === null || typeof node !== "object") return 0;
     const record = node as Record<string, unknown>;
+    if (record.op === "if" && record.else !== undefined)
+        return Math.min(
+            damageToFirstTarget(record.then),
+            damageToFirstTarget(record.else)
+        );
     const own =
         record.op === "dealDamage" &&
         typeof record.amount === "number" &&

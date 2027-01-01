@@ -30,8 +30,9 @@ const GRAVEYARD_CARD_BY_TYPE: Readonly<Record<string, string>> = {
     Creature: "Grizzly Bears",
 };
 
-/** The type a `forEach` over the holder's own graveyard returns to the
- *  battlefield with a `moveZone`, at any depth of the script. */
+/** The type a `forEach` (or a `divideIntoPiles`) over the holder's own
+ *  graveyard, or over every player's, returns to the battlefield with a
+ *  `moveZone`, at any depth of the script. */
 function returnedType(node: unknown): string | undefined {
     if (Array.isArray(node)) {
         for (let i = 0; i < node.length; i++) {
@@ -43,8 +44,18 @@ function returnedType(node: unknown): string | undefined {
     }
     if (node === null || typeof node !== "object") return undefined;
     const rec = node as Record<string, unknown>;
-    if (rec.op === "forEach") {
-        const select = rec.select as
+    // A pile split of the graveyard returns one of its piles the same way.
+    const returns =
+        rec.op === "forEach"
+            ? { select: rec.select, body: rec.effects }
+            : rec.op === "divideIntoPiles"
+              ? {
+                    select: rec.objects,
+                    body: [rec.chosenEffect, rec.otherEffect],
+                }
+              : undefined;
+    if (returns) {
+        const select = returns.select as
             | {
                   set?: unknown;
                   controller?: unknown;
@@ -52,12 +63,16 @@ function returnedType(node: unknown): string | undefined {
               }
             | undefined;
         const type = select?.filter?.type;
+        // No controller is every player's graveyard, the holder's among
+        // them: the holder's stock is what the return brings back beyond
+        // the opponent's.
         if (
             select?.set === "graveyard" &&
-            select.controller === "controller" &&
+            (select.controller === "controller" ||
+                select.controller === undefined) &&
             typeof type === "string" &&
             type in GRAVEYARD_CARD_BY_TYPE &&
-            JSON.stringify(rec.effects ?? []).includes('"to":"battlefield"')
+            JSON.stringify(returns.body ?? []).includes('"to":"battlefield"')
         )
             return type;
     }

@@ -161,6 +161,7 @@ import {
 } from "./searchDestination";
 import { DEFAULT_EVAL_WEIGHTS } from "./evalWeights";
 import { pileOrders, rankPile } from "./libraryPile";
+import { PILE_LABELS } from "./nonZoneChoiceCandidates";
 import { findPermanent } from "../lookup";
 import { findTriggeredAbility } from "../copy";
 import { offeredModeLists } from "../modeSelection";
@@ -4133,6 +4134,81 @@ const pickSourceCandidates: ChoiceCandidateGenerator = (state, choice) => {
     return out;
 };
 
+/** ADR 0053 — the DIVIDER's half of a "separate into two piles" effect. The
+ *  submission is pile A; the rest is pile B, and a DIFFERENT player picks one
+ *  of the two afterwards (`pick-pile`, the chooser's own node). With no
+ *  generator the settle stopped at the split, so every rollout of the spell
+ *  scored it spent with nothing destroyed, exiled or returned.
+ *
+ *  The answers, over the pool ranked by `prospectiveCardWorth` (best first):
+ *  everything in one pile (the chooser decides all or nothing), each best-k
+ *  prefix against the rest (the best card alone, the best two, …), and the
+ *  split that balances worth greedily. The chooser's node scores which pile it
+ *  takes, so the search reads each split by the pile it would lose. A split
+ *  and its mirror are one answer: the key names the two piles unordered. */
+const dividePilesCandidates: ChoiceCandidateGenerator = (state, choice) => {
+    const pool = eligibleZonePickCards(state, choice);
+    const worth = new Map(
+        pool.map((c) => [c.id, prospectiveCardWorth(state, c)])
+    );
+    const ranked = pool
+        .slice()
+        .sort((a, b) => worth.get(b.id)! - worth.get(a.id)!);
+    const balanced: CardInstanceState[] = [];
+    let a = 0;
+    let b = 0;
+    for (let i = 0; i < ranked.length; i++) {
+        const card = ranked[i];
+        const w = Math.max(0, worth.get(card.id)!);
+        if (a <= b) {
+            balanced.push(card);
+            a += w;
+        } else b += w;
+    }
+    // The balanced split goes before the best-k ones, so a wide pool's
+    // prefixes cannot crowd it out of `CHOICE_TOP_K`.
+    const splits: CardInstanceState[][] = [ranked, balanced];
+    for (let k = 1; k < ranked.length; k++) splits.push(ranked.slice(0, k));
+    const out: Omit<ChoiceCandidate, "prior">[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < splits.length; i++) {
+        const pileA = splits[i];
+        const inA = new Set(pileA.map((c) => c.id));
+        const pileB = ranked.filter((c) => !inA.has(c.id));
+        const identity = [stableSetIdentity(pileA), stableSetIdentity(pileB)]
+            .sort()
+            .join(" / ");
+        if (seen.has(identity)) continue;
+        seen.add(identity);
+        out.push({
+            key: `divide-piles:${identity}`,
+            move: {
+                kind: "resolution-choice",
+                stackItemId: choice.stackItemId,
+                step: choice.step,
+                choiceId: choice.choiceId,
+                cardInstanceIds: pileA.map((c) => c.id),
+            },
+        });
+        if (out.length >= CHOICE_TOP_K) break;
+    }
+    return out;
+};
+
+/** ADR 0053 — the CHOOSER's half: pile "A" or pile "B", both always legal (an
+ *  empty pile is a legal pick). The search scores what each pick leaves. */
+const pickPileCandidates: ChoiceCandidateGenerator = (_state, choice) =>
+    PILE_LABELS.map((label) => ({
+        key: `pick-pile:${label}`,
+        move: {
+            kind: "resolution-choice",
+            stackItemId: choice.stackItemId,
+            step: choice.step,
+            choiceId: choice.choiceId,
+            cardInstanceIds: [label],
+        },
+    }));
+
 /** `choose-damage-target` (CR 115.1 / CR 601.2c), issue #9148 — ONE target
  *  for a spell the chooser casts mid-resolution (`castDuringResolution`'s
  *  target step: cascade, Etali, Crabomination), for the spell Word of Command
@@ -4420,6 +4496,10 @@ export const CHOICE_CANDIDATE_GENERATORS: Partial<
     // CR 733.2b — see `shortcutResponseCandidates`: without a generator the
     // non-proposing Bot had no answer and the game waited on it.
     "shortcut-response": shortcutResponseCandidates,
+    // ADR 0053 — see `dividePilesCandidates` / `pickPileCandidates`: without
+    // them the settle stopped at the split and a pile spell read as spent.
+    "divide-piles": dividePilesCandidates,
+    "pick-pile": pickPileCandidates,
 };
 
 /** Per-kind APPLICABILITY predicate, read from the `PendingChoice` alone.
