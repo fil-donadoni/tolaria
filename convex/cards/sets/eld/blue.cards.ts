@@ -3,6 +3,7 @@
 // Cards are classified by the colour identity of their mana cost (CR 202.2):
 // lands and colourless artifacts (no coloured cost) live in colorless.ts.
 
+import { affinityForArtifacts } from "../../abilities/affinity";
 import { defineCard } from "../../types";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,10 +14,9 @@ import { defineCard } from "../../types";
 // `staticEffects` scan — Emry's reducer is intrinsic to the SPELL being cast,
 // which isn't a permanent yet at announcement. `selfCostReduction` is read
 // directly off her own `CardDefinition` at the same 601.2f apply site
-// (`getCostModifiers`, `gre/state.ts`). "Affinity for artifacts" here is
-// authored DATA, not the generalized `affinity` KEYWORD (that keyword +
-// convoke + Hogaak are deferred to slice #1338, ADR 0063) — Emry has no
-// declared keyword.
+// (`getCostModifiers`, `gre/state.ts`). "Affinity for artifacts" is the
+// `affinity` KEYWORD (CR 702.41a): `affinityForArtifacts()` declares the
+// keyword string AND the `selfCostReduction` that enforces it.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Emry, Lurker of the Loch — {2}{U} Legendary Creature — Merfolk Wizard, 1/2
@@ -47,12 +47,7 @@ export const emryLurkerOfTheLoch = defineCard(() => ({
     subtypes: ["Merfolk", "Wizard"],
     power: 1,
     toughness: 2,
-    selfCostReduction: {
-        costReduction: {
-            perCount: { X: 1 },
-            countFilter: { types: "Artifact" },
-        },
-    },
+    ...affinityForArtifacts(),
     triggerDescriptors: [
         {
             id: "emry-lurker-of-the-loch-etb",
