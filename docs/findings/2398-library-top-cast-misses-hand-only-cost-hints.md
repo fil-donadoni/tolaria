@@ -5,6 +5,10 @@ status: draft
 confidence: medium
 ---
 
+**Update (issue #2505).** The flash-surcharge half is fixed: `withCastCostHints`
+(`convex/gameProjections.ts`) stamps `flashSurchargeRequired` on a cast from any
+non-hand zone. The Phyrexian-split half below is still open.
+
 **What is wrong.**
 
 Two cast-cost hints are attached ONLY inside the hand projection

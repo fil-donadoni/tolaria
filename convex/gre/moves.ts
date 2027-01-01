@@ -5046,7 +5046,12 @@ function enumerateCastMovesFromZone(
     // identical move (the bot-freeze shape). Verdict and amount are
     // mode/X-invariant (board + card only), so both are hoisted here beside
     // `costModifiers` rather than recomputed per (mode, X).
-    const flashSurchargeOwed = flashSurchargeRequired(state, player.id, card);
+    const flashSurchargeOwed = flashSurchargeRequired(
+        state,
+        player.id,
+        card,
+        castFromZone
+    );
     const flashSurcharge = flashSurchargeOf(card);
 
     const moves: Move[] = [];
