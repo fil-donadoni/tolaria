@@ -8,6 +8,7 @@ import { eventSubjectOf, type EventSubject } from "./gre/eventObjectSubject";
 import { redactSecretNumbers } from "./gre/numberBinding";
 import type {
     CardInstanceState,
+    CastFromZone,
     GameState,
     GrantedAbilityInstance,
     PhasedOutBundle,
@@ -166,6 +167,9 @@ export type SlimHandCard = SlimCardInstance & {
  *  colour) disables the button instead of throwing at the cast mutation. */
 export type SlimExileCard = SlimCardInstance & {
     legalActions?: CardAction[];
+    /** CR 601.3c — mirrors `SlimHandCard.flashSurchargeRequired`: this cast
+     *  owes the card's conditional-flash surcharge right now. */
+    flashSurchargeRequired?: true;
     /** CR 601.2b — the VIEWER's permission route for this cast, where it asks
      *  anything of the picker: a price other than the printed cost, or a second
      *  route to choose (`exileCastRouteChoice`). */
@@ -199,7 +203,7 @@ export type SlimExileCard = SlimCardInstance & {
      *  the cast-option picker must not offer a "Pay mana cost" row: a SPLIT
      *  card, whose two halves are the whole menu ("a player chooses which half
      *  of a split card they are casting BEFORE putting it onto the stack").
-     *  Stamped by `withPrintedCastAvailability` alongside the cast affordance
+     *  Stamped by `withCastCostHints` alongside the cast affordance
      *  itself, and read by the client exactly as the hand card's identically
      *  named field is. Mirrors `SlimHandCard.printedCostCastUnavailable`, whose
      *  own doc covers the OTHER reason it can be set (CR 118.9b — a covering
@@ -228,6 +232,9 @@ export type GraveyardPermissionChoiceView = {
  *  for an exile cast. */
 export type SlimGraveyardCard = SlimCardInstance & {
     legalActions?: CardAction[];
+    /** CR 601.3c — mirrors `SlimHandCard.flashSurchargeRequired`: this cast
+     *  owes the card's conditional-flash surcharge right now. */
+    flashSurchargeRequired?: true;
     /** CR 702.34 / 702.138 / 702.81 / 305.1-analog / 118.9 — which
      *  graveyard-cast mechanism surfaced this card's affordance, so the UI
      *  labels the button "Flashback" / "Escape" / "Retrace" / "Cast". Present
@@ -291,7 +298,7 @@ export type SlimGraveyardCard = SlimCardInstance & {
      *  the cast-option picker must not offer a "Pay mana cost" row: a SPLIT
      *  card, whose two halves are the whole menu ("a player chooses which half
      *  of a split card they are casting BEFORE putting it onto the stack").
-     *  Stamped by `withPrintedCastAvailability` alongside the cast affordance
+     *  Stamped by `withCastCostHints` alongside the cast affordance
      *  itself, and read by the client exactly as the hand card's identically
      *  named field is. Mirrors `SlimHandCard.printedCostCastUnavailable`, whose
      *  own doc covers the OTHER reason it can be set (CR 118.9b — a covering
@@ -327,6 +334,9 @@ export type SlimCompanionSlot = {
  *  never playable by the viewer. */
 export type SlimLibraryCard = SlimCardInstance & {
     legalActions?: CardAction[];
+    /** CR 601.3c — mirrors `SlimHandCard.flashSurchargeRequired`: this cast
+     *  owes the card's conditional-flash surcharge right now. */
+    flashSurchargeRequired?: true;
     /** CR 118.9-analog / 107.3b / 601.2b (issue #2398) — true when the
      *  cast-from-top permission covering THIS card replaces its mana cost
      *  wholesale (Bolas's Citadel: "pay life equal to its mana value rather
@@ -357,7 +367,7 @@ export type SlimLibraryCard = SlimCardInstance & {
      *  the cast-option picker must not offer a "Pay mana cost" row: a SPLIT
      *  card, whose two halves are the whole menu ("a player chooses which half
      *  of a split card they are casting BEFORE putting it onto the stack").
-     *  Stamped by `withPrintedCastAvailability` alongside the cast affordance
+     *  Stamped by `withCastCostHints` alongside the cast affordance
      *  itself, and read by the client exactly as the hand card's identically
      *  named field is. Mirrors `SlimHandCard.printedCostCastUnavailable`, whose
      *  own doc covers the OTHER reason it can be set (CR 118.9b — a covering
@@ -1470,20 +1480,37 @@ function projectGraveyardCardBase(
  *  cast) — and a `cast-permission` is hand-only by construction
  *  (`collectCastPermissions`), so nothing is missing on this side.
  *
+ *  The same exit stamps `flashSurchargeRequired` (CR 601.3c) for a cast from
+ *  `castFromZone` by `casterId`, off the predicate `announceCast` charges on:
+ *  without it the client surcharges the caster with no warning.
+ *
  *  A no-op without a cast affordance: a cost hint on an uncastable card is
- *  noise, exactly as `phyrexianOptions` and `flashSurchargeRequired` are gated
- *  on the hand card actually being castable. */
-function withPrintedCastAvailability<
+ *  noise, exactly as `phyrexianOptions` is gated on the hand card actually
+ *  being castable. */
+function withCastCostHints<
     T extends {
         legalActions?: CardAction[];
         printedCostCastUnavailable?: true;
+        flashSurchargeRequired?: true;
     },
->(projected: T, card: CardInstanceState): T {
+>(
+    projected: T,
+    card: CardInstanceState,
+    state: GameState,
+    casterId: string,
+    castFromZone: CastFromZone
+): T {
     if (!projected.legalActions?.includes("cast")) return projected;
     const def = tryGetDefinition((card.card as { id?: string }).id ?? "");
-    return offersPrintedCast(def ?? undefined)
-        ? projected
-        : { ...projected, printedCostCastUnavailable: true as const };
+    return {
+        ...projected,
+        ...(offersPrintedCast(def ?? undefined)
+            ? {}
+            : { printedCostCastUnavailable: true as const }),
+        ...(flashSurchargeRequired(state, casterId, card, castFromZone)
+            ? { flashSurchargeRequired: true as const }
+            : {}),
+    };
 }
 
 function libraryTopAffordance(
@@ -1532,12 +1559,12 @@ function libraryTopAffordance(
     // several off the top: under a Melek-shaped grant Giant Killer is castable
     // only as Chop Down, and under a creature-only grant a noncreature morph
     // card only face down. The picker then omits its "Pay mana cost" row,
-    // exactly as for a split card (`withPrintedCastAvailability`).
+    // exactly as for a split card (`withCastCostHints`).
     const printedUnlicensed =
         castable &&
         libraryTopAnnouncementChoices(state, player, top, undefined).length ===
             0;
-    const projected = withPrintedCastAvailability(
+    const projected = withCastCostHints(
         {
             legalActions: getLegalActions(state, player, top, allActions),
             ...(replaced ? { castManaCostReplaced: true as const } : {}),
@@ -1545,7 +1572,10 @@ function libraryTopAffordance(
                 ? { castManaCostReplacementDeclinable: true as const }
                 : {}),
         },
-        top
+        top,
+        state,
+        player.id,
+        "library"
     );
     return printedUnlicensed && projected.legalActions?.includes("cast")
         ? { ...projected, printedCostCastUnavailable: true as const }
@@ -1699,12 +1729,15 @@ function projectOutsideGamePlayable(
     const pool = outsideGamePool(player);
     if (pool.length === 0) return undefined;
     return pool.map((c) =>
-        withPrintedCastAvailability(
+        withCastCostHints(
             {
                 ...slimCard(c),
                 legalActions: getLegalActions(state, player, c, allActions),
             },
-            c
+            c,
+            state,
+            player.id,
+            "outsideGame"
         )
     );
 }
@@ -2144,7 +2177,7 @@ export function projectPublicState(
             // permission, so the client can offer + gate the affordance (the
             // board never sees the GRE).
             graveyard: player.graveyard.map((c) =>
-                withPrintedCastAvailability(
+                withCastCostHints(
                     projectGraveyardCard(
                         state,
                         player,
@@ -2153,13 +2186,16 @@ export function projectPublicState(
                         () => getLegalActions(state, player, c, allActions),
                         graveyardLandPlayable
                     ),
-                    c
+                    c,
+                    state,
+                    player.id,
+                    "graveyard"
                 )
             ),
             // ADR 0026 — face-down exile (impulse-draw) is gated per-viewer by
             // `knownTo`; ordinary face-up exile is public to all.
             exile: player.exile.map((c) =>
-                withPrintedCastAvailability(
+                withCastCostHints(
                     projectExileCard(c, viewerId, {
                         knowers,
                         castPermitted: exileCastPermitted(state, c, viewerId),
@@ -2185,7 +2221,10 @@ export function projectPublicState(
                         exiledByPermanentId: exileAssoc.get(c.id),
                         linkedExilePlayBy: linkedExilePlayHolder(state, c),
                     }),
-                    c
+                    c,
+                    state,
+                    viewerId,
+                    "exile"
                 )
             ),
             battlefield: player.battlefield.map((c) =>
@@ -2332,13 +2371,6 @@ export function projectPublicState(
                         // Gated on `legalActions.includes("cast")` for the
                         // same reason `phyrexianOptions` is: a cost hint on an
                         // uncastable card is noise.
-                        //
-                        // HAND ONLY — the graveyard/exile `legalActions`
-                        // callbacks below carry no equivalent, so a
-                        // flashback/escape/madness cast of a rider card would
-                        // be surcharged with no client warning. No shipped card
-                        // combines the two; deliberately left.
-                        // tracked-by: #2505
                         ...(legalActions.includes("cast") &&
                         flashSurchargeRequired(state, player.id, card)
                             ? { flashSurchargeRequired: true as const }
@@ -2646,7 +2678,7 @@ export function projectFullState(
             // every affordance gates the same way as the public projection
             // (CR 702.34 / 702.138 / 305.1-analog, issue #1190).
             graveyard: player.graveyard.map((c) =>
-                withPrintedCastAvailability(
+                withCastCostHints(
                     projectGraveyardCard(
                         state,
                         player,
@@ -2655,7 +2687,10 @@ export function projectFullState(
                         () => getLegalActions(state, player, c, allActions),
                         canPlayLandsFromGraveyard(state, player)
                     ),
-                    c
+                    c,
+                    state,
+                    player.id,
+                    "graveyard"
                 )
             ),
             // Full debug view has no single viewer — attach exile legalActions
@@ -2689,11 +2724,14 @@ export function projectFullState(
                           }
                         : slimCard(c);
                 const host = exileAssoc.get(c.id);
-                return withPrintedCastAvailability(
+                return withCastCostHints(
                     host !== undefined
                         ? { ...out, exiledByPermanentId: host }
                         : out,
-                    c
+                    c,
+                    state,
+                    caster ?? player.id,
+                    "exile"
                 );
             }),
             // CR 613 (PRD #2064 S5) — same registry derivation as the public
