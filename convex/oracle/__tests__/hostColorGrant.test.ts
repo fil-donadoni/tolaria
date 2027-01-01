@@ -288,6 +288,14 @@ describe("Essence Leak in the real engine (CR 611.3a / 118.6)", () => {
         withHosts(() => {
             const state = enchant(RED_HOST_ID);
             expect(hasGrantedUpkeep(state)).toBe(true);
+            // The board reads the derived grant off the wire.
+            expect(
+                projectPublicState(state, 1, "p1")
+                    .players[0]!.battlefield.find((c) => c.id === "host")!
+                    .grantedTriggeredAbilities?.some(
+                        (g) => g.abilityId === "essence-leak-granted"
+                    )
+            ).toBe(true);
             state.stack.push(...collectTriggers(state, [UPKEEP_P1]));
             expect(resolveTopOfStack(state)).toBeNull();
             const head = state.pendingChoices![0]!;
