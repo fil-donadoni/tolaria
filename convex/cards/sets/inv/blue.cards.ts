@@ -40,7 +40,7 @@
 //   SINGLE-CONSUMER GAPS, catalogue lines on #1332 (censused, not scheduled):
 //     Essence Leak
 //
-//   COMPILED (issue #14064): Mana Maze — its Oracle text compiles to the
+//   COMPILED: Mana Maze — its Oracle text compiles to the
 //   `cast-shared-color-lock` static.
 //
 //   SHIPPED by issue #2708: Teferi's Response is no longer a stub — both of
