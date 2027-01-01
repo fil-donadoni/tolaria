@@ -198,15 +198,19 @@ export default function FocusedChoice({
                         onKeyDown={keepPressKeys}
                         className="flex shrink-0 flex-col items-center gap-3 p-3 sm:pb-8 short-viewport:gap-1.5 short-viewport:pb-2"
                     >
-                        {counter && (
-                            <span
-                                data-slot-name="counter"
-                                aria-live="polite"
-                                className="text-center type-panel-title tabular-nums text-text"
-                            >
-                                {counter}
-                            </span>
-                        )}
+                        {/* Always mounted: a live region announces only what
+                            changes inside it. */}
+                        <span
+                            data-slot-name="counter"
+                            aria-live="polite"
+                            className={
+                                counter
+                                    ? "text-center type-panel-title tabular-nums text-text"
+                                    : "sr-only"
+                            }
+                        >
+                            {counter}
+                        </span>
                         <div className="flex w-full items-stretch justify-center gap-3">
                             {alternative && (
                                 <FocusedChoiceAnswer action={alternative} />

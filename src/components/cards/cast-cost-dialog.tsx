@@ -301,11 +301,16 @@ export default function CastCostDialog({
             max={maxX}
             autoFocus
             note={
-                minX > 0
-                    ? `X can't be less than ${minX} while kicked.`
-                    : maxX !== undefined
-                      ? `X can be at most ${maxX}.`
-                      : undefined
+                [
+                    ...(minX > 0
+                        ? [`X can't be less than ${minX} while kicked.`]
+                        : []),
+                    ...(maxX !== undefined
+                        ? [
+                              `Max ${maxX} — you must exile X cards from your graveyard to pay the flashback cost.`,
+                          ]
+                        : []),
+                ].join(" ") || undefined
             }
         >
             {distinctColorXNeeded && xColorPicker}

@@ -23,14 +23,17 @@ export default function OpeningHandCards({
 }) {
     // False while the scene is leaving: the cards are being dealt down.
     const isPresent = useIsPresent();
-    const { cardProps } = useGridSort(
+    const { cardProps, shown } = useGridSort(
         cards.map((c) => c.id),
         isPresent ? onSort : undefined
     );
+    const byId = new Map(cards.map((card) => [card.id, card]));
     return (
         <div className="opening-hand-stage">
             <div className="flex w-full flex-wrap content-center justify-center gap-2">
-                {cards.map((card, index) => {
+                {shown.map((id, index) => {
+                    const card = byId.get(id);
+                    if (!card) return null;
                     const order = picked?.indexOf(card.id) ?? -1;
                     const isPicked = order >= 0;
                     return (

@@ -689,4 +689,24 @@ describe("CastCostDialog — the answers (issue #15260)", () => {
         // N declines nothing here: only Cast answers.
         expect(castButton().getAttribute("aria-keyshortcuts")).toBe("Space");
     });
+
+    it("says both bounds of X, and why it is capped", () => {
+        renderDialog({
+            askX: true,
+            maxX: 4,
+            kickers: [
+                {
+                    id: "k",
+                    description: "Kicker {X}",
+                    multi: false,
+                    announcesX: true,
+                    minX: 1,
+                },
+            ],
+        });
+        expect(screen.getByText(/Max 4 — you must exile X cards/)).toBeTruthy();
+        fireEvent.click(screen.getByRole("switch"));
+        expect(screen.getByText(/X can't be less than 1/)).toBeTruthy();
+        expect(screen.getByText(/Max 4 — you must exile X cards/)).toBeTruthy();
+    });
 });

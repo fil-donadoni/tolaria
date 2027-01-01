@@ -16,8 +16,9 @@ type Drag = {
     by: Point;
     /** Each place's centre, in the order the cards had at the press. */
     slots: Point[];
-    /** Released: gliding to its new place, not yet reordered. */
-    settling: boolean;
+    /** Released: gliding to its new place. The new order is already saved;
+     *  the cards are drawn in this one until the glide ends. */
+    settling: string[] | null;
 };
 
 const nearest = (slots: Point[], p: Point) =>
@@ -32,25 +33,27 @@ const nearest = (slots: Point[], p: Point) =>
 
 /** Drag to sort cards laid out on wrapping rows (issue #15260). As in the
  *  board's hand, the order changes once, on release: until then the cards only
- *  slide, so the dragged node keeps its pointer capture. */
+ *  slide, so the dragged node keeps its pointer capture. Draw the cards in the
+ *  returned `shown` order. */
 export function useGridSort(
     order: string[],
     onSort: ((order: string[]) => void) | undefined
 ) {
     const [drag, setDrag] = useState<Drag | null>(null);
     const nodes = useRef(new Map<string, HTMLElement>());
-    const press = useRef<{ x: number; y: number; slots: Point[] } | null>(null);
+    const press = useRef<{
+        id: string;
+        x: number;
+        y: number;
+        slots: Point[];
+    } | null>(null);
     const swallowClick = useRef(false);
 
     useEffect(() => {
         if (!drag?.settling) return;
-        const timer = setTimeout(() => {
-            if (drag.from !== drag.to)
-                onSort?.(moveItem(order, drag.from, drag.to));
-            setDrag(null);
-        }, SETTLE_MS);
+        const timer = setTimeout(() => setDrag(null), SETTLE_MS);
         return () => clearTimeout(timer);
-    }, [drag, order, onSort]);
+    }, [drag]);
 
     const release = () => {
         press.current = null;
@@ -60,9 +63,13 @@ export function useGridSort(
         const goal = drag.slots[drag.to];
         setDrag({
             ...drag,
-            settling: true,
+            settling: order,
             by: { x: goal.x - home.x, y: goal.y - home.y },
         });
+        // Saved at the drop: an answer given while the card glides may take
+        // the scene away.
+        if (drag.from !== drag.to)
+            onSort?.(moveItem(order, drag.from, drag.to));
     };
 
     const cardProps = (id: string, index: number) => {
@@ -102,7 +109,11 @@ export function useGridSort(
             onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
                 swallowClick.current = false;
                 if (!onSort || e.button !== 0 || drag) return;
+                // Captured from the press: a fast flick would otherwise give
+                // its first move to the card next to this one.
+                e.currentTarget.setPointerCapture(e.pointerId);
                 press.current = {
+                    id,
                     x: e.clientX,
                     y: e.clientY,
                     slots: order.map((each) => {
@@ -118,7 +129,11 @@ export function useGridSort(
             },
             onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
                 const p = press.current;
-                if (!p) return;
+                if (p?.id !== id) return;
+                if (!drag && e.buttons === 0) {
+                    press.current = null;
+                    return;
+                }
                 const moved = { x: e.clientX - p.x, y: e.clientY - p.y };
                 if (!drag) {
                     const start =
@@ -126,7 +141,6 @@ export function useGridSort(
                             ? START_PX.touch
                             : START_PX.other;
                     if (Math.hypot(moved.x, moved.y) < start) return;
-                    e.currentTarget.setPointerCapture(e.pointerId);
                 }
                 const home = p.slots[index];
                 setDrag({
@@ -138,7 +152,7 @@ export function useGridSort(
                     }),
                     by: moved,
                     slots: p.slots,
-                    settling: false,
+                    settling: null,
                 });
             },
             onPointerUp: release,
@@ -156,5 +170,5 @@ export function useGridSort(
         };
     };
 
-    return { cardProps, dragging: drag !== null };
+    return { cardProps, shown: drag?.settling ?? order };
 }

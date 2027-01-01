@@ -39,8 +39,11 @@ export default function MultiModeRow({
     onRemove,
 }: MultiModeRowProps) {
     const picked = count > 0;
+    const text = mode.oracleText || mode.label;
+    // A switch in a label: the whole row toggles it, its text names it.
+    const Row = repeats ? "div" : "label";
     return (
-        <div
+        <Row
             data-mode-id={mode.id}
             data-mode-count={count}
             className={`flex min-h-11 items-center gap-4 border-b border-[var(--hairline)] py-3 last:border-b-0 short-viewport:py-1.5 ${legal ? "" : "opacity-50"}`}
@@ -54,7 +57,7 @@ export default function MultiModeRow({
                         className="mr-1.5 inline-block size-4"
                     />
                 )}
-                {formatOracleText(mode.oracleText || mode.label)}
+                {formatOracleText(text)}
                 {pawprints !== undefined && (
                     <span
                         data-mode-pawprints={pawprints}
@@ -98,12 +101,11 @@ export default function MultiModeRow({
                 </span>
             ) : (
                 <Switch
-                    aria-label={mode.label}
                     checked={picked}
                     disabled={!legal || (!picked && !canAdd)}
                     onCheckedChange={picked ? onRemove : onAdd}
                 />
             )}
-        </div>
+        </Row>
     );
 }

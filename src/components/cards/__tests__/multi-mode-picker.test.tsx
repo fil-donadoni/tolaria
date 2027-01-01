@@ -78,9 +78,9 @@ describe("ModePicker multi-select (issue #2264)", () => {
             constraint({ min: 1, max: 2, repeats: false, requiredCount: 1 })
         );
         expect(screen.getAllByText("Choose 1–2").length).toBeGreaterThan(0);
-        const rowA = screen.getByRole("switch", { name: "Mode A" });
-        const rowB = screen.getByRole("switch", { name: "Mode B" });
-        const rowC = screen.getByRole("switch", { name: "Mode C" });
+        const rowA = screen.getByRole("switch", { name: "do A" });
+        const rowB = screen.getByRole("switch", { name: "do B" });
+        const rowC = screen.getByRole("switch", { name: "do C" });
         fireEvent.click(rowB);
         fireEvent.click(rowA);
         expect(rowC.hasAttribute("data-disabled")).toBe(true);
@@ -104,11 +104,11 @@ describe("ModePicker multi-select (issue #2264)", () => {
         ).toMatch(/Only 2 modes/);
         expect(
             screen
-                .getByRole("switch", { name: "Mode A" })
+                .getByRole("switch", { name: "do A" })
                 .hasAttribute("data-disabled")
         ).toBe(true);
-        fireEvent.click(screen.getByRole("switch", { name: "Mode B" }));
-        fireEvent.click(screen.getByRole("switch", { name: "Mode C" }));
+        fireEvent.click(screen.getByRole("switch", { name: "do B" }));
+        fireEvent.click(screen.getByRole("switch", { name: "do C" }));
         expect(confirm() as HTMLButtonElement).toHaveProperty(
             "disabled",
             false
@@ -133,5 +133,14 @@ describe("ModePicker single-mode path is unchanged", () => {
         expect(screen.queryByRole("button", { name: "Confirm" })).toBeNull();
         fireEvent.click(screen.getByRole("menuitem", { name: /Mode B/ }));
         expect(onSelect).toHaveBeenCalledWith("b");
+    });
+
+    it("picks a mode by clicking its text", () => {
+        renderPicker(constraint({ min: 1, max: 2, repeats: false }));
+        const row = screen
+            .getByRole("switch", { name: "do A" })
+            .closest("[data-mode-id]")!;
+        fireEvent.click(row.querySelector("span")!);
+        expect(row.getAttribute("data-mode-count")).toBe("1");
     });
 });

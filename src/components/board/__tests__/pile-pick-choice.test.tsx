@@ -129,7 +129,9 @@ describe("PilePickChoice", () => {
         );
         fireEvent.click(screen.getByRole("button", { name: "Done" }));
         expect(submit).toHaveBeenCalledTimes(1);
-        expect(document.querySelector('[data-slot-name="counter"]')).toBeNull();
+        expect(
+            document.querySelector('[data-slot-name="counter"]')?.textContent
+        ).toBe("");
     });
 
     it("declines a may-pay's graveyard leg through its own mutation", () => {
