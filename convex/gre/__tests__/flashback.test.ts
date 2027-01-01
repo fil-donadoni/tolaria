@@ -14,6 +14,7 @@
 //   - the frontend wiring SURFACE: projectPublicState tags the viewer's own
 //     graveyard flashback card with legalActions (the affordance the UI reads)
 import { describe, it, expect } from "vitest";
+import type { PermanentFilter } from "../../cards/filters";
 import {
     resolveTopOfStack,
     removeFromZone,
@@ -926,10 +927,10 @@ describe("Flashback capability (CR 702.34)", () => {
         });
 
         describe("counted sacrifice and tap legs (CR 702.34a flashback, CR 701.21a / 701.26a)", () => {
-            const CREATURE = { types: ["Creature"] as string[] };
-            const GREEN_CREATURE = {
-                types: ["Creature"] as string[],
-                colors: ["G" as const],
+            const CREATURE: PermanentFilter = { types: ["Creature"] };
+            const GREEN_CREATURE: PermanentFilter = {
+                types: ["Creature"],
+                colors: ["G"],
             };
             function bears(n: number, opts: { tapped?: number } = {}) {
                 return Array.from({ length: n }, (_, i) =>
@@ -996,7 +997,10 @@ describe("Flashback capability (CR 702.34)", () => {
                 // white-creature tap.
                 const white = {
                     tap: {
-                        filter: { ...CREATURE, colors: ["W" as const] },
+                        filter: {
+                            ...CREATURE,
+                            colors: ["W"],
+                        } as PermanentFilter,
                         count: 1,
                     },
                 };

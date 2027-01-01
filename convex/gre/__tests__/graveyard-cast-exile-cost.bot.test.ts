@@ -19,6 +19,7 @@
 //      recastable forever);
 //   3. a board that cannot pay is never offered the Move at all.
 import { describe, it, expect } from "vitest";
+import type { PermanentFilter } from "../../cards/filters";
 import { enumerateMoves, type Move } from "../moves";
 import { applyMoveForSearch } from "../applyMove";
 import { applyMoveInSearch } from "../search";
@@ -280,7 +281,7 @@ describe("non-mana flashback cast enumeration (CR 702.34a / 118.8)", () => {
     });
 
     describe("counted sacrifice and tap legs (CR 702.34a flashback, CR 701.21a / 701.26a)", () => {
-        const CREATURE = { types: ["Creature"] as string[] };
+        const CREATURE: PermanentFilter = { types: ["Creature"] };
         function bear(id: string, isTapped = false): CardInstanceState {
             return makeInstance(grizzlyBears().id, {
                 id,
