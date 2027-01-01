@@ -2833,9 +2833,10 @@ describe("Pauper Format — pool by name, 4-copy, Banned list (issue #14455)", (
         expect(PAUPER_BANLIST_SEED.every((e) => e.status === "banned")).toBe(
             true
         );
-        expect(
-            PAUPER_BANLIST_SEED.some((e) => e.cardName === "Hymn to Tourach")
-        ).toBe(true);
+        const hymn = withStandIn("Hymn to Tourach", "common");
+        expect(codes(validateDeck(hymn.deck, "pauper", hymn.resolve))).toEqual([
+            "banned",
+        ]);
     });
 
     // A misspelt seed name would never ban anything: it would read as outside
