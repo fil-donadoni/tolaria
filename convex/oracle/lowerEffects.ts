@@ -10548,7 +10548,9 @@ function lowerFrameChain(
                 const player =
                     frame.player.kind === "each-opponent"
                         ? lowered<EffectPlayerRef>("opponent")
-                        : playerRef(frame.player, walk.targets, site);
+                        : frame.player.kind === "acted-on-controller"
+                          ? lowerActedOnController(frame.player.noun, walk)
+                          : playerRef(frame.player, walk.targets, site);
                 if (!player.ok) return player;
                 ops.push({
                     op: "revealUntilMatch",

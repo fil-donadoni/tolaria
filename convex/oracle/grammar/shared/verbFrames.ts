@@ -4418,7 +4418,11 @@ function readRevealUntilToZone(
             refused: `"${member}" — the walk's pronouns do not agree with its player, or its destination is not a graveyard or a hand`,
         };
     let player: PlayerRefIR = { kind: "you" };
-    if (named !== null) {
+    if (named !== null && named[1] === "its controller")
+        // CR 109.4 + CR 608.2h — the controller of the object the sentence
+        // before acted on; the lowering reads it off that sentence.
+        player = { kind: "acted-on-controller", noun: "it" };
+    else if (named !== null) {
         const read = playerRefRule.run(named[1]!, ctx);
         if (!read.ok) return { refused: read.reason, failure: read };
         if (read.value.kind === "you")

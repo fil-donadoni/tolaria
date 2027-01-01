@@ -135,6 +135,45 @@ describe("revealUntilToZone — golden fixtures (CR 701.20a, CR 400.7)", () => {
         );
     });
 
+    it("its controller (the destroyed land's), a land card: Destroy the Evidence", () => {
+        const text =
+            "Destroy target land. Its controller reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard.";
+        const outcome = compileCard(
+            oracleCard({
+                name: "Destroy the Evidence",
+                manaCost: "{4}{B}",
+                typeLine: "Sorcery",
+                oracleText: text,
+                power: undefined,
+                toughness: undefined,
+            })
+        );
+        // The walker is a runtime `ref` the smoke scenario cannot size: the
+        // `GOLDEN_FIXTURES` row of this card is what lets it reach `ready`.
+        expect(outcome.state).toBe("ready");
+        if (outcome.state === "unparsed") return;
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Destroy the Evidence",
+                types: ["Sorcery"],
+                manaCost: { X: 4, B: 1 },
+                oracleText: text,
+                effects: [
+                    { op: "destroy", target: { target: 0 }, bind: "$that1" },
+                    {
+                        op: "revealUntilMatch",
+                        // CR 608.2h — read off the destroy's snapshot.
+                        player: { ref: "$that1.controller" },
+                        filter: { type: "Land" },
+                        match: "graveyard",
+                        rest: "graveyard",
+                    },
+                ],
+                targetRequirement: { type: "Land", count: 1 },
+            })
+        );
+    });
+
     it("you, a nonland card, all cards revealed this way into your hand: Treasure Hunt", () => {
         const text =
             "Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand.";
@@ -200,10 +239,10 @@ describe("revealUntilToZone — refusals (fail-closed)", () => {
             )
         ).toBe("unparsed");
     });
-    it('"its controller" (Destroy the Evidence) names no player this frame reads', () => {
+    it('"its controller" with no object acted on before it names no player', () => {
         expect(
             probe(
-                "Destroy target land. Its controller reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard."
+                "Its controller reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard."
             )
         ).toBe("unparsed");
     });
