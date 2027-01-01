@@ -950,6 +950,10 @@ export const psychicBattle = defineCard(() => ({
         "Whenever a player chooses one or more targets, each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle.",
     manaCost: { X: 3, U: 2 },
     types: ["Enchantment"],
+    // aiValue — the trigger is symmetric and its winner is decided by two
+    // unknown library tops, so no Op sequence shadows it honestly: 58 is the
+    // blind `base + MV` worth (8 + 10 × MV 5), kept explicit.
+    aiValue: 58,
     triggerDescriptors: [
         {
             id: "psychic-battle-reveal",
