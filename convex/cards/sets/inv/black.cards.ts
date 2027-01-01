@@ -37,8 +37,8 @@
 //       - Exotic Curse shipped below as an active def with the Domain
 //         capability cluster (#1066); Do or Die is a pile-division card and
 //         is NOT emitted here at all (owned by its own cluster's colour file).
-//         Phyrexian Infiltrator (the set's one exchange-control card,
-//         ) similarly ships below, outside this 38-card tally,
+//         Phyrexian Infiltrator (the set's one exchange-control card)
+//         similarly ships below, outside this 38-card tally,
 //         once the control-exchange capability landed (no longer a stub).
 //       - Desperate Research shipped below (the `nameCard` +
 //         `digMatchingToHand` Ops it surfaced are now implemented).
@@ -50,7 +50,7 @@
 //         `chooseCreatureType` Op and the `{ ref }` form of
 //         `EffectCardFilter.subtype`; the hand-side bulk discard it also
 //         waited on is `discard { player, filter }`, #2713).
-//       - Yawgmoth's Agenda is compiled from its Oracle text (ADR 0093 graveyard play):
+//       - Yawgmoth's Agenda is compiled from its Oracle text:
 //         the spell-count cap, the graveyard play permission (ADR 0093) and
 //         the card-only graveyard exile.
 // ═════════════════════════════════════════════════════════════════════════════
