@@ -28,7 +28,7 @@ import { isExileCostEligible } from "../cards/exileCostEligibility";
 import type { CardInstanceState, PlayerState } from "./state/declarations";
 import type { SacrificeRequirement } from "./sacrificeChoice";
 
-/** The flashback-only NON-mana additional cost (sacrifice a permanent and/or
+/** The flashback-only NON-mana additional cost (sacrifice permanents, tap untapped ones,
  *  exile a card from hand), independent of the mana portion (CR 702.34a). */
 export type FlashbackAdditionalCost = Pick<
     FlashbackCost,
