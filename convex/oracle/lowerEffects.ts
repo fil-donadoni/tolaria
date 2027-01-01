@@ -7088,36 +7088,42 @@ function lowerSentenceBody(
                 '"For each card exiled this way, search … same name" follows no graveyard exile'
             );
         case "exile-graveyard-and-library-copies": {
-            // CR 608.2c + CR 608.2h + CR 400.7 + CR 701.23a — one `forEach`
-            // over the player's graveyard (member set frozen at entry), each
-            // member's graveyard copies and then its library copies leaving by
-            // the member's last-known name; one shuffle after the sweep.
+            // CR 205.4a + CR 701.23h + CR 701.23b — the graveyard sweep binds
+            // the cards it exiled; the library is then searched ONCE for every
+            // exiled name, the searcher free to find none of them; one shuffle.
             const player = playerRef(sentence.player, slots, site);
             if (!player.ok) return player;
+            const exiled = walk.nextBind("exiled");
+            const found = walk.nextBind("found");
             return lowered([
                 {
-                    op: "forEach",
-                    select: {
-                        set: "graveyard",
-                        controller: player.value,
-                        filter: structuredClone(NOT_A_BASIC_LAND),
-                    },
-                    effects: [
+                    op: "moveZone",
+                    player: player.value,
+                    fromZones: ["graveyard"],
+                    filter: structuredClone(NOT_A_BASIC_LAND),
+                    to: "exile",
+                    bindAll: exiled,
+                },
+                {
+                    op: "if",
+                    predicate: { picksNonEmpty: { ref: exiled } },
+                    then: [
                         {
-                            op: "moveZone",
-                            player: player.value,
-                            fromZones: ["graveyard"],
-                            filter: {
-                                name: { ref: "$each.name" },
-                                ...structuredClone(NOT_A_BASIC_LAND),
-                            },
-                            to: "exile",
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            zoneOwnerId: structuredClone(player.value),
+                            filter: { name: { ref: exiled } },
+                            count: { min: 0, max: 999 },
+                            prompt: "Search that player's library for cards with the same name as a card exiled this way.",
+                            bind: found,
                         },
                         {
                             op: "moveZone",
-                            player: player.value,
-                            fromZones: ["library"],
-                            filter: { name: { ref: "$each.name" } },
+                            cards: { ref: found },
+                            player: structuredClone(player.value),
+                            from: "library",
                             to: "exile",
                         },
                     ],

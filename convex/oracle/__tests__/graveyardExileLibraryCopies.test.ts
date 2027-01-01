@@ -1,8 +1,9 @@
 // "Exile all cards from target player's graveyard other than basic land cards.
 // For each card exiled this way, search that player's library for all cards
 // with the same name as that card and exile them. Then that player shuffles."
-// (CR 205.4a, CR 608.2c, CR 701.23a, CR 701.24a): the three sentences fold
-// into one `forEach` over the graveyard. Goldens and fail-closed refusals.
+// (CR 205.4a, CR 701.23h, CR 701.24a): a sweep binding what it exiled, one
+// library search over every exiled name, one shuffle. Goldens and fail-closed
+// refusals.
 
 import { describe, expect, it } from "vitest";
 import { compileCard } from "../compile";
@@ -31,35 +32,40 @@ const NOT_A_BASIC_LAND = {
 };
 
 describe("graveyard exile + same-name library sweep (CR 608.2c, CR 701.23a)", () => {
-    it("compiles Haunting Echoes to one forEach and one shuffle", () => {
+    it("compiles Haunting Echoes to a sweep, one library search and one shuffle", () => {
         const outcome = compileCard(sorcery(`${FIRST} ${SECOND} ${THIRD}`));
         if (outcome.state === "unparsed")
             throw new Error(JSON.stringify(outcome.gaps));
         expect(sortKeys(outcome.definition.effects)).toEqual(
             sortKeys([
                 {
-                    op: "forEach",
-                    select: {
-                        set: "graveyard",
-                        controller: { target: 0 },
-                        filter: NOT_A_BASIC_LAND,
-                    },
-                    effects: [
+                    op: "moveZone",
+                    player: { target: 0 },
+                    fromZones: ["graveyard"],
+                    filter: NOT_A_BASIC_LAND,
+                    to: "exile",
+                    bindAll: "$exiled1",
+                },
+                {
+                    op: "if",
+                    predicate: { picksNonEmpty: { ref: "$exiled1" } },
+                    then: [
                         {
-                            op: "moveZone",
-                            player: { target: 0 },
-                            fromZones: ["graveyard"],
-                            filter: {
-                                name: { ref: "$each.name" },
-                                ...NOT_A_BASIC_LAND,
-                            },
-                            to: "exile",
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            zoneOwnerId: { target: 0 },
+                            filter: { name: { ref: "$exiled1" } },
+                            count: { min: 0, max: 999 },
+                            prompt: "Search that player's library for cards with the same name as a card exiled this way.",
+                            bind: "$found2",
                         },
                         {
                             op: "moveZone",
+                            cards: { ref: "$found2" },
                             player: { target: 0 },
-                            fromZones: ["library"],
-                            filter: { name: { ref: "$each.name" } },
+                            from: "library",
                             to: "exile",
                         },
                     ],

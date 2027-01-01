@@ -6339,9 +6339,9 @@ const OP_SCHEMAS: OpSchemaTable = {
             // existing `forEach { set: "graveyard" }` + `simultaneous`
             // idiom) and no `to: "library-top"` (meaningless with no pick
             // list to order).
-            if ("bindAll" in entry && !hasBulk) {
+            if ("bindAll" in entry && !hasBulk && !hasFromZones) {
                 errors.push(
-                    'field "bindAll" is only valid for the whole-zone bulk mode (no "target"/"cards"/"fromZones") — issue #3812'
+                    'field "bindAll" is only valid for the whole-zone bulk mode or the "fromZones" sweep (no "target"/"cards") — issue #3812'
                 );
             }
             if ("faceDown" in entry && !hasBulk && !hasCards) {
@@ -6435,6 +6435,17 @@ const OP_SCHEMAS: OpSchemaTable = {
                 if ("from" in entry) {
                     errors.push(
                         'field "from" is not valid with "fromZones" — use "fromZones" itself (plural, no singular "from")'
+                    );
+                }
+                // CR 701.23a / 701.23b — a library is SEARCHED: the searcher
+                // need not find every match and search triggers fire, which a
+                // sweep cannot give. That leg is a `search-library` choice.
+                if (
+                    Array.isArray(entry.fromZones) &&
+                    entry.fromZones.includes("library")
+                ) {
+                    errors.push(
+                        '"fromZones" may not list "library" — searching a library is a choice(kind: "search-library") followed by a "cards" moveZone (CR 701.23b)'
                     );
                 }
                 if (entry.to === "battlefield" || entry.to === "library-top") {

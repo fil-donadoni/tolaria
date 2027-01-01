@@ -5573,10 +5573,64 @@ describe("validateEffectScript — moveZone fromZones/filter shape (issue #1104)
                     {
                         op: "moveZone",
                         player: { target: 0 },
-                        fromZones: ["graveyard", "hand", "library"],
+                        fromZones: ["graveyard", "hand"],
                         filter: { name: { ref: "$chosen" } },
                         to: "exile",
                     } as EffectOp,
+                ],
+            })
+        );
+        expect(errors).toEqual([]);
+    });
+
+    it("refuses a library leg: a library is searched (CR 701.23b)", () => {
+        const errors = validateEffectScript(
+            host({
+                effects: [
+                    {
+                        op: "moveZone",
+                        player: { target: 0 },
+                        fromZones: ["graveyard", "library"],
+                        filter: { name: "Bear" },
+                        to: "exile",
+                    } as EffectOp,
+                ],
+            })
+        );
+        expect(errors.join("\n")).toContain(
+            '"fromZones" may not list "library"'
+        );
+    });
+
+    it("accepts a bindAll on the sweep and reads it as a picks binding", () => {
+        const errors = validateEffectScript(
+            host({
+                effects: [
+                    {
+                        op: "moveZone",
+                        player: { target: 0 },
+                        fromZones: ["graveyard"],
+                        filter: { type: "Creature" },
+                        to: "exile",
+                        bindAll: "$exiled",
+                    },
+                    {
+                        op: "if",
+                        predicate: { picksNonEmpty: { ref: "$exiled" } },
+                        then: [
+                            {
+                                op: "choice",
+                                kind: "search-library",
+                                player: "controller",
+                                zone: "library",
+                                zoneOwnerId: { target: 0 },
+                                filter: { name: { ref: "$exiled" } },
+                                count: { min: 0, max: 999 },
+                                prompt: "Search.",
+                                bind: "$found",
+                            },
+                        ],
+                    },
                 ],
             })
         );
@@ -8333,7 +8387,7 @@ describe("Effect Script value: sum shape + ref family (CR 122 / 404)", () => {
 // ---------------------------------------------------------------------------
 
 /** A graveyard-set forEach whose body sweeps a zone by its member's own name —
- *  Haunting Echoes' shape, parametrized on the `name` ref under test. */
+ *  a same-name sweep, parametrized on the `name` ref under test. */
 const sweepByBoundName = (ref: string): EffectOp[] => [
     {
         op: "forEach",
@@ -8342,7 +8396,7 @@ const sweepByBoundName = (ref: string): EffectOp[] => [
             {
                 op: "moveZone",
                 player: { target: 0 },
-                fromZones: ["library"],
+                fromZones: ["hand"],
                 filter: { name: { ref } },
                 to: "exile",
             },
@@ -8372,7 +8426,7 @@ describe("validateEffectScript — $<binding>.name snapshot name ref (issue #271
                         {
                             op: "moveZone",
                             player: { target: 1 },
-                            fromZones: ["library"],
+                            fromZones: ["hand"],
                             filter: { name: { ref: "$gone.name" } },
                             to: "exile",
                         },
@@ -8406,7 +8460,7 @@ describe("validateEffectScript — $<binding>.name snapshot name ref (issue #271
                     {
                         op: "moveZone",
                         player: { target: 0 },
-                        fromZones: ["library"],
+                        fromZones: ["hand"],
                         filter: { name: { ref: "$picked.name" } },
                         to: "exile",
                     },
