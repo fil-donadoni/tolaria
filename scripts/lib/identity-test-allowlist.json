@@ -1128,5 +1128,10 @@
         "file": "scripts/__tests__/tagger-nominations.test.ts",
         "test": "Tagger rows: which tags nominate for which sample > every row names its tags by stable id, with the slug to read",
         "reason": "Census: every TAGGER_ROWS ref carries a UUID id and a non-empty slug; a slug pasted as id would nominate nothing."
+    },
+    {
+        "file": "convex/gre/ai/blade/__tests__/mechanismBoards.bot.test.ts",
+        "test": "mechanism boards > share no label with the registry",
+        "reason": "Partition check: the mechanism boards and the blade registry are two independently built lists that must stay disjoint by label (issue #13714)."
     }
 ]
