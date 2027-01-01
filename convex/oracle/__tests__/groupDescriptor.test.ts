@@ -331,6 +331,17 @@ describe("the group descriptor is read once, behind every position", () => {
                 filter: { isToken: false },
             });
         }
+        // CR 603.2c — the batched head reads the same narrowing.
+        const batched = triggerHeadRule.run(
+            "Whenever one or more nontoken creatures you control die",
+            parseContext()
+        );
+        expect(batched.ok && batched.value).toMatchObject({
+            kind: "dies",
+            scope: "yours",
+            oneOrMore: true,
+            filter: { isToken: false },
+        });
     });
 
     it("creatures with flying: a damage sweep and both blocker-group directions", () => {
