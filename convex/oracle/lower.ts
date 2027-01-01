@@ -17,6 +17,7 @@ import type { CastProvenanceTest } from "../cards/castProvenance";
 import type {
     ActivatedAbility,
     AlternativeCost,
+    EscapeCost,
     CardDefinition,
     ExpandedCardDefinition,
     AbilityMode,
@@ -309,6 +310,8 @@ interface Accumulator {
     impending?: AlternativeCost;
     /** CR 702.185a — the card's warp alternative cost. */
     warp?: AlternativeCost;
+    /** CR 702.138a — the card's escape cost (mana + other cards exiled). */
+    escape?: EscapeCost;
     echo?: MayPayCost;
     cumulativeUpkeep?: MayPayCost;
     /** CR 702.6a — the equip line, checked against the Equipment subtype. */
@@ -1673,6 +1676,14 @@ function lowerLine(
             );
             return null;
         }
+        case "escape": {
+            // CR 702.138a — cast from the graveyard for the mana plus the
+            // exile of N OTHER cards from that graveyard.
+            if (acc.escape !== undefined)
+                return "a card declares escape twice (CR 702.138a)";
+            acc.escape = { mana: ir.cost, exile: { count: ir.exileCount } };
+            return null;
+        }
         case "unearth": {
             // The factory's ability id is the keyword's own ("unearth").
             if (acc.activatedAbilities.some((a) => a.id === "unearth"))
@@ -2810,6 +2821,7 @@ export function lowerCard(
     if (acc.morph !== undefined) definition.morph = acc.morph;
     if (acc.impending !== undefined) definition.impending = acc.impending;
     if (acc.warp !== undefined) definition.warp = acc.warp;
+    if (acc.escape !== undefined) definition.escape = acc.escape;
     if (acc.echo !== undefined) definition.echo = acc.echo;
     if (acc.cumulativeUpkeep !== undefined)
         definition.cumulativeUpkeep = acc.cumulativeUpkeep;

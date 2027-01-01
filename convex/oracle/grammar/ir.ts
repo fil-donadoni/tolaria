@@ -670,6 +670,16 @@ export type SlotIR =
      */
     | { readonly kind: "unearth"; readonly cost: ManaCost }
     /**
+     * CR 702.138a — an "Escape—[mana], Exile N other cards from your
+     * graveyard" line: the graveyard-cast permission, lowered onto
+     * `CardDefinition.escape` with a fixed exile count.
+     */
+    | {
+          readonly kind: "escape";
+          readonly cost: ManaCost;
+          readonly exileCount: number;
+      }
+    /**
      * CR 702.175a — an "Offspring [cost]" line: the additional cost (a
      * `kickers[]` entry with `keyword: "offspring"`) and its token-copy
      * trigger. `description` is the printed line.

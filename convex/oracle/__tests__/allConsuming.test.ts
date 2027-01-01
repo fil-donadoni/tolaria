@@ -201,7 +201,7 @@ describe("all-consuming invariant — targeted residue shapes", () => {
         [
             "activated ability + a trailing sentence",
             land,
-            "{T}: Tap target land. It doesn't untap during its controller's next untap step.",
+            "{T}: Tap target land. It doesn't untap during its owner's next untap step.",
         ],
         [
             "activated ability + an unreadable duration",
