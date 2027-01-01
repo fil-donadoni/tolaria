@@ -4114,7 +4114,7 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         // The `cards` shape takes it too, to a plain zone (validator-enforced):
         // there it counts the picked cards the move PUT into `to` — one no
         // longer in `from` is not moved, one a replacement sent elsewhere did
-        // not arrive (CR 603.7c / 614): "put them into your graveyard, then
+        // not arrive (CR 603.7c / CR 614.1): "put them into your graveyard, then
         // create a token for each card put into your graveyard this way". A
         // parametrization of the existing Op: no new SpellContext primitive,
         // no structural construct.

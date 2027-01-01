@@ -22065,7 +22065,7 @@ export type EffectOp =
            *  `cards` this move put into `to`: "put them into your graveyard,
            *  then create a token for each card put into your graveyard this
            *  way". A card no longer in `from` is not moved and not counted, nor
-           *  is one a replacement sent elsewhere (CR 614). The whole-zone
+           *  is one a replacement sent elsewhere (CR 614.1). The whole-zone
            *  shape's field of the same name. Valid only with a plain zone
            *  `to` (validator-enforced). */
           bindCount?: string;

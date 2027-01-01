@@ -5875,7 +5875,7 @@ export const OP_EXECUTORS: {
             // CR 603.7c + CR 608.2c — `bindCount`: the picked cards this move
             // put into `to`. A card no longer in `from` is not moved (CR
             // 400.7), one a replacement sent elsewhere did not arrive (CR
-            // 614), so neither counts. The validator pins `to` to a plain
+            // 614.1), so neither counts. The validator pins `to` to a plain
             // zone and `from` to one zone.
             const countedFrom =
                 op.bindCount !== undefined && op.from !== "hand-or-graveyard"
