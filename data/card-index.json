@@ -10718,6 +10718,16 @@
         "source": "compiled"
     },
     {
+        "name": "Beast Hunt",
+        "scryfallId": "db385ec5-a33a-45df-a1db-e99dd3f62f6d",
+        "oracleId": "069c8fa1-fa04-4620-9356-a618158dad3e",
+        "firstSet": "hop",
+        "firstPrintId": "db385ec5-a33a-45df-a1db-e99dd3f62f6d",
+        "firstPrintSet": "hop",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Beast in Show",
         "scryfallId": "35ed069c-410f-4b30-afd1-8d04742068e7",
         "oracleId": "4c7f54be-70f6-4fc4-b1e0-e46766c37d01",
@@ -15341,6 +15351,16 @@
         "firstPrintId": "7c4a08e9-06c7-43e9-a855-4f507a35ae8b",
         "firstPrintSet": "gpt",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Borborygmos Enraged",
+        "scryfallId": "8644c60f-7d06-4026-bcf3-df054701ca0a",
+        "oracleId": "b7505737-1fc8-4ee8-8b1d-5dde73b6a76d",
+        "firstSet": "gtc",
+        "firstPrintId": "8644c60f-7d06-4026-bcf3-df054701ca0a",
+        "firstPrintSet": "gtc",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -85696,6 +85716,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mulch",
+        "scryfallId": "4cf9e9a9-325a-4010-acb8-1406adcaeca9",
+        "oracleId": "12c03a03-36bf-487e-b8be-e55399525da5",
+        "firstSet": "sth",
+        "firstPrintId": "4cf9e9a9-325a-4010-acb8-1406adcaeca9",
+        "firstPrintSet": "sth",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Multani's Acolyte",
         "scryfallId": "4e5fdecb-bca0-48ea-b5bb-d0886c7d3316",
         "oracleId": "d08725e6-ed9a-4c82-89d4-0dd037c376f6",
@@ -151246,6 +151276,16 @@
         "firstSet": "dom",
         "firstPrintId": "f835285e-96d9-4574-a497-3b612cae8e22",
         "firstPrintSet": "dom",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Winding Way",
+        "scryfallId": "4e5d9776-b6ce-4ad6-8acc-69115ba5de76",
+        "oracleId": "4e48e76c-8756-4378-a722-2e2929feb74f",
+        "firstSet": "mh1",
+        "firstPrintId": "4e5d9776-b6ce-4ad6-8acc-69115ba5de76",
+        "firstPrintSet": "mh1",
         "rarity": "common",
         "source": "compiled"
     },
