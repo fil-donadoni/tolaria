@@ -167,6 +167,7 @@ describe("checkLobbyLoads", () => {
         expect(url).toBe("https://p.test/api/query");
         expect(JSON.parse(String(init.body)).path).toBe("decks:list");
         expect(new Headers(init.headers).has("authorization")).toBe(false);
+        expect(init.signal).toBeInstanceOf(AbortSignal);
     });
 
     it("fails on a persistent error answer", async () => {
@@ -178,6 +179,16 @@ describe("checkLobbyLoads", () => {
             await checkLobbyLoads("https://p.test", f as never, opts)
         ).toMatch(/boom/);
         expect(f).toHaveBeenCalledTimes(3);
+    });
+
+    it("names a function failure answered as HTTP 560", async () => {
+        const f = reply(
+            560,
+            JSON.stringify({ status: "error", errorMessage: "Too slow" })
+        );
+        expect(
+            await checkLobbyLoads("https://p.test", f as never, opts)
+        ).toMatch(/560.*Too slow/);
     });
 
     it("fails on a persistent empty list", async () => {
