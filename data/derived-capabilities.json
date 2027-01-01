@@ -1,5 +1,5 @@
 {
-  "cardsRead": 15823,
+  "cardsRead": 15824,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2587,"unread":77},
     {"rule":"in-graveyard.land.enabler","fires":1339,"unread":77},
@@ -41,7 +41,7 @@
     {"rule":"ramp.enabler","fires":973,"unread":0},
     {"rule":"spells-cast.enabler","fires":73,"unread":0},
     {"rule":"spells-cast.payoff","fires":264,"unread":0},
-    {"rule":"artifact-count.enabler","fires":1782,"unread":0},
+    {"rule":"artifact-count.enabler","fires":1783,"unread":0},
     {"rule":"artifact-count.payoff","fires":63,"unread":0},
     {"rule":"cheap-spell.enabler","fires":3393,"unread":0},
     {"rule":"cheap-spell.payoff","fires":236,"unread":0},
@@ -64,7 +64,7 @@
     {"rule":"ramp.hate","fires":285,"unread":22},
     {"rule":"go-wide.hate","fires":286,"unread":21},
     {"rule":"mass-removal.hate","fires":43,"unread":7},
-    {"rule":"aggro.hate","fires":1473,"unread":64}
+    {"rule":"aggro.hate","fires":1474,"unread":64}
   ],
   "cards": [
     {"id":"e882c9f9-bf30-46b6-bedc-379d2c80e5cb","name":"+2 Mace","enabler":["artifact-count"],"payoff":[]},
@@ -1811,6 +1811,7 @@
     {"id":"2c16eaec-924c-42f6-9fea-07edd7ed93b9","name":"Camellia, the Seedmiser","enabler":["go-wide","sacrifice-fodder","aggro"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
     {"id":"968651db-92fb-46cd-acda-9e097668b7c9","name":"Camera Launcher","enabler":["artifact-count","go-wide","sacrifice-fodder","aggro"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.artifact-from-hand","cheat.artifact-from-library","cheat.artifact-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
     {"id":"3838c2a3-7fab-4976-9c1b-2891aee24e52","name":"Camouflage","enabler":["cheap-spell"],"payoff":[]},
+    {"id":"ba581225-0966-4ff0-be04-1ad11f37937f","name":"Campfire","enabler":["artifact-count"],"payoff":[],"hate":["aggro"]},
     {"id":"fac8ac39-ecb4-4142-bf37-131c65660a9b","name":"Campus Composer","enabler":["go-wide","sacrifice-fodder"],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
     {"id":"6047b14c-91d5-4f8e-af3f-057a541e2546","name":"Campus Crier","enabler":["in-graveyard.any","in-graveyard.land","in-graveyard.creature","sacrifice-fodder","aggro"],"payoff":[]},
     {"id":"87a9a8a2-de81-441b-b501-418311b677f7","name":"Campus Guide","enabler":["artifact-count"],"payoff":["trigger.enters"]},

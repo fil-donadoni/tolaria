@@ -3,7 +3,7 @@
     "total": {
         "cards": 35423,
         "grammar": 13701,
-        "handWritten": 1804,
+        "handWritten": 1805,
         "botGap": 318,
         "untested": 0
     },
@@ -44,7 +44,7 @@
             "format": "legacy",
             "cards": 32605,
             "grammar": 13602,
-            "handWritten": 1804,
+            "handWritten": 1805,
             "botGap": 315,
             "untested": 0
         },
@@ -52,7 +52,7 @@
             "format": "vintage",
             "cards": 32605,
             "grammar": 13602,
-            "handWritten": 1804,
+            "handWritten": 1805,
             "botGap": 315,
             "untested": 0
         }
