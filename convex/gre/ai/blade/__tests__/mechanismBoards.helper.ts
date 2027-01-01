@@ -21,8 +21,7 @@ import type { BladeScenario } from "../types";
 export const MECHANISM_BOARDS: BladeScenario[] = [
     {
         // CR 702.39a — the only opposing creature is a tapped 1/1, so accepting
-        // kills it for free: the 5/3 tramples over it. Pair: the same attack
-        // against a tapped Craw Wurm (next entry).
+        // kills it for free: the 5/3 tramples over it.
         label: "provoke: drags a tapped small creature into a block that kills it",
         spec: {
             cards: [

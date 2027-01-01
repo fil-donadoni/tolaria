@@ -194,8 +194,12 @@ function runSeed(entry: BladeSequence, seed: number): BladeSequenceSeedResult {
     let seq = 1;
 
     const first = consult(state, seq, entry, botId, seed, keeper, []);
-    if (first.error)
-        return fail(`first decision threw: ${first.error.message}`);
+    // A crash is no verdict, as in `line.ts`.
+    if (first.error) {
+        throw new Error(
+            `Blade sequence "${entry.label}": first decision threw: ${first.error.message}`
+        );
+    }
     if (!matches(state, first.move, entry.first)) {
         return fail(
             `first decision chose [${describeChosenMove(state, first.move)}]`
@@ -276,9 +280,6 @@ function runSeed(entry: BladeSequence, seed: number): BladeSequenceSeedResult {
     );
     const keptVisits = kept.trace?.iterationsKept ?? 0;
     const ponderVisits = kept.trace?.ponder?.kept ?? 0;
-    if (kept.error || fresh.error) {
-        return fail(`second decision threw`, keptVisits, ponderVisits);
-    }
     const legs: [string, BrainResponse][] = [
         [entry.ponder ? "pondered" : "kept", kept],
         ["fresh", fresh],
@@ -291,6 +292,11 @@ function runSeed(entry: BladeSequence, seed: number): BladeSequenceSeedResult {
     }
     for (let i = 0; i < legs.length; i++) {
         const [leg, res] = legs[i];
+        if (res.error) {
+            throw new Error(
+                `Blade sequence "${entry.label}": second decision (${leg} tree) threw: ${res.error.message}`
+            );
+        }
         if (!matches(state, res.move, entry.second)) {
             return fail(
                 `second decision (${leg} tree) chose [${describeChosenMove(state, res.move)}]`,

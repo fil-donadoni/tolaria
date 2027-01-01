@@ -13,7 +13,7 @@ import {
     verdictsFromLine,
     verdictsFromLines,
 } from "../../verdicts/registrySource";
-import { lineEntryProblems } from "../line";
+import { lineEntryProblems, runBladeLine } from "../line";
 import { BLADE_LINES } from "../lines";
 import { seatPlayerId } from "../matcher";
 import type { BladeLine } from "../types";
@@ -163,5 +163,20 @@ describe("blade Lines — one Verdict per Bot decision", () => {
         expect(out.verdicts).toHaveLength(1);
         expect(out.gaps.map((g) => g.reason)).toEqual(["build", "build"]);
         expect(out.gaps[0].detail).toMatch(/matched no opponent move/);
+    });
+});
+
+describe("blade Lines — a crash is no verdict", () => {
+    it("throws when the Brain crashes: a known failure must not hide it", () => {
+        // Read inside the consult, so the Brain itself reports the error.
+        const crashing = {
+            name: "crashing",
+            get actionPriors(): never {
+                throw new Error("simulated engine crash");
+            },
+        };
+        expect(() => runBladeLine({ ...LINE, seeds: [1] }, crashing)).toThrow(
+            /decision 1: the Brain threw: simulated engine crash/
+        );
     });
 });

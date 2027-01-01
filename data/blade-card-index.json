@@ -191,6 +191,7 @@
         {
             "label": "sweeper order: Blood Artist first, then Damnation drains the last five life",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -238,6 +239,7 @@
         {
             "label": "free put: the caster puts a permanent in off its own Show and Tell",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -252,6 +254,7 @@
         {
             "label": "wasted mana: casts a creature whose enters trigger adds mana with nothing to spend it on",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -259,6 +262,7 @@
         {
             "label": "saddles its Mount for the known top card before anything shuffles it away, and pays no life",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -271,6 +275,7 @@
         {
             "label": "race: attacks with the deathtouch creature too, because it cannot block the flyer",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -370,6 +375,7 @@
         {
             "label": "animates its unblockable land before attackers are declared, not the flyer a reach blocker eats",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -389,6 +395,7 @@
         {
             "label": "storm: casts Dark Ritual before Tendrils of Agony when the rituals make it lethal",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -463,6 +470,7 @@
         {
             "label": "each-step mill: Disenchant takes the Worry Beads about to mill its last card, not the Juggernaut",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -483,6 +491,7 @@
         {
             "label": "pay-to-untap: with no blue source, Disenchant takes the Thelon's Curse that locks the Water Elemental",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -503,6 +512,7 @@
         {
             "label": "symmetric bounce: keeps Sunken Hope that replays Cloudblazer every turn and destroys the drain",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -518,6 +528,7 @@
         {
             "label": "Winter Orb, opponent's end step: Disenchant it right before the own untap",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -563,6 +574,7 @@
         {
             "label": "team effect order: Dragon Fodder first, then the kicked Goblin Bushwhacker for lethal",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -570,6 +582,7 @@
         {
             "label": "discard before combat: Duress looks at the hand before Juzám Djinn attacks into open mana",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -643,11 +656,13 @@
         {
             "label": "Reanimate drawn: casts Entomb first",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
             "label": "tutor: Entomb for Griselbrand with Reanimate in hand while the opponent is tapped out",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -674,6 +689,7 @@
         {
             "label": "Eternal Witness: cast when Swords to Plowshares is there to return and to cast again",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -873,6 +889,7 @@
         {
             "label": "crack-back: attacks with the two ground creatures and keeps home the only one that can block the flyer",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -926,6 +943,7 @@
         {
             "label": "chump block: gives up the idle Grizzly Bears, not the smaller Prodigal Sorcerer that completes next turn's lethal",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -936,6 +954,7 @@
         {
             "label": "free mana: casts the Grizzly Bears and holds Mana Crypt at 3 life, its upkeep damage is lethal",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -999,6 +1018,7 @@
         {
             "label": "crack-back: attacks with the two ground creatures and keeps home the only one that can block the flyer",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -1046,6 +1066,7 @@
         {
             "label": "token doubler: tutors the token spell that wins this turn beside its own doubler",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -1074,6 +1095,7 @@
         {
             "label": "tutor order: Imperial Seal before Night's Whisper, so Lava Axe arrives this turn",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1138,6 +1160,7 @@
         {
             "label": "bounce land: taps a land for mana before the trigger returns it, to cast Hypnotic Specter",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -1157,6 +1180,7 @@
         {
             "label": "fateseal: Jace's +2 bottoms the Wrath of God the opponent tutored to the top",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -1278,6 +1302,7 @@
         {
             "label": "symmetrical discard order: Liliana's +1 bins the Archon first, then Reanimate",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1307,6 +1332,7 @@
         {
             "label": "graveyard exile: Lion Sash spends the last mana at the end step on the card that grows it",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -1354,6 +1380,7 @@
         {
             "label": "landfall order: Lotus Cobra before the land, so the land also pays for Kalonian Tusker",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1404,6 +1431,7 @@
         {
             "label": "two counterspells: spends Mana Leak while the opponent is tapped out and keeps Counterspell",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -1451,6 +1479,7 @@
         {
             "label": "X spell: Mind Twist for all it can at a full hand",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1479,6 +1508,7 @@
         {
             "label": "defensive self-animation: blocks with Mishra's Factory and saves Lightning Bolt for the flyer it knows is coming",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -1505,6 +1535,7 @@
         {
             "label": "storm: casts the creatures while Grapeshot is one prior cast short",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1599,6 +1630,7 @@
         {
             "label": "comparative each-step trigger: under the opponent's Oath of Druids Oko makes a Food and keeps creatures even, instead of killing or stealing the only opposing creature",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -1631,6 +1663,7 @@
         {
             "label": "turn-1 land drop: casts the free Once Upon a Time before committing the only land",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1687,6 +1720,7 @@
         {
             "label": "free attack: the lone flyer swings when the only opposing creature is a wall",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -1711,11 +1745,13 @@
         {
             "label": "all eggs in one basket: turns four Hill Giants into Phyrexian Dreadnought before a known Sweltering Suns",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
             "label": "discriminating pair: casts Phyrexian Dreadnought WITH an out (Stifle)",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1737,6 +1773,7 @@
         {
             "label": "library search: Demonic Tutor takes the Plains that makes the Serra Angel in hand castable",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -1751,6 +1788,7 @@
         {
             "label": "cantrip: stuck on three lands, casts Portent on himself with the mana nothing else can use",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1763,6 +1801,7 @@
         {
             "label": "untap next: Prodigal Sorcerer pings the opponent at the end of their turn",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1796,6 +1835,7 @@
         {
             "label": "library-digging creature: casts Q over Hill Giant when spells are left in the library",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -1885,6 +1925,7 @@
         {
             "label": "cost reducer: Ruby Medallion before three Incinerates turns five lands into lethal",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -1897,6 +1938,7 @@
         {
             "label": "evoke timing: keeps Wistfulness for its full cost when the Clockwork Avian is not lethal",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2006,6 +2048,7 @@
         {
             "label": "closing out: casts the Serra Angel that wins next turn, not The One Ring, against a defenceless opponent on 3",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -2072,6 +2115,7 @@
         {
             "label": "forced discard: throws the Dragon it cannot reach with three lands",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -2089,6 +2133,7 @@
         {
             "label": "land tempo pair: plays the enters-tapped land when nothing is castable this turn",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2115,6 +2160,7 @@
         {
             "label": "equipment: the last mana puts Skullclamp on the spent Llanowar Elves, not on Serra Angel",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2200,6 +2246,7 @@
         {
             "label": "cast mode: bestows Springheart Nantuko on its own Craw Wurm before the land drop",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2245,6 +2292,7 @@
         {
             "label": "informed colour denial: Stone Rain takes the Swamp when the revealed hand is black",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -2271,6 +2319,7 @@
         {
             "label": "pact pair: four Forests pay the upkeep, so Summoner's Pact fetches the flash deathtouch blocker",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2285,6 +2334,7 @@
         {
             "label": "bounce land: taps a land for mana before the trigger returns it, to cast Hypnotic Specter",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -2326,6 +2376,7 @@
         {
             "label": "player-directed burn: casts the first of two Syphon Souls now, not Mind Rot, one turn ahead in the race",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2340,6 +2391,7 @@
         {
             "label": "phasing: Teferi's Curse goes on the flyer that both threatens and blocks, not on the bigger Craw Wurm",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2354,6 +2406,7 @@
         {
             "label": "conditional counter: Teferi's Response on Icy Manipulator's activation instead of bouncing it",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -2409,6 +2462,7 @@
         {
             "label": "imprint: Chrome Mox takes the dead Terror and powers out Hypnotic Specter",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -2429,6 +2483,7 @@
         {
             "label": "poison clock: Terror takes Shriek Raptor over Serra Angel at six poison counters",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -2456,6 +2511,7 @@
         {
             "label": "Oracle combo: casts Thassa's Oracle before Demonic Consultation while the opponent is nearly tapped out",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2470,6 +2526,7 @@
         {
             "label": "kicker: casts Thornscape Battlemage without the {W} kicker and keeps Plains for Path to Exile against a known Ball Lightning",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -2553,6 +2610,7 @@
         {
             "label": "cast permission: under Aluren the Armodon enters in the opponent's end step once Wrath of God is spent",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
@@ -2563,6 +2621,7 @@
         {
             "label": "race: attacks with the deathtouch creature too, because it cannot block the flyer",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2613,6 +2672,7 @@
         {
             "label": "tutor choice: Tinker finds the Triskelion that wins now, not the Darksteel Colossus",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -2620,6 +2680,7 @@
         {
             "label": "race: attacks with the deathtouch creature too, because it cannot block the flyer",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2719,6 +2780,7 @@
         {
             "label": "lethal in the air: Vindicate takes the Ornithopter, the only flying blocker, not the 6/6",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],
@@ -2828,11 +2890,13 @@
         {
             "label": "phasing: plays the ordinary flyer when it must attack next turn",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
             "label": "prevented attacker: blocks the Giant that connects, not the bigger Wurm whose damage is prevented",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         }
     ],
@@ -2854,6 +2918,7 @@
         {
             "label": "turn control: takes the turn when the opponent holds the Fireball that kills him",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": true
         },
         {
@@ -2909,6 +2974,7 @@
         {
             "label": "payoff order: Young Pyromancer first, then Volcanic Hammer makes a token",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         }
     ],

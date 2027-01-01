@@ -254,7 +254,7 @@ jobs:
                   files="$(bun scripts/ci/health-blade-files.ts ${{ matrix.index }})"
                   echo "blade job ${{ matrix.index }}: $files"
                   code=0
-                  bun scripts/gate.ts light "BLADE_TIER=must bunx vitest run --retry=1 --config vitest.blade.config.ts $files" >"$RUNNER_TEMP/health/step.out" 2>&1 || code=$?
+                  bun scripts/gate.ts light "bunx vitest run --retry=1 --config vitest.blade.config.ts $files" >"$RUNNER_TEMP/health/step.out" 2>&1 || code=$?
                   tail -8 "$RUNNER_TEMP/health/step.out"
                   {
                       echo "===== bun run test:blade (exit $code) ====="

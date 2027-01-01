@@ -152,12 +152,12 @@ export function walkLine(
         }
         for (let n = 0; pid !== botId; n++) {
             if (pid === null) {
-                return {
-                    index: i + 1,
-                    reason: state.gameOver
-                        ? "the game ended before this decision"
-                        : "the game stopped at no decision before this one",
-                };
+                throw new BladeLineError(
+                    line.label,
+                    state.gameOver
+                        ? `the game ended before decision ${i + 2}`
+                        : `the game stopped at no decision before decision ${i + 2}`
+                );
             }
             if (pid !== oppId || n >= MAX_OPPONENT_DECISIONS) {
                 throw new BladeLineError(
@@ -363,7 +363,12 @@ function runSeed(
             const expected = line.steps[index].expect;
             if (res.error) {
                 observe?.(s, index, res, false);
-                return { stop: `the Brain threw: ${res.error.message}` };
+                // A crash is no verdict: read as one, it would pass for the
+                // wrong move a known failure is expected to make.
+                throw new BladeLineError(
+                    line.label,
+                    `decision ${index + 1}: the Brain threw: ${res.error.message}`
+                );
             }
             const matcher = expected.find((m) => matchesMove(s, res.move, m));
             observe?.(s, index, res, Boolean(res.move && matcher));
