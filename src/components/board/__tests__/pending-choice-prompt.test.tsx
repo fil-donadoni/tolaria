@@ -534,3 +534,38 @@ describe("PendingChoicePrompt on Assist's steps (CR 702.132a)", () => {
         expect(queryByRole("button", { name: "Continue" })).toBeNull();
     });
 });
+
+describe("PendingChoicePrompt on a life-bidding bid (issue #15477)", () => {
+    // The rival bids first: the seat answering is NOT the active player.
+    const bid: PendingChoice = {
+        stackItemId: "stk",
+        step: 0,
+        choiceId: "$won#1",
+        playerId: "opp",
+        kind: "number-pick",
+        count: 1,
+        prompt: "The high bid is 3 life. Bid more to top it, or bid 3 to let it stand — the high bidder loses life equal to the high bid.",
+        numberMin: 3,
+        bidding: true,
+    };
+
+    it("the non-active bidder sees the stepper, and the floor says it lets the bid stand", async () => {
+        mutationSpy.mockClear();
+        const { getByRole, getByLabelText } = renderPrompt(bid, "opp");
+        expect(getByLabelText("Amount")).toBeTruthy();
+        fireEvent.click(getByRole("button", { name: "Let 3 stand" }));
+        await waitFor(() =>
+            expect(mutationSpy).toHaveBeenCalledWith({
+                gameId: "game-id",
+                playerId: "opp",
+                amount: 3,
+            })
+        );
+    });
+
+    it("an amount above the floor reads as a top", () => {
+        const { getByRole, getByLabelText } = renderPrompt(bid, "opp");
+        fireEvent.click(getByLabelText("Increase amount"));
+        expect(getByRole("button", { name: "Bid 4" })).toBeTruthy();
+    });
+});

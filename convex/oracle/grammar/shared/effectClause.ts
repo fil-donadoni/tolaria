@@ -192,6 +192,11 @@ import {
     type TopCardWindowIR,
 } from "./topCardSentence";
 import {
+    foldLifeBidding,
+    readLifeBiddingSentence,
+    type LifeBiddingStep,
+} from "./lifeBidding";
+import {
     EXILED_CARD_TO_HAND,
     readExiledCardOffer,
     type ExiledCardOfferIR,
@@ -3406,6 +3411,17 @@ export type SentenceIR =
      * effect by `assembleSentences`.
      */
     | { readonly role: "choose-number" }
+    /**
+     * A sentence of a life bidding (`lifeBidding.ts`, the `bidLife` Op): the
+     * run names "the bidding" and "the high bid" only for the next sentence,
+     * so no step is an effect alone. Folded into one `bidLife` frame by
+     * `foldLifeBidding` before assembly.
+     */
+    | {
+          readonly role: "life-bidding";
+          readonly step: LifeBiddingStep;
+          readonly openingBid?: number;
+      }
     | { readonly role: "coin-flip-series" }
     | { readonly role: "coin-flip" }
     | { readonly role: "coin-flip-until-loss" }
@@ -4329,13 +4345,21 @@ export function assembleSentences(
         SentenceIR,
         { role: "chosen-player-if" }
     > | null = null;
-    const folded = foldTopCardRuns(sentences);
+    const bidding = foldLifeBidding(sentences);
+    if (typeof bidding === "string") return { ok: false, reason: bidding };
+    const folded = foldTopCardRuns(bidding);
     if (typeof folded === "string") return { ok: false, reason: folded };
     const gated = foldLeadingGates(folded, opts);
     if (typeof gated === "string") return { ok: false, reason: gated };
     const actions = foldOptionalActions(gated);
     if (typeof actions === "string") return { ok: false, reason: actions };
     for (const sentence of actions) {
+        // `foldLifeBidding` consumed every life-bidding marker above.
+        if (sentence.role === "life-bidding")
+            return {
+                ok: false,
+                reason: "a life-bidding sentence is not part of a bidding run",
+            };
         if (combatDamageWatch) {
             if (
                 sentence.role !== "if-you-do" ||
@@ -11072,6 +11096,9 @@ const readSentence: Rule<SentenceIR> = subGrammar(
                 ...(intervening === null ? {} : { intervening }),
             });
         }
+
+        const lifeBidding = readLifeBiddingSentence(span);
+        if (lifeBidding !== null) return lifeBidding;
 
         const coinFlip = readCoinFlipSentence(span, (clause) =>
             effectSentence(clause, ctx)

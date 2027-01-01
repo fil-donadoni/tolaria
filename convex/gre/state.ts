@@ -23904,6 +23904,7 @@ export function buildSpellContext(
             if (req.min !== undefined) entry.numberMin = req.min;
             if (req.max !== undefined) entry.numberMax = req.max;
             if (req.secret) entry.secretAnswer = true;
+            if (req.bidding) entry.bidding = true;
             if (req.payMana) entry.paysMana = true;
             if (req.manaRestriction) {
                 entry.manaRestriction = req.manaRestriction;

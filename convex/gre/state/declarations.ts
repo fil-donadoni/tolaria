@@ -4788,6 +4788,12 @@ export type PendingChoice = {
     /** `number-pick` — the answer is hidden from the other players until it is
      *  used: stored as a secret number (`gre/numberBinding.ts`). */
     secretAnswer?: true;
+    /** For `kind: "number-pick"` only — a BID in a life bidding (the
+     *  `bidLife` Op, issue #15477): `numberMin` is the current high bid, and
+     *  answering exactly it lets that bid stand and ends the bidding, while
+     *  anything higher tops it. Read by the client's stepper label and the
+     *  Bot's candidate generator; the range is still `numberChoiceRange`'s. */
+    bidding?: true;
     /** For `kind: "number-pick"` only — the nominated amount is also PAID, as
      *  generic mana out of the payer's pool (CR 107.3f "you may pay {X}" /
      *  "may pay any amount of mana", issue #1701). The payment rides the

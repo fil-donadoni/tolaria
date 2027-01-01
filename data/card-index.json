@@ -77760,6 +77760,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mages' Contest",
+        "scryfallId": "c516861c-68d9-4d02-a343-689dba0526c6",
+        "oracleId": "b0a6bf69-7e21-4d5c-ac72-5946d84fc2ca",
+        "firstSet": "inv",
+        "firstPrintId": "c516861c-68d9-4d02-a343-689dba0526c6",
+        "firstPrintSet": "inv",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Mageta's Boon",
         "scryfallId": "22db8a3b-413d-4f4d-b103-f50fc0415e9b",
         "oracleId": "e3e5b12c-2103-4b40-83d8-6d5449179b6f",

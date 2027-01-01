@@ -20,6 +20,7 @@ import { isBindingDeclarationField } from "../bindingFields";
 
 /** Every binding declaration in the schema, `op.field:family[@scope]`. */
 const DECLARATIONS = [
+    "bidLife.bind:boolean",
     "castDuringResolution.resultBind:boolean",
     "chooseCreatureType.bind:picks",
     "chooseLandType.bind:picks",

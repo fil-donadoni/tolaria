@@ -730,6 +730,7 @@ function manaWindowSources(
 }
 
 const numberPickCandidates: ChoiceCandidateGenerator = (state, choice) => {
+    if (choice.bidding) return biddingCandidates(choice);
     const truePayer = state.players.find((p) => p.id === choice.playerId);
     // CR 608.2g / 106.6 (issue #3569) — a PAYING nomination may be preceded by
     // mana abilities, so its ceiling is the pool plus what the untapped
@@ -810,6 +811,29 @@ const numberPickCandidates: ChoiceCandidateGenerator = (state, choice) => {
     }
     return out;
 };
+
+/** A bid in a life bidding (`bidLife`, issue #15477): let the high bid stand
+ *  (the floor) or top it by one. A bid above that is only more life at stake
+ *  for the same outcome — the rival answers one top as well as the next, so a
+ *  larger one decides nothing a one-point top does not. Both stay inside
+ *  `numberChoiceRange`, the authority the submit re-validates against. */
+function biddingCandidates(
+    choice: PendingChoice
+): Omit<ChoiceCandidate, "prior">[] {
+    const { min, max } = numberChoiceRange(choice, undefined);
+    const out: Omit<ChoiceCandidate, "prior">[] = [
+        {
+            key: `number-pick:${min}`,
+            move: { kind: "number-choice", amount: min },
+        },
+    ];
+    if (min + 1 <= max)
+        out.push({
+            key: `number-pick:${min + 1}`,
+            move: { kind: "number-choice", amount: min + 1 },
+        });
+    return out;
+}
 
 /** `land-entry-tapped` (CR 614.12 / ADR 0051, shock lands): pay to enter
  *  untapped, or decline and enter tapped. Both answers are always legal; the

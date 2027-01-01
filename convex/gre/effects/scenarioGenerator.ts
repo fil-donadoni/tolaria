@@ -4141,6 +4141,12 @@ const SCENARIO_SKIPS = {
         code: "suspends-for-input",
         reason: `Op "chooseNumber" suspends for a numeric nomination — covered by the Op's interpreter tests`,
     },
+    // A life bidding (issue #15477) suspends once per bid for a live
+    // `number-pick`; the canned generator cannot answer the rounds.
+    bidLife: {
+        code: "suspends-for-input",
+        reason: `Op "bidLife" suspends for a number-pick bid each round — covered by the Op's interpreter tests`,
+    },
     // CR 701.38 (issue #2071) — a vote suspends once per voter for a live
     // `choose-permanents` pick; the canned generator cannot cast the votes.
     // Execution coverage is the Op's interpreter tests (turn order, the

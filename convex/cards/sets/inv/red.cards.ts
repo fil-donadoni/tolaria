@@ -1133,22 +1133,9 @@ export const loafingGiant = defineCard(() => ({
     ],
 }));
 
-// Mages' Contest — {1}{R}{R} Instant. "You and target spell's controller bid
-// life. You start the bidding with a bid of 1. In turn order, each player may
-// top the high bid. The bidding ends if the high bid stands. The high bidder
-// loses life equal to the high bid. If you win the bidding, counter that
-// spell." Blocked on a bidding protocol: an unbounded, turn-ordered run of
-// `number-pick` answers that a standing high bid ends, then the life loss and
-// the win-gated counter. `chooseNumber` (the number-pick family) and the
-// multi-suspend replay (`castDuringResolution`, `divideIntoPiles`) already
-// exist; the bidding Op does not. tracked-by: #15477
-// export const magesContest: CardDefinition = {
-//     id: "c516861c-68d9-4d02-a343-689dba0526c6",
-//     name: "Mages' Contest",
-//     rarity: "rare",
-//     manaCost: { X: 1, R: 2 },
-//     types: ["Instant"],
-// };
+// Mages' Contest has no hand-written definition: the Oracle compiler emits
+// it `ready` — the life bidding folds into the `bidLife` Op and the
+// win-gated `counter` of the same target.
 
 // Scorching Lava — {1}{R} Instant. "Kicker {R}. Scorching Lava deals 2
 // damage to any target. If this spell was kicked, that creature can't be
