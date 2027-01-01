@@ -11263,14 +11263,12 @@ export function emitBecameTargetEvents(
     // CR 601.2c / 602.2b / 603.3d / 115.7 — a player chose targets: once per
     // choice, whatever they are (a spell or a graveyard card too).
     if (!choice.withoutTargetsChosen) {
-        state.pendingEvents = (state.pendingEvents ?? []).concat([
-            {
-                type: "TARGETS_CHOSEN",
-                playerId: choice.chooserId ?? sourceControllerId,
-                sourceInstanceId,
-                sourceKind,
-            },
-        ]);
+        queueTargetsChosen(
+            state,
+            choice.chooserId ?? sourceControllerId,
+            sourceInstanceId,
+            sourceKind
+        );
     }
     // CR 700.13 — the same announcement is where a crime is committed: once,
     // however many of its targets qualify. A spell or ability taking new
@@ -11325,6 +11323,20 @@ export function emitBecameTargetEvents(
     if (events.length > 0) {
         state.pendingEvents = (state.pendingEvents ?? []).concat(events);
     }
+}
+
+/** CR 601.2c / 115.7 — queues the one `TARGETS_CHOSEN` of a choice of
+ *  targets. `emitBecameTargetEvents` is its caller, and a change of targets
+ *  that made nothing newly a target (two targets trading places, CR 115.7e). */
+export function queueTargetsChosen(
+    state: GameState,
+    playerId: string,
+    sourceInstanceId: string,
+    sourceKind: BecameTargetSourceKind
+): void {
+    state.pendingEvents = (state.pendingEvents ?? []).concat([
+        { type: "TARGETS_CHOSEN", playerId, sourceInstanceId, sourceKind },
+    ]);
 }
 
 /** CR 700.13 — true when `targets` name at least one opponent of `criminalId`,
@@ -16699,8 +16711,8 @@ function emitSpellCopiedEvent(
     state.pendingEvents = (state.pendingEvents ?? []).concat([event]);
 }
 
-/** An in-place retarget of an ORIGINAL spell: who chooses, and whether the
- *  number of targets is held (see `requestCopyRetargetOn`). */
+/** An in-place retarget of an ORIGINAL spell or ability: who chooses, and
+ *  whether the number of targets is held (see `requestCopyRetargetOn`). */
 type RetargetOffer = {
     kind: "retarget";
     playerId: string;

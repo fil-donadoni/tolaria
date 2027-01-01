@@ -43,6 +43,7 @@ import {
     emitBecameTargetEvents,
     evaluateAnnouncedQuantity,
     processPendingActionTriggers,
+    queueTargetsChosen,
     raiseQueuedCopyRetarget,
     resolveTargetRequirementCount,
 } from "./state";
@@ -365,8 +366,9 @@ function keepDivisionByPosition(
  *  onto `item`, a spell or ability already on the stack, as `pt`'s chooser
  *  picked them. Call BEFORE the write: only an object the item did not already
  *  target becomes its target (CR 603.2e), so a target left unchanged, or one
- *  that only moved to another slot (CR 115.7e), fires nothing — and a choice
- *  that changed nothing chose no targets. */
+ *  that only moved to another slot (CR 115.7e), fires nothing. The player
+ *  chose targets whenever a slot changed, a swap included; a choice that left
+ *  every slot as it was chose none. */
 function emitNewlyTargeted(
     state: GameState,
     item: StackItem,
@@ -374,18 +376,31 @@ function emitNewlyTargeted(
     pt: PendingTarget
 ): void {
     const key = (t: TargetSelection) => `${t.type}:${t.id}`;
-    const already = new Set((item.targets ?? []).map(key));
+    const before = item.targets ?? [];
+    const already = new Set(before.map(key));
+    const newly = targets.filter((t) => !already.has(key(t)));
+    const sourceKind = isSpellStackItem(item)
+        ? "spell-new-target"
+        : "ability-new-target";
     emitBecameTargetEvents(
         state,
-        targets.filter((t) => !already.has(key(t))),
+        newly,
         item.controllerId,
         item.id,
-        isSpellStackItem(item) ? "spell-new-target" : "ability-new-target",
+        sourceKind,
         {
             chooserId: pt.playerId,
             ...(pt.withoutTargetsChosen ? { withoutTargetsChosen: true } : {}),
         }
     );
+    const moved =
+        newly.length === 0 &&
+        targets.some(
+            (t, i) => before[i] === undefined || key(t) !== key(before[i])
+        );
+    if (moved && !pt.withoutTargetsChosen) {
+        queueTargetsChosen(state, pt.playerId, item.id, sourceKind);
+    }
 }
 
 /** CR 115.7a — a change of every target made it: each slot names something

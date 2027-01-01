@@ -385,6 +385,22 @@ describe("changing the target(s) of a spell or ability (CR 115.7a)", () => {
         expect(spell.targets).toEqual([permanent("mine"), permanent("theirs")]);
     });
 
+    it("two targets trading places is a choice of targets (CR 115.7e)", () => {
+        const state = board();
+        const spell = pushSpell(state, TWO_SHOT, "p1", [
+            permanent("theirs"),
+            permanent("other"),
+        ]);
+        change(state, CHANGER, spell);
+        answer(state, [permanent("other"), permanent("theirs")]);
+
+        expect(spell.targets).toEqual([
+            permanent("other"),
+            permanent("theirs"),
+        ]);
+        expect(watcherTriggers(state)).toHaveLength(1);
+    });
+
     it("if not every target changes, none of them does", () => {
         const state = board();
         const spell = pushSpell(state, TWO_SHOT, "p1", [
