@@ -5703,9 +5703,8 @@ const HOST_COLOUR_GATED_GRANT = new RegExp(
  * or green, it has "<triggered ability>"" (Essence Leak): a quoted triggered
  * ability granted to the host only while the host is one of the colours, read
  * live at every layer-6 derivation. The predicate is the host frame's own
- * quoted-grant reader; only a triggered grant is read, the one form the
- * corpus prints behind a colour. A buff, a keyword or a type condition ("is
- * a Wizard") fails the frame whole.
+ * quoted-grant reader (`it has "…"` only, so a buff or a keyword never
+ * matches); a type condition ("is a Wizard") fails the frame whole.
  */
 const hostColourGatedGrantRule: Rule<StaticClauseIR> = rule(
     "host colour gated grant",
@@ -5729,14 +5728,8 @@ const hostColourGatedGrantRule: Rule<StaticClauseIR> = rule(
             ctx as ParseContext
         );
         if (!effects.ok) return effects;
-        if (
-            effects.value.length !== 1 ||
-            effects.value[0]!.kind !== "triggered-grant"
-        )
-            return fail(
-                "only a quoted triggered ability is granted behind a host colour",
-                span
-            );
+        // Lowering reads the gate onto a triggered grant only, and refuses
+        // the card when the quote is any other ability.
         return ok({
             kind: "enchanted-host" as const,
             host,

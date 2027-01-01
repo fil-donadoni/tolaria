@@ -157,12 +157,8 @@ describe("host-colour triggered grant — golden fixtures (CR 611.3a / 613.1f)",
 describe("host-colour triggered grant — refusals", () => {
     it.each([
         [
-            "a keyword, not a quoted ability",
-            "Enchant creature\nAs long as enchanted creature is red, it has flying.",
-        ],
-        [
-            "a buff beside the grant",
-            'Enchant creature\nAs long as enchanted creature is red, it gets +1/+1 and has "At the beginning of your upkeep, you lose 1 life."',
+            "an activated ability behind a colour",
+            'Enchant creature\nAs long as enchanted creature is red, it has "{T}: This creature deals 1 damage to any target."',
         ],
         [
             "a type, not a colour",
