@@ -1451,7 +1451,9 @@ type SourceCountersCount = Extract<
     { readonly kind: "source-counters" }
 >;
 
-const PER_NAMED_COUNTER = /^for each ([a-z]+) counter on (.+)$/;
+/** The counter kinds the phrase names: a word ("charge", "oil") or the one
+ *  P/T kind, "+1/+1" (CR 122.1a), keyed as the engine keys it. */
+const PER_NAMED_COUNTER = /^for each ([a-z]+|\+1\/\+1) counter on (.+)$/;
 
 /**
  * CR 122.1 + CR 613.4c — "for each <kind> counter on <referent>": the counters
@@ -1470,11 +1472,14 @@ function readSourceCounterCount(
     const match = phrase.match(PER_NAMED_COUNTER);
     if (match === null) return undefined;
     const referent = match[2]!;
-    if (
-        !isSelfPhrase(referent) &&
-        !isOwnName(referent, ctx) &&
-        !(selfPronoun && referent === "it")
-    )
+    const onSource =
+        isSelfPhrase(referent) ||
+        isOwnName(referent, ctx) ||
+        (selfPronoun && referent === "it");
+    // "+1/+1 counter on <a set>" is the counted set's own phrase (a permanent
+    // with a counter on it): left to that reader, not refused here.
+    if (!onSource && match[1] === "+1/+1") return undefined;
+    if (!onSource)
         return fail(
             `"${phrase}" counts the counters on "${referent}", not on the source`,
             phrase

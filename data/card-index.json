@@ -8894,6 +8894,16 @@
         "source": "compiled"
     },
     {
+        "name": "Baleful Eidolon",
+        "scryfallId": "853a89c6-63f9-4b12-8a5b-2c382e22b226",
+        "oracleId": "0930a976-f69e-44a8-8b19-72095f20ed13",
+        "firstSet": "ths",
+        "firstPrintId": "853a89c6-63f9-4b12-8a5b-2c382e22b226",
+        "firstPrintSet": "ths",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Baleful Force",
         "scryfallId": "3dff363d-7e9f-4764-a9ee-ec2f23239df6",
         "oracleId": "f26fa9e4-f528-4e22-8f7c-329fc3b633e4",
@@ -15374,6 +15384,16 @@
         "source": "compiled"
     },
     {
+        "name": "Boon Satyr",
+        "scryfallId": "f50c12c4-5565-449a-b30e-7cd896da7735",
+        "oracleId": "aedcd2fb-813a-4915-b7b9-ac7479863462",
+        "firstSet": "ths",
+        "firstPrintId": "f50c12c4-5565-449a-b30e-7cd896da7735",
+        "firstPrintSet": "ths",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Boosted Sloop",
         "scryfallId": "3563cb48-9dcb-4b92-af3a-4793adf03125",
         "oracleId": "cec10abd-2a2d-4d89-9ecc-ea50c2ac1538",
@@ -20304,6 +20324,16 @@
         "source": "compiled"
     },
     {
+        "name": "Cavern Lampad",
+        "scryfallId": "e340de29-026f-4c76-8cb5-1abfcecbb3b1",
+        "oracleId": "6ead91e1-4062-4080-bbc7-a4b62f8c6111",
+        "firstSet": "ths",
+        "firstPrintId": "e340de29-026f-4c76-8cb5-1abfcecbb3b1",
+        "firstPrintSet": "ths",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Cavern of Souls",
         "scryfallId": "1381c8f1-a292-4bdf-b20c-a5c2a169ee84",
         "oracleId": "89ca686a-7c72-4d8f-9290-e89635624a83",
@@ -20366,6 +20396,16 @@
         "firstSet": "dis",
         "firstPrintId": "012fb3a6-99ff-4b5e-96e3-0a2eeca36bdb",
         "firstPrintSet": "dis",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Celestial Archon",
+        "scryfallId": "9fa9a809-eda4-406a-8bce-d2a1c5f06388",
+        "oracleId": "d2b29bb0-9fb5-46cd-a546-fa6c4ff6113c",
+        "firstSet": "ths",
+        "firstPrintId": "9fa9a809-eda4-406a-8bce-d2a1c5f06388",
+        "firstPrintSet": "ths",
         "rarity": "rare",
         "source": "compiled"
     },
@@ -21949,6 +21989,16 @@
         "firstPrintId": "7c5a3c09-5656-4975-ba03-2d809903ed18",
         "firstPrintSet": "dka",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Chromanticore",
+        "scryfallId": "8d171b46-69e7-4e39-b3b2-97ed022cd933",
+        "oracleId": "695ee4fe-356d-47fb-9442-d171b618151c",
+        "firstSet": "bng",
+        "firstPrintId": "8d171b46-69e7-4e39-b3b2-97ed022cd933",
+        "firstPrintSet": "bng",
+        "rarity": "mythic",
         "source": "compiled"
     },
     {
@@ -52089,6 +52139,16 @@
         "source": "compiled"
     },
     {
+        "name": "Ghostblade Eidolon",
+        "scryfallId": "73b1e720-c7cd-450a-a8af-61fcbca7eb24",
+        "oracleId": "78a1f291-22ed-41f1-87fd-0bdc97f9c065",
+        "firstSet": "bng",
+        "firstPrintId": "73b1e720-c7cd-450a-a8af-61fcbca7eb24",
+        "firstPrintSet": "bng",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Ghostflame Sliver",
         "scryfallId": "64eb10d1-22c6-4848-a7f4-c6ccd2c66dae",
         "oracleId": "cb7d65f7-003f-46db-af71-7b575c713c6b",
@@ -54015,6 +54075,16 @@
         "source": "compiled"
     },
     {
+        "name": "Glyph Elemental",
+        "scryfallId": "89f48c8f-b6f9-43b2-91c3-8d6e95d62db9",
+        "oracleId": "288ea954-a880-4731-8fe7-93d2ff6a043f",
+        "firstSet": "mh3",
+        "firstPrintId": "89f48c8f-b6f9-43b2-91c3-8d6e95d62db9",
+        "firstPrintSet": "mh3",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Glyph of Destruction",
         "scryfallId": "8e9c153c-9224-491b-bc84-8a9f0a83ee5a",
         "oracleId": "cca68900-2093-4cae-b757-efc7dd807e18",
@@ -54058,6 +54128,16 @@
         "firstPrintId": "a32338e8-1f6a-49b9-bd93-26578adab6b3",
         "firstPrintSet": "stx",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Gnarled Scarhide",
+        "scryfallId": "040af9b9-1e94-4dd1-b347-b54b6b9e0275",
+        "oracleId": "1ef73cc0-fe72-4040-a932-bcd4b1a704a3",
+        "firstSet": "jou",
+        "firstPrintId": "040af9b9-1e94-4dd1-b347-b54b6b9e0275",
+        "firstPrintSet": "jou",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -61233,6 +61313,16 @@
         "source": "compiled"
     },
     {
+        "name": "Herald of Torment",
+        "scryfallId": "6bb7e5ab-57d7-4a86-b7c2-262932ac3344",
+        "oracleId": "3c04aeda-ae09-4162-ab51-983e29d21225",
+        "firstSet": "bng",
+        "firstPrintId": "6bb7e5ab-57d7-4a86-b7c2-262932ac3344",
+        "firstPrintSet": "bng",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Heralds of Tzeentch",
         "scryfallId": "ad145868-bb3a-4a7a-a8ca-51f3ebc2c11e",
         "oracleId": "c4ecfc13-a335-42bb-92db-133998b2af5d",
@@ -62715,6 +62805,16 @@
         "source": "compiled"
     },
     {
+        "name": "Hopeful Eidolon",
+        "scryfallId": "4c69995b-ef31-4635-8d5a-b31f73993364",
+        "oracleId": "13c1ca1e-cd17-49ef-bc31-97bff99ec1e3",
+        "firstSet": "ths",
+        "firstPrintId": "4c69995b-ef31-4635-8d5a-b31f73993364",
+        "firstPrintSet": "ths",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Hopeful Vigil",
         "scryfallId": "d382fd32-b1f5-4ec7-9d42-fc2915ed3bc9",
         "oracleId": "33fff722-5cc5-4d0e-b788-166b3edb1223",
@@ -64165,6 +64265,16 @@
         "firstSet": "inv",
         "firstPrintId": "a7502ea2-7555-449e-baee-6ecef5573a3b",
         "firstPrintSet": "inv"
+    },
+    {
+        "name": "Hypnotic Siren",
+        "scryfallId": "3b2f562f-00d1-41da-a6ac-bc019cce7fe7",
+        "oracleId": "54aede54-4f7d-40f5-bad0-2448293e2cf0",
+        "firstSet": "jou",
+        "firstPrintId": "3b2f562f-00d1-41da-a6ac-bc019cce7fe7",
+        "firstPrintSet": "jou",
+        "rarity": "rare",
+        "source": "compiled"
     },
     {
         "name": "Hypnotic Specter",
@@ -68988,6 +69098,16 @@
         "firstPrintId": "a1ea2c17-382a-45e4-ac34-88bf8ba47169",
         "firstPrintSet": "znr",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Joraga Warcaller",
+        "scryfallId": "650200df-4408-4d2c-97b0-ef4cd744196c",
+        "oracleId": "8959a147-75b1-4f4a-a699-cb354ff55e59",
+        "firstSet": "wwk",
+        "firstPrintId": "650200df-4408-4d2c-97b0-ef4cd744196c",
+        "firstPrintSet": "wwk",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -74263,6 +74383,16 @@
         "firstPrintId": "aa7bd814-9f88-4e01-932d-07ac1abc060e",
         "firstPrintSet": "dmu",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Leafcrown Dryad",
+        "scryfallId": "8202e426-ad91-4d2e-9373-7a829b58fff5",
+        "oracleId": "01914751-af8e-4aea-a254-6fa4f9fd3457",
+        "firstSet": "ths",
+        "firstPrintId": "8202e426-ad91-4d2e-9373-7a829b58fff5",
+        "firstPrintSet": "ths",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -89096,6 +89226,16 @@
         "source": "compiled"
     },
     {
+        "name": "Nimbus Naiad",
+        "scryfallId": "19e9c9a2-4c5b-4518-a127-e4ffb23437d6",
+        "oracleId": "1b3b14b9-088d-48df-8d21-54ee68989ac0",
+        "firstSet": "ths",
+        "firstPrintId": "19e9c9a2-4c5b-4518-a127-e4ffb23437d6",
+        "firstPrintSet": "ths",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Nimbus of the Isles",
         "scryfallId": "5d239c66-3e3f-4dc4-bede-f264864583b1",
         "oracleId": "3d529824-8e82-4c44-8e28-ed3419740c11",
@@ -90034,6 +90174,16 @@
         "source": "compiled"
     },
     {
+        "name": "Nylea's Emissary",
+        "scryfallId": "2f133775-09b3-4df4-a97f-0df75809b724",
+        "oracleId": "ec30e221-ffc8-4867-ba9c-f39712b3aa93",
+        "firstSet": "ths",
+        "firstPrintId": "2f133775-09b3-4df4-a97f-0df75809b724",
+        "firstPrintSet": "ths",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Nylea's Forerunner",
         "scryfallId": "2cf2b6be-80a8-4464-a909-8cc658196a14",
         "oracleId": "bf0948b7-f7af-4d99-a8aa-ea7e6a69232d",
@@ -90114,6 +90264,26 @@
         "source": "compiled"
     },
     {
+        "name": "Nyxborn Eidolon",
+        "scryfallId": "76f79804-cd90-472b-9d09-3c71e4c6be22",
+        "oracleId": "bd7fd82f-154a-4001-bb8f-7fb50ac77b6b",
+        "firstSet": "bng",
+        "firstPrintId": "76f79804-cd90-472b-9d09-3c71e4c6be22",
+        "firstPrintSet": "bng",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Nyxborn Hydra",
+        "scryfallId": "902a969e-9f22-4e92-93eb-9d4536ca82e5",
+        "oracleId": "4d1b655f-05b8-4b82-9cb9-67660f570a9b",
+        "firstSet": "mh3",
+        "firstPrintId": "902a969e-9f22-4e92-93eb-9d4536ca82e5",
+        "firstPrintSet": "mh3",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Nyxborn Marauder",
         "scryfallId": "fd2a923a-1f9c-4a29-9c6b-344ae4d5ae8f",
         "oracleId": "1552c6d1-f20a-4303-acf2-2fdd432a98e4",
@@ -90124,12 +90294,52 @@
         "source": "compiled"
     },
     {
+        "name": "Nyxborn Rollicker",
+        "scryfallId": "b2081bf0-09f5-4c95-b4cc-48a8784294d4",
+        "oracleId": "ebf2974a-963e-425a-8f8c-55f0a36984c3",
+        "firstSet": "bng",
+        "firstPrintId": "b2081bf0-09f5-4c95-b4cc-48a8784294d4",
+        "firstPrintSet": "bng",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Nyxborn Seaguard",
         "scryfallId": "9ad0c7d7-0e44-496f-a2fc-fafc604cb1f1",
         "oracleId": "48cc79b8-f7a5-474b-bd88-7cd6ae673086",
         "firstSet": "thb",
         "firstPrintId": "9ad0c7d7-0e44-496f-a2fc-fafc604cb1f1",
         "firstPrintSet": "thb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Nyxborn Shieldmate",
+        "scryfallId": "64204816-6e1d-4bf8-acd0-8f83ca7eb8c7",
+        "oracleId": "a1012f33-7ebd-47c6-b670-1b0dc046fbce",
+        "firstSet": "bng",
+        "firstPrintId": "64204816-6e1d-4bf8-acd0-8f83ca7eb8c7",
+        "firstPrintSet": "bng",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Nyxborn Triton",
+        "scryfallId": "65371de6-13a2-401f-9334-ae9e19619487",
+        "oracleId": "cdd37bbf-09db-4c1f-9947-312de48a0f4c",
+        "firstSet": "bng",
+        "firstPrintId": "65371de6-13a2-401f-9334-ae9e19619487",
+        "firstPrintSet": "bng",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Nyxborn Wolf",
+        "scryfallId": "91a78895-5e09-46a5-8a74-a07f0befc4e5",
+        "oracleId": "3fa11a6a-a760-45db-8341-f83a0f69c17f",
+        "firstSet": "bng",
+        "firstPrintId": "91a78895-5e09-46a5-8a74-a07f0befc4e5",
+        "firstPrintSet": "bng",
         "rarity": "common",
         "source": "compiled"
     },
@@ -90492,6 +90702,16 @@
         "firstSet": "snc",
         "firstPrintId": "67774a11-158b-437c-ac16-2d42fbb5c223",
         "firstPrintSet": "snc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Observant Alseid",
+        "scryfallId": "e1410d10-476a-4ed2-ae44-75383ed0e359",
+        "oracleId": "0eb0c9d2-bc5a-4ba3-bd83-57af1da51c3b",
+        "firstSet": "ths",
+        "firstPrintId": "e1410d10-476a-4ed2-ae44-75383ed0e359",
+        "firstPrintSet": "ths",
         "rarity": "common",
         "source": "compiled"
     },
@@ -99400,6 +99620,16 @@
         "firstSet": "mid",
         "firstPrintId": "f9db384e-9555-4ccc-a305-ee448252e685",
         "firstPrintSet": "mid",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Purphoros's Emissary",
+        "scryfallId": "4d4ddc30-844c-4860-b394-d3c807c31162",
+        "oracleId": "d78d7fd6-778b-4030-a776-29ddce83e33f",
+        "firstSet": "ths",
+        "firstPrintId": "4d4ddc30-844c-4860-b394-d3c807c31162",
+        "firstPrintSet": "ths",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -122982,6 +123212,16 @@
         "source": "compiled"
     },
     {
+        "name": "Spearpoint Oread",
+        "scryfallId": "22d9d241-74b8-4b40-b4b7-b8584012d482",
+        "oracleId": "2fa7bb26-18eb-4ff0-8558-f6f3981a84ce",
+        "firstSet": "ths",
+        "firstPrintId": "22d9d241-74b8-4b40-b4b7-b8584012d482",
+        "firstPrintSet": "ths",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Species Gorger",
         "scryfallId": "e0087a98-55cf-4c8b-a180-fb0d9c336eb2",
         "oracleId": "0e741c79-5ea4-457d-a7d3-b11154459246",
@@ -140157,6 +140397,16 @@
         "firstPrintId": "b31b2e24-1a70-48bd-8946-ff29e12c6f3d",
         "firstPrintSet": "nem",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Trickster's Elk",
+        "scryfallId": "812af562-853a-48a3-b428-ad891c54be5c",
+        "oracleId": "5bca05c1-1c0a-45f4-aa20-69f68b99cd7e",
+        "firstSet": "mh3",
+        "firstPrintId": "812af562-853a-48a3-b428-ad891c54be5c",
+        "firstPrintSet": "mh3",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
