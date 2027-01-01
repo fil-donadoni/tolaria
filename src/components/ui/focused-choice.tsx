@@ -99,7 +99,9 @@ export default function FocusedChoice({
                 showCloseButton={false}
                 // On the (non-tabbable) title: opening lights no button.
                 initialFocus={titleRef}
-                className="flex h-dvh max-h-none w-[calc(100vw-var(--right-piles-w,0px))] max-w-none flex-col gap-0 rounded-none bg-transparent p-0 ring-0"
+                // Centred on the SCREEN, not on the play area as the smaller
+                // dialogs are: it covers the board's right column too.
+                className="left-0! right-0! flex h-dvh max-h-none w-screen max-w-none flex-col gap-0 rounded-none bg-transparent p-0 ring-0"
             >
                 <FocusedChoiceProvider value={true}>
                     {/* A phone on its side has no row to spare: there the ways

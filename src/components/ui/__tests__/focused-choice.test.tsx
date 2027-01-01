@@ -57,6 +57,17 @@ describe("FocusedChoice — where its controls are (issue #15260)", () => {
             expect(out.contains(button(name))).toBe(true);
     });
 
+    // It covers the board's right column, so it leaves no room for it: every
+    // other dialog centres on the play area beside that column.
+    it("spans the whole screen, the board's right column included", () => {
+        render(choice());
+        const popup = screen.getByRole("dialog").className.split(/\s+/);
+        expect(popup).toContain("left-0!");
+        expect(popup).toContain("right-0!");
+        expect(popup).toContain("w-screen");
+        expect(popup.filter((c) => c.includes("right-piles-w"))).toEqual([]);
+    });
+
     it("centres the answers, one or two", () => {
         render(choice());
         expect(button("Done").parentElement!.className).toContain(
