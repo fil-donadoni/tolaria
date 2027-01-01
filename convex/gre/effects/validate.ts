@@ -4221,8 +4221,9 @@ function isDynamicMayPayManaCost(value: unknown): boolean {
     if ("manaCostOf" in obj) {
         // A bare picks ref, or an `$event` ref (issue #4335 — a SPELL_CAST
         // trigger's `$event.spell`, "pay that spell's mana cost"), or
-        // `$source` ("pay its mana cost", the ability's own source); the
-        // ordered ref pass checks each family.
+        // `$source` ("pay its mana cost", the ability's own source — a bare
+        // `$word`, so `isBarePicksRef` admits its shape); the ordered ref
+        // pass checks each family.
         if (!isBarePicksRef(obj.manaCostOf) && !isEventRefValue(obj.manaCostOf))
             return false;
     } else if ("mana" in obj) {
