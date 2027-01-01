@@ -751,6 +751,10 @@ const ROUTE_ROOTS: Record<
         routePath: "/admin/testers",
         files: [{ rel: "components/admin/admin-page-frame.tsx" }],
     },
+    AdminUsersRoute: {
+        routePath: "/admin/users",
+        files: [{ rel: "components/admin/admin-page-frame.tsx" }],
+    },
     AdminVerdictsRoute: {
         // A tool page with no page frame (issue #13801): its own root fills
         // `<main>`.

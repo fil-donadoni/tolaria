@@ -10,6 +10,7 @@
 import { describe, it, expect } from "vitest";
 import type { ReactElement, ReactNode } from "react";
 import { router } from "~/router";
+import PresenceEffect from "~/components/chrome/presence-effect";
 import UserPreferencesEffect from "~/components/settings/user-preferences-effect";
 
 function containsElementType(node: ReactNode, type: unknown): boolean {
@@ -33,5 +34,12 @@ describe("router root mounts UserPreferencesEffect (issue #2595, PR #2620 review
         expect(rootComponent).toBeTypeOf("function");
         const tree = rootComponent!();
         expect(containsElementType(tree, UserPreferencesEffect)).toBe(true);
+    });
+
+    // Unmounted, every account would slowly read as gone (issue #15571).
+    it("renders <PresenceEffect /> there too", () => {
+        const rootComponent = router.routeTree.options
+            .component as () => ReactElement;
+        expect(containsElementType(rootComponent(), PresenceEffect)).toBe(true);
     });
 });

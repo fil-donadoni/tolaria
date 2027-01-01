@@ -40,6 +40,12 @@ export const ADMIN_NAV: readonly AdminNavEntry[] = [
             "Archetypes, Capabilities and Combo Edges per card, plus the reviewed flag over the LLM-seeded census.",
     },
     {
+        to: "/admin/users",
+        label: "Users",
+        description:
+            "Every account, how much it plays and when it was last here.",
+    },
+    {
         to: "/admin/testers",
         label: "Testers",
         description:
