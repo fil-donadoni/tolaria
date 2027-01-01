@@ -1505,13 +1505,20 @@ function pairSplitPose(
     };
 }
 
+/** An artifact, for artifact targets: each side of the generated position
+ *  holds one. NOT a noncreature one: Ornithopter is an artifact CREATURE, so
+ *  a surplus of it is a surplus of bodies too. */
+export const FILLER_ARTIFACT = "Ornithopter";
+/** A global enchantment, for enchantment targets: each side holds one. It
+ *  gives its controller's untapped creatures +0/+2, so it is not inert to a
+ *  toughness shrink and the shrink pose leaves it out. */
+export const FILLER_ENCHANTMENT = "Castle";
 /** The filler each side of the position already holds one of, by the type a
- *  plain battlefield requirement names: the plain creature, the artifact
- *  creature, the global enchantment. */
+ *  plain battlefield requirement names. */
 const PAIR_FILLER: Readonly<Record<string, string>> = {
     Creature: BASE_CREATURE,
-    Artifact: "Ornithopter",
-    Enchantment: "Castle",
+    Artifact: FILLER_ARTIFACT,
+    Enchantment: FILLER_ENCHANTMENT,
 };
 
 /** The battlefield requirement a hostile pair is posed on — a creature one
@@ -1527,7 +1534,9 @@ function pairRequirement(
     const types = Array.isArray(target.type) ? target.type : [target.type];
     return types.length === 1 &&
         PAIR_FILLER[types[0]] !== undefined &&
-        !narrows(target)
+        !narrows(target) &&
+        target.excludeTypes === undefined &&
+        target.requireTypes === undefined
         ? target
         : null;
 }
