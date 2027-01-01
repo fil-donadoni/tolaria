@@ -46,6 +46,7 @@ import {
 import type { KeywordIR, KickerIR, SlotIR } from "../ir";
 import { activationCostRule } from "../shared/cost";
 import { keywordVocabulary } from "../shared/keywordVocabulary";
+import { readNumberWord } from "../shared/quantity";
 import {
     protectionKeywordsRule,
     protectionListRule,
@@ -1133,6 +1134,44 @@ export const webSlingingRule: Rule<SlotIR> = rule("web-slinging", (span) => {
     });
 });
 
+// ── Escape—[mana], Exile N other cards from your graveyard (CR 702.138a) ──
+
+const ESCAPE_HEAD = "Escape—";
+const ESCAPE_LINE =
+    /^(\{[^,]+\}), Exile (\S+) other cards from your graveyard\.$/;
+
+/**
+ * CR 702.138a — "Escape [cost]" means "You may cast this card from your
+ * graveyard by paying [cost] rather than paying its mana cost." The cost read
+ * here is a mana cost plus the exile of a FIXED number of OTHER cards from the
+ * caster's graveyard, the `EscapeCost` `{ count }` shape.
+ *
+ * Refused: the card-type-constrained exile ("any number of other cards … with
+ * four or more card types among them"), a second cost leg ("Exile a land you
+ * control, …"), an exile that omits "other", a count below two (no card
+ * prints one), and every mana cost {@link costParameter} refuses.
+ */
+export const escapeRule: Rule<SlotIR> = rule("escape", (span) => {
+    if (!span.startsWith(ESCAPE_HEAD))
+        return fail(`a line starts with "${ESCAPE_HEAD}"`, span);
+    const line = ESCAPE_LINE.exec(span.slice(ESCAPE_HEAD.length));
+    if (line === null)
+        return fail(
+            'an escape cost is "[mana], Exile N other cards from your graveyard."',
+            span
+        );
+    const count = readNumberWord(line[2]!);
+    if (count === null || count < 2)
+        return fail("an escape exiles two or more other cards", span);
+    const cost = costParameter("", line[1]!);
+    if (!cost.ok) return cost;
+    return ok({
+        kind: "escape" as const,
+        cost: cost.value,
+        exileCount: count,
+    });
+});
+
 // ── Equip / Ninjutsu / Offspring <mana cost>, Crew N ──────────────────────
 
 const EQUIP_HEAD = "Equip ";
@@ -1312,7 +1351,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
  * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, dredge, ward dashed cost, impending, suspend, warp, spectacle, web-slinging, equip,
  * reconfigure, crew,
- * saddle, ninjutsu, transmute, offspring, gift). They are disjoint by construction — no registry keyword name
+ * saddle, ninjutsu, transmute, unearth, escape, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
  * object, and each parameterised rule reads only its own head — and `oneOf`
  * enforces it rather than trusting it.
@@ -1356,6 +1395,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     ninjutsuRule,
     transmuteRule,
     unearthRule,
+    escapeRule,
     offspringRule,
     giftRule,
 ]);
