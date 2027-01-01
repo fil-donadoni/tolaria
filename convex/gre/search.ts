@@ -9435,8 +9435,15 @@ export function waitsUnchanged(
         (id) => !before.sorceryCasts.includes(id)
     );
     if (opened.some((id) => knownTo(state, pid, id))) return false;
-    if (chosenFromLibrary(state, pid, move, weights, opened).length > 0)
-        return false;
+    const drawn = drawnBy(state, settled, pid);
+    const chosen = chosenFromLibrary(
+        state,
+        pid,
+        move,
+        weights,
+        opened.filter((id) => !drawn.includes(id))
+    );
+    if (chosen.length > 0) return false;
     return !attacksBeforeTheWait(state, pid) || after.roster === before.roster;
 }
 
@@ -9465,13 +9472,21 @@ function resolvedProbe(
     }
 }
 
+/** The cards `pid` drew between `before` and `after`: its draw tally
+ *  (`drawnThisTurn`) grows by each draw, in order (CR 121.1). */
+function drawnBy(before: GameState, after: GameState, pid: string): string[] {
+    const was = before.players.find((p) => p.id === pid)?.drawnThisTurn ?? [];
+    const now = after.players.find((p) => p.id === pid)?.drawnThisTurn ?? [];
+    return now.slice(was.length);
+}
+
 /** Of `opened` — cards the resolution made castable that sat in a hidden zone
- *  before it — the ones the mover CHOSE: the same resolution on the mover's
- *  library in reverse order opens them too. A search finds a card by what it
- *  is (CR 701.23a), so its pick does not depend on the order; a draw takes
- *  the top card (CR 121.1), which a reversed library changes. The mover's
- *  library order is hidden from it, so only the order-free outcome is
- *  information the real root may decide on. */
+ *  before it, none of them drawn — the ones the mover CHOSE: the same
+ *  resolution on the mover's library in reverse order opens them too. A
+ *  search finds a card by what it is (CR 701.23a), so its pick does not
+ *  depend on the order; a look at the top cards does, and a reversed library
+ *  changes what it sees. The mover's library order is hidden from it, so only
+ *  the order-free outcome is information the real root may decide on. */
 function chosenFromLibrary(
     state: GameState,
     pid: string,

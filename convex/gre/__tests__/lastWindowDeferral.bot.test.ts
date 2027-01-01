@@ -366,31 +366,49 @@ describe("last-window-deferral — a tutor whose pick opens a sorcery-speed cast
         });
     });
 
-    it("HOLD: a draw instant that happens to draw a castable creature still waits", () => {
-        const DRAW_ONE: CardDefinition = {
-            id: "issue-15112:draw-one",
-            name: "Issue 15112 draw one",
+    /** A {G} instant with `effects`, cast with the Titan on top of the
+     *  library: the resolution opens the Titan's cast by the library's order. */
+    function topCardHold(effects: CardDefinition["effects"]) {
+        const def: CardDefinition = {
+            id: "issue-15112:top-card",
+            name: "Issue 15112 top card",
             rarity: "common",
             manaCost: { G: 1 },
             types: ["Instant"],
-            effects: [{ op: "draw", player: "controller", count: 1 }],
+            effects,
         };
-        withTemporaryDefinition(DRAW_ONE, () => {
+        return withTemporaryDefinition(def, () => {
             const state = tutorState(7);
             const me = state.players[0];
-            me.hand = [card(DRAW_ONE.id, "drw", "hand")];
-            // The Titan on top: the draw opens its cast, by the library's order.
+            me.hand = [card(def.id, "top", "hand")];
             const titan = me.library.pop()!;
             me.library.unshift(titan);
-            const draw = cast("drw");
+            const act = cast("top");
             const root = rootOf([
-                { move: draw, meanReward: 0.6635, meanMargin: 330 },
+                { move: act, meanReward: 0.6635, meanMargin: 330 },
                 { move: PASS, meanReward: 0.6631, meanMargin: 327 },
             ]);
-            expect(pick(root, [draw, PASS], state)).toEqual({
-                kind: "pass",
-                mechanism: "last-window-deferral",
-            });
+            return pick(root, [act, PASS], state);
         });
+    }
+
+    it("HOLD: a draw instant that happens to draw a castable creature still waits (CR 121.1)", () => {
+        expect(
+            topCardHold([{ op: "draw", player: "controller", count: 1 }])
+        ).toEqual({ kind: "pass", mechanism: "last-window-deferral" });
+    });
+
+    it("HOLD: an instant that puts the top card into hand, with no draw, still waits", () => {
+        expect(
+            topCardHold([
+                {
+                    op: "digMatchingToHand",
+                    player: "controller",
+                    look: 1,
+                    filter: {},
+                    destination: "graveyard",
+                },
+            ])
+        ).toEqual({ kind: "pass", mechanism: "last-window-deferral" });
     });
 });
