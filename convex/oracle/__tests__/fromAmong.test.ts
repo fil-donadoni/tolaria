@@ -559,8 +559,8 @@ describe("From among them — refusals (fail-closed, ADR 0105 § 2)", () => {
             `${LOOK} You may reveal a creature card with mana value X or less from among them and put it into your hand. ${REST}`,
         ],
         [
-            "a plural pick",
-            `${LOOK} You may reveal any number of artifact cards from among them and put them into your hand. ${REST}`,
+            "a plural pick of X cards (the count is no printed word)",
+            `${LOOK} You may reveal up to X artifact cards from among them and put them into your hand. ${REST}`,
         ],
         [
             "a pick with no rest behind it",
