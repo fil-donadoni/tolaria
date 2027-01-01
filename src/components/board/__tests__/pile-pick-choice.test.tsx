@@ -166,18 +166,19 @@ describe("PilePickChoice", () => {
         expect(screen.getByText("the cards")).toBeTruthy();
     });
 
-    it("lets Space from the title reach the board's confirm hotkey, but not from a control", () => {
+    it("Space confirms from the title and from a control, and the board never sees it (issue #15417)", () => {
         const onKey = vi.fn();
         window.addEventListener("keydown", onKey);
         render(pile({ mode: "pick", min: 0, max: 1 }));
         fireEvent.keyDown(screen.getByRole("heading", { name: "Search" }), {
             key: " ",
+            code: "Space",
         });
-        expect(onKey).toHaveBeenCalledTimes(1);
         fireEvent.keyDown(screen.getByRole("button", { name: "Skip" }), {
             key: " ",
+            code: "Space",
         });
-        expect(onKey).toHaveBeenCalledTimes(1);
+        expect(onKey).not.toHaveBeenCalled();
         window.removeEventListener("keydown", onKey);
     });
 
