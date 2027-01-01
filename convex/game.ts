@@ -7732,7 +7732,8 @@ export const announceCast = mutation({
         const flashSurchargePaid = flashSurchargeRequired(
             state,
             args.playerId,
-            cardInHand
+            cardInHand,
+            castFromZone
         );
         assertFlashSurchargeDeclaration(
             cardDef,
