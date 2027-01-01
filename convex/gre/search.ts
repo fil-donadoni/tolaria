@@ -9425,11 +9425,34 @@ export function waitsUnchanged(
     before: WaitReading | undefined = waitReadingOf(state, pid)
 ): boolean {
     if (!before) return false;
+    const settled = resolvedProbe(state, pid, move, weights);
+    if (!settled) return false;
+    const after = waitReadingOf(settled, pid);
+    if (!after) return false;
+    if (after.opponent !== before.opponent) return false;
+    if (after.pool > before.pool) return false;
+    const opened = after.sorceryCasts.filter(
+        (id) => !before.sorceryCasts.includes(id)
+    );
+    if (opened.some((id) => knownTo(state, pid, id))) return false;
+    if (chosenFromLibrary(state, pid, move, weights, opened).length > 0)
+        return false;
+    return !attacksBeforeTheWait(state, pid) || after.roster === before.roster;
+}
+
+/** `move` applied to a clone of `state` and its resolution read through the
+ *  rollout policy's one-resolution probe, or `undefined` when it cannot be
+ *  simulated. */
+function resolvedProbe(
+    state: GameState,
+    pid: string,
+    move: Move,
+    weights: EvalWeights
+): GameState | undefined {
     const probe = cloneGameState(state);
-    let settled: GameState;
     try {
         applyMoveInSearch(probe, pid, move);
-        settled = policyProbeState(
+        return policyProbeState(
             probe,
             move,
             weights,
@@ -9438,17 +9461,33 @@ export function waitsUnchanged(
             answeredStackItemId(state, pid, move)
         );
     } catch {
-        return false;
+        return undefined;
     }
-    const after = waitReadingOf(settled, pid);
-    if (!after) return false;
-    if (after.opponent !== before.opponent) return false;
-    if (after.pool > before.pool) return false;
-    const opened = after.sorceryCasts.filter(
-        (id) => !before.sorceryCasts.includes(id) && knownTo(state, pid, id)
-    );
-    if (opened.length > 0) return false;
-    return !attacksBeforeTheWait(state, pid) || after.roster === before.roster;
+}
+
+/** Of `opened` — cards the resolution made castable that sat in a hidden zone
+ *  before it — the ones the mover CHOSE: the same resolution on the mover's
+ *  library in reverse order opens them too. A search finds a card by what it
+ *  is (CR 701.23a), so its pick does not depend on the order; a draw takes
+ *  the top card (CR 121.1), which a reversed library changes. The mover's
+ *  library order is hidden from it, so only the order-free outcome is
+ *  information the real root may decide on. */
+function chosenFromLibrary(
+    state: GameState,
+    pid: string,
+    move: Move,
+    weights: EvalWeights,
+    opened: string[]
+): string[] {
+    if (opened.length === 0) return [];
+    const reversed = cloneGameState(state);
+    const me = reversed.players.find((p) => p.id === pid);
+    if (!me) return [];
+    me.library = [...me.library].reverse();
+    const settled = resolvedProbe(reversed, pid, move, weights);
+    if (!settled) return [];
+    const again = sorceryTimedCasts(settled, pid);
+    return opened.filter((id) => again.includes(id));
 }
 
 /** The evaluation terms an activation's own PAYMENT moves: the mana it taps
