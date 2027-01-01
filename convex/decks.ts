@@ -109,6 +109,9 @@ const presetListRowValidator = v.object({
     cardCount: v.number(),
     sideboardCount: v.number(),
     featuredCardId: v.union(v.string(), v.null()),
+    // The Featured Card's name: with no card list, the client finds the user's
+    // own printing of the art by it.
+    featuredCardName: v.union(v.string(), v.null()),
     isLegal: v.boolean(),
     reasons: v.array(reasonValidator),
 });
@@ -148,6 +151,7 @@ export interface PresetListRow extends Omit<
     cards: StoredDeckCard[];
     cardCount: number;
     sideboardCount: number;
+    featuredCardName: string | null;
 }
 
 // Re-export the pure Featured Card resolver (PRD #589, issue #593) so existing
@@ -227,6 +231,9 @@ export function presetRowToListRow(
         cards: [],
         cardCount: cards.length,
         sideboardCount: sideboard?.length ?? 0,
+        featuredCardName:
+            cards.find((c) => c.cardId === rest.featuredCardId)?.cardName ??
+            null,
     };
 }
 

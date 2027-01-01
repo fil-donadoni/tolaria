@@ -63,6 +63,8 @@ export interface PresetLobbyDeck extends LobbyDeckBase {
     // False on a list row — `cards` is empty until the deck is read by slug
     // (`useHydratedDecks`). Anything that sends or lists the cards waits for it.
     cardsLoaded?: boolean;
+    // A list row's Featured Card name, to find the user's printing of the art.
+    featuredCardName?: string | null;
 }
 
 export interface UserLobbyDeck extends LobbyDeckBase {
@@ -85,6 +87,7 @@ type PresetSource = Omit<DeckPreset, "cards" | "sideboard"> & {
     // Present on a `decks.list` row only, which carries no card lists.
     cardCount?: number;
     sideboardCount?: number;
+    featuredCardName?: string | null;
     isLegal?: boolean;
     reasons?: Reason[];
     // The lobby query resolves and surfaces this server-side; bare in-code
@@ -137,6 +140,7 @@ export function toPresetLobbyDeck(
         cardCount: d.cardCount ?? d.cards.length,
         sideboardCount: d.sideboardCount ?? d.sideboard?.length ?? 0,
         cardsLoaded: d.cardCount === undefined,
+        featuredCardName: d.featuredCardName ?? null,
         featuredCardId,
         isLegal: legality.isLegal,
         reasons: legality.reasons,

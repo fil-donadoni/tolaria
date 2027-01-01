@@ -65,6 +65,11 @@ describe("api.decks.list row shape (issue #15505)", () => {
             expect("sideboard" in slim).toBe(false);
             expect(slim.cardCount).toBe(row.cards.length);
             expect(slim.sideboardCount).toBe(row.sideboard?.length ?? 0);
+            expect(slim.featuredCardName).toBe(
+                row.cards.find((c) => c.cardId === slim.featuredCardId)
+                    ?.cardName ?? null
+            );
+            expect(slim.featuredCardName).not.toBeNull();
             const { cards, sideboard, ...rest } = full;
             void cards;
             void sideboard;
