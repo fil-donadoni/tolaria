@@ -174,4 +174,17 @@ describe("NoticeColumn (issue #11644)", () => {
         );
         expect(screen.getByText("Copy")).toBeTruthy();
     });
+
+    it("leaves Space to an open Focused Choice (issue #15417)", () => {
+        const onDismiss = vi.fn();
+        const body = document.createElement("div");
+        body.dataset.slot = "focused-choice-body";
+        document.body.append(body);
+        render(<NoticeColumn items={[news("a", { onDismiss })]} />);
+        fireEvent.keyDown(document.body, { code: "Space", key: " " });
+        expect(onDismiss).not.toHaveBeenCalled();
+        body.remove();
+        fireEvent.keyDown(document.body, { code: "Space", key: " " });
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
 });

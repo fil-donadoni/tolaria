@@ -45,6 +45,13 @@ export default function NoticeColumn({
         function onKeyDown(e: KeyboardEvent) {
             if (e.code !== "Space" && e.key !== "Escape") return;
             if (e.repeat) return;
+            // An open Focused Choice owns Space (issue #15417): one keystroke
+            // answers it, and dismisses no notice behind it.
+            if (
+                e.code === "Space" &&
+                document.querySelector("[data-slot='focused-choice-body']")
+            )
+                return;
             e.preventDefault();
             e.stopPropagation();
             dismissRef.current?.();
