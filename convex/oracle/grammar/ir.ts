@@ -77,6 +77,12 @@ export interface FlashbackCostIR {
     readonly mana?: ManaCost;
     /** CR 701.21a — the non-mana half, e.g. Lava Dart's "Sacrifice a Mountain". */
     readonly sacrifice?: PermanentFilter;
+    /** CR 701.21a — how many the sacrifice takes when more than one ("Sacrifice
+     *  three creatures", Dread Return). */
+    readonly sacrificeCount?: number;
+    /** CR 118.8 / 701.26a — "Tap three untapped white creatures you control"
+     *  (Battle Screech). */
+    readonly tap?: { readonly filter: PermanentFilter; readonly count: number };
     /** CR 119.4 — the "Pay N life" leg, e.g. Deep Analysis's "Pay 3 life". */
     readonly life?: number;
     /** CR 702.34a / 107.3a — "Exile X blue cards from your graveyard": the

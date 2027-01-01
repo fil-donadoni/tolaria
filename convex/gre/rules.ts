@@ -100,7 +100,8 @@ import {
     phyrexianPipCount,
 } from "./phyrexian";
 import { copyExceptName } from "../cards/cardNames";
-import { matchesPermanentFilter, matchesSpellFilter } from "../cards/filters";
+import { matchesSpellFilter } from "../cards/filters";
+import { canAffordSacrifice } from "./sacrificeChoice";
 import { getEffectiveColors } from "../cards/effectiveColors";
 import { getInstanceManaCost, tryGetDefinition } from "../cards";
 import { declaresGraveyardCastGrant } from "../cards/registry";
@@ -144,6 +145,7 @@ import { canPayAnyAdditionalCost, withForageCost } from "./additionalCost";
 import {
     getFlashbackCost,
     getFlashbackAdditionalCost,
+    flashbackPermanentRequirements,
     hasFlashback,
     type FlashbackAdditionalCost,
 } from "./flashback";
@@ -2026,6 +2028,7 @@ export function getLegalActions(
             // matching permanent / exile a matching card from hand) must itself
             // be payable, or the flashback cast can't be announced.
             hasPayableFlashbackAdditionalCost(
+                state,
                 player,
                 getFlashbackAdditionalCost(card),
                 card.id
@@ -2959,20 +2962,22 @@ function hasPayableEscapeExileCost(
  *  only via `CardInstanceState.grantedFlashback`, e.g. tests / a future
  *  Snapcaster-style effect.) Delegating fully is therefore safe. */
 function hasPayableFlashbackAdditionalCost(
+    state: GameState,
     player: PlayerState,
     add: FlashbackAdditionalCost | undefined,
     flashbackCardId: string
 ): boolean {
     if (!add) return true;
-    if (add.sacrifice) {
-        const sacFilter = add.sacrifice;
-        const hasVictim = player.battlefield.some((c) => {
-            const view = { ...c, colors: STATIC_EFFECT_CTX.getColors(c) };
-            return matchesPermanentFilter(view, sacFilter, {
-                selfControllerId: player.id,
-            });
-        });
-        if (!hasVictim) return false;
+    // CR 702.34a flashback, CR 701.21a / 701.26a — the sacrifice and tap legs, counted, from distinct
+    // permanents: the same requirements the announcement charges.
+    if (
+        !canAffordSacrifice(
+            state,
+            player.id,
+            flashbackPermanentRequirements(add)
+        )
+    ) {
+        return false;
     }
     // CR 119.4 — a player may pay life only while their life total covers it.
     if (add.life !== undefined && add.life > 0 && player.life < add.life) {

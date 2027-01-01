@@ -1314,9 +1314,16 @@ export function ownSacrificesOf(
             });
         }
     }
-    const flashback = fields(def.flashback).sacrifice;
+    const flashbackCost = fields(def.flashback);
+    const flashback = flashbackCost.sacrifice;
     if (flashback !== undefined) {
-        out.push({ site: "spell", home: "hand", filter: flashback, cards: 1 });
+        const count = flashbackCost.sacrificeCount;
+        out.push({
+            site: "spell",
+            home: "hand",
+            filter: flashback,
+            cards: typeof count === "number" ? count : 1,
+        });
     }
     // A cumulative upkeep asks more each turn (CR 702.24a): computed in play.
     const upkeep = sacrificeLeg(def.cumulativeUpkeep);

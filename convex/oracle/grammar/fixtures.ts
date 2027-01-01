@@ -6377,6 +6377,40 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             flashback: { sacrifice: { types: ["Creature"] } },
         },
     },
+    // CR 702.34a + CR 118.8 — "Flashback—Sacrifice three creatures": a counted
+    // sacrifice leg, `sacrificeCount` of the cast's permanent-cost selection.
+    {
+        rule: "flashback",
+        card: {
+            oracleId: "352b64d2-2ae5-44ee-a64f-94932ef545d3",
+            name: "Dread Return",
+            manaCost: "{2}{B}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield.\nFlashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            layout: "normal",
+        },
+        expected: {
+            name: "Dread Return",
+            types: ["Sorcery"],
+            manaCost: { X: 2, B: 2 },
+            oracleText:
+                "Return target creature card from your graveyard to the battlefield.\nFlashback—Sacrifice three creatures. (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+            effects: [
+                { op: "moveZone", target: { target: 0 }, to: "battlefield" },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                zone: "graveyard",
+                controller: "you",
+            },
+            flashback: {
+                sacrifice: { types: ["Creature"] },
+                sacrificeCount: 3,
+            },
+        },
+    },
     // CR 105.2 + CR 608.2h + CR 701.9a — "Target player reveals their hand and
     // discards all cards of each of the sacrificed creature's colors": the
     // discard filter reads the colours of the permanent the spell's own

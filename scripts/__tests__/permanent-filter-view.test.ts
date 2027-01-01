@@ -51,7 +51,6 @@ const GUARDED_FILES = [
     "convex/gre/activationCostPicks.ts",
     "convex/gre/permanentsMatching.ts",
     "convex/gre/alternativeCost.ts",
-    "convex/gre/rules.ts",
     "src/lib/ai/bot-view.ts",
     "src/lib/ai/selfplay/playGame.ts",
 ];
