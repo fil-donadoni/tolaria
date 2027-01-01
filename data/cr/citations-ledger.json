@@ -7343,6 +7343,7 @@
         {"id":"508.1","line":"* (`emitAttackersDeclaredEvents`, CR 508.1) rather than hand-building the","sites":1,"status":"baseline"},
         {"id":"117.3a","line":"// is still paid at resolution (CR 117.3a); only on payment is the announced","sites":1,"status":"baseline"},
         {"id":"702.62b","line":"/** CR 702.62b — `card` (an exiled card) is suspended: it has suspend and a","sites":1,"status":"confirmed","ruleHash":"9505b4a2965da5fa"},
+        {"id":"202.1a","line":"it(\"refuses a pronoun's mana cost: only the source's own is read (CR 202.1a)\", () => {","sites":1,"status":"confirmed","ruleHash":"a8b14fcf5b2588b2"},
         {"id":"603.6","line":"* CR 603.6 / 611). Returns true if the card was in hand and moved, false on","sites":1,"status":"baseline"},
         {"id":"603.10a","line":"// read off the death's last-known information, CR 603.10a), while the Aura","sites":1,"status":"confirmed","ruleHash":"22f608ec66429cde"},
         {"id":"400.7a","line":"/** CR 122.1h / 400.7a — the counter kinds this spell's permanent enters","sites":1,"status":"confirmed","ruleHash":"8ca945c6f3fc3fc5"},
