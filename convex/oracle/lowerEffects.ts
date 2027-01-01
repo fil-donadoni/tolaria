@@ -94,6 +94,7 @@ import {
     type CoinFlipBranchIR,
     type EffectSentenceIR,
     type ReflexiveThisWayIR,
+    type SacrificedNoun,
     type LibraryRestIR,
     type LibraryRouteIR,
     type SubjectIR,
@@ -327,6 +328,14 @@ export interface SiteOptions {
      * refused.
      */
     readonly costSacrificedCreature?: true;
+    /**
+     * CR 118.1 + CR 608.2h — the site's activation cost sacrificed exactly
+     * one permanent (chosen, not the source) matching this filter, and no
+     * other leg writes the stack item's one cost-victim snapshot: "the
+     * sacrificed artifact's mana value" reads it when the filter names that
+     * one type. Absent = refused.
+     */
+    readonly costSacrificedPermanent?: PermanentFilter;
     /**
      * CR 603.12 + CR 608.2h — the site is the body of a reflexive ability, and
      * these bindings, captured into it, name what its triggering action was
@@ -678,16 +687,17 @@ function lowerAmount(
               );
     if (
         amount.kind === "cost-victim-characteristic" &&
+        amount.noun === "creature" &&
         site.reflexiveObject?.sacrificedCreature !== undefined
     )
         return lowered({
             ref: `${site.reflexiveObject.sacrificedCreature}.${amount.characteristic}`,
         });
     if (amount.kind === "cost-victim-characteristic")
-        return site.costSacrificedCreature === true
+        return costSacrificed(amount.noun, site)
             ? lowered({ sacrificed: { read: amount.characteristic } })
             : unlowerable(
-                  '"the sacrificed creature" names no creature this ability\'s cost sacrificed (CR 608.2h)'
+                  `"the sacrificed ${amount.noun}" names no ${amount.noun} this object's cost sacrificed (CR 608.2h)`
               );
     if (amount.kind === "cost-exiled-card-characteristic")
         return site.costExiledTopCard === true
@@ -12680,7 +12690,31 @@ function reflexiveSite(
     delete (own as { costExiledTopCard?: unknown }).costExiledTopCard;
     delete (own as { costSacrificedCreature?: unknown }).costSacrificedCreature;
     delete (own as { costSacrificeFilter?: unknown }).costSacrificeFilter;
+    delete (own as { costSacrificedPermanent?: unknown })
+        .costSacrificedPermanent;
     return own;
+}
+
+/**
+ * CR 608.2h — whether the site's cost sacrificed exactly one permanent that
+ * "the sacrificed <noun>" names, so the stack item's one cost-victim snapshot
+ * is that permanent's: "permanent" names any victim; any other noun, a victim
+ * whose filter prints that one card type. A spell that also discards a card
+ * as a cost keeps two victims for one snapshot: refused.
+ */
+function costSacrificed(noun: SacrificedNoun, site: SiteOptions): boolean {
+    if (noun === "creature" && site.costSacrificedCreature === true)
+        return true;
+    if (
+        site.costSacrificeFilter !== undefined &&
+        site.costDiscardedCard === true
+    )
+        return false;
+    const filter = site.costSacrificeFilter ?? site.costSacrificedPermanent;
+    if (filter === undefined) return false;
+    if (noun === "permanent") return true;
+    const types = [filter.types ?? []].flat();
+    return types.length === 1 && types[0]!.toLowerCase() === noun;
 }
 
 /** Whether a script names a target slot at or past `announced`: one its own

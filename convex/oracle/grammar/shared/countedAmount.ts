@@ -7,7 +7,8 @@
  *  - `<effect of N> for each <set>` — "draw a card for each Shrine you control"
  *  - `<effect of X>, where X is [twice ]the number of <set>`
  *  - `<effect> equal to [twice ]the number of <set>` — "draw cards equal to
- *    …", "create a number of … tokens equal to …"
+ *    …", "create a number of … tokens equal to …"; the same spellings also
+ *    name "the sacrificed <noun>'s power, toughness or mana value"
  *
  * The third is the second with X unprinted, so {@link equalToAsX} spells it
  * back. What is left is a HEAD, an ordinary sentence with a printed magnitude
@@ -34,7 +35,9 @@ export function splitForEach(
     return m === null ? null : { head: `${m[1]}${m[3] ?? ""}`, set: m[2]! };
 }
 
-const COUNT = String.raw`((?:twice )?the number of [^"]+)`;
+/** What "equal to" may name: a set's size, or a characteristic of the one
+ *  permanent a cost sacrificed (CR 608.2h), which the X reader reads back. */
+const COUNT = String.raw`((?:twice )?the number of [^"]+|the sacrificed [a-z]+(?:'|’)s (?:power|toughness|mana value))`;
 
 /** The "equal to" spellings, each with its X form (CR 107.3). */
 const EQUAL_TO: readonly (readonly [RegExp, string])[] = [
