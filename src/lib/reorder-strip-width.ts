@@ -73,8 +73,7 @@ export function fitTileWidth(opts: {
  *  apart. */
 export const MOBILE_BREAKPOINT_PX = 640;
 
-/** The widest the trigger-order strip spreads before its tiles shrink: the
- *  board's right column takes the rest of a desktop (`--right-piles-w`). */
+/** The widest the trigger-order strip spreads before its tiles shrink. */
 export const TRIGGER_STRIP_MAX_W = 1152;
 
 /** Strip wrapper's own horizontal padding (`px-*`, one side), by breakpoint. */
