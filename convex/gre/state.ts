@@ -11104,6 +11104,10 @@ export function emitSpellCastEvent(
             caster.spellColorsCastThisTurn ?? []
         ).concat([colors.slice()]);
     }
+    // CR 601.2i — the same colours, table-wide: the spell most recently cast
+    // this turn, whoever cast it ("share a color with the spell most recently
+    // cast this turn").
+    state.lastSpellCastThisTurn = { colors: colors.slice() };
     // CR 601.2i / 205.3 — the per-spell record (card id + subtypes), read
     // before this spell is appended, for "the first <subtype> spell other
     // than <card> you've cast this turn".

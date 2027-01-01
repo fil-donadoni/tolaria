@@ -4568,6 +4568,8 @@ function advanceTurn(state: GameState): void {
     // turn" mechanics (prowess/magecraft/Aetherflux-style) read this same
     // field and reset at the same boundary.
     state.spellsCastThisTurn = undefined;
+    // CR 601.2i — and the last spell cast this turn: none yet.
+    state.lastSpellCastThisTurn = undefined;
     // CR 506.3 / 508.1 — "no creatures attacked this turn" must read true again
     // the instant a new turn begins (Keldon Twilight's CR 603.4 intervening-if).
     state.creatureAttackedThisTurn = undefined;

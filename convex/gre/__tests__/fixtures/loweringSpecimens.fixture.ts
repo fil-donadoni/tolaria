@@ -109,6 +109,7 @@ const TURN_LEDGERS: ScenarioSpec = {
             ],
         },
         speedTriggeredOnTurn: 7,
+        lastSpellCastColors: ["U", "R"],
     },
     companion: { name: "Lurrus of the Dream-Den", owner: "me", used: true },
     outsideGame: [{ name: BOLT, owner: "me" }],

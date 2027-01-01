@@ -204,13 +204,41 @@ describe("the graveyard exile replacement compiles (CR 614.1a)", () => {
         ]);
     });
 
-    it("Yawgmoth's Agenda: the card-only your-graveyard line is read, it is not among the gaps", () => {
+    it("golden: Yawgmoth's Agenda, whole — the spell cap, the graveyard play permission (ADR 0093) and the card-only exile", () => {
         const outcome = compileCard(YAWGMOTHS_AGENDA);
-        expect(outcome.state).toBe("unparsed");
-        if (outcome.state !== "unparsed") return;
-        const lines = outcome.gaps.map((g) => g.line);
-        expect(lines.length).toBeGreaterThan(0);
-        expect(lines).not.toContain(YOUR_GRAVEYARD_CARD);
+        if (outcome.state === "unparsed")
+            throw new Error(JSON.stringify(outcome.gaps));
+        expect(sortKeys(outcome.definition)).toEqual(
+            sortKeys({
+                name: "Yawgmoth's Agenda",
+                types: ["Enchantment"],
+                manaCost: { X: 3, B: 2 },
+                oracleText: YAWGMOTHS_AGENDA.oracleText,
+                graveyardPlayPermission: { actions: ["play-land", "cast"] },
+                compiledStaticEffects: [
+                    {
+                        kind: "cast-restriction",
+                        id: "yawgmoth-s-agenda-spell-cap",
+                        oracleText:
+                            "You can't cast more than one spell each turn.",
+                        maxSpellsEachTurn: 1,
+                        controllerOnly: true,
+                    },
+                ],
+                compiledReplacements: [
+                    {
+                        kind: "graveyard-exile",
+                        id: "yawgmoth-s-agenda-graveyard-exile",
+                        oracleText: YOUR_GRAVEYARD_CARD,
+                        scope: {
+                            kind: "into-graveyard",
+                            owner: "you",
+                            cardsOnly: true,
+                        },
+                    },
+                ],
+            })
+        );
     });
 
     it("Necrodominance: the your-graveyard line is read, it is not among the gaps", () => {
