@@ -8318,7 +8318,7 @@ describe("Effect Script Op: moveZone — fromZones/filter shape (CR 400.7, issue
         expect(state.stack).toHaveLength(0);
     });
 
-    it("a name ref to a binding of several cards accepts each of their names, on the battlefield too (CR 201.2)", () => {
+    it("a name ref to a binding of several cards accepts each of their names, on the battlefield too (CR 201.2a)", () => {
         const id = registerScript(
             "test-op-movezone-fromzones-name-set",
             [

@@ -5,6 +5,11 @@ status: draft
 confidence: medium
 ---
 
+**Status.** Points 2 and 3 are done (issue #15236): Haunting Echoes' library
+leg is one `search-library` choice over every exiled name, the caster may find
+none of the copies, and it emits one `LIBRARY_SEARCHED`. The validator now
+refuses `"library"` in `fromZones`. Point 1 is still open.
+
 **What is wrong.** `moveZone`'s FOURTH shape — `player` + `fromZones` +
 `filter` + `to`, issue #1104 — carries three holes that only bite once a card
 uses it over a LIBRARY. Lobotomy (`convex/cards/sets/tmp/multicolor.cards.ts`) sweeps

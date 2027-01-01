@@ -308,7 +308,7 @@ const inZone = (
 // that player shuffles." (CR 404 / 205.4a / 701.23a / 201.2 / 701.24a.)
 // CR 701.23h: the searches before the one shuffle are ONE search, over every
 // exiled name; CR 701.23b: the caster need not find the copies.
-describe("Haunting Echoes (CR 205.4a / 201.2 / 701.23a / 701.23b / 701.23h / 701.24a)", () => {
+describe("Haunting Echoes (CR 205.4a / 201.2a / 701.23a / 701.23b / 701.23h / 701.24a)", () => {
     /** p2's graveyard holds a basic Swamp, a nonbasic land and a bear; p2's
      *  library holds two bears and a nonbasic land (name-matched by exiled
      *  cards), a Swamp (name-matched by the graveyard Swamp, which is NOT
@@ -374,7 +374,7 @@ describe("Haunting Echoes (CR 205.4a / 201.2 / 701.23a / 701.23b / 701.23h / 701
         expect(search.isSearch).toBe(true);
         expect(search.playerId).toBe("p1");
         expect(search.zoneOwnerId).toBe("p2");
-        // CR 201.2 — both bears and the nonbasic land share an exiled name;
+        // CR 201.2a — both bears and the nonbasic land share an exiled name;
         // the Swamp's namesake stayed in the graveyard.
         expect([...(search.candidateIds ?? [])].sort()).toEqual([
             "lib-bear",
