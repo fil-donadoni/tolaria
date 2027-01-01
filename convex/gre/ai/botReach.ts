@@ -90,6 +90,8 @@ import {
     costPose,
     massPumpTrickPose,
     etbAbilityScripts,
+    FILLER_ARTIFACT,
+    FILLER_ENCHANTMENT,
     sorceryLifeGainRace,
     sorceryPumpRace,
     sorceryTapSweepRace,
@@ -1019,13 +1021,6 @@ const DEFAULT_STACK_POSE: StackPose = {
     cards: [],
     stack: [{ kind: "spell", name: FILLER_CREATURE, controller: "opp" }],
 };
-/** An artifact, for artifact targets. NOT a noncreature one: Ornithopter is
- *  an artifact CREATURE, so a surplus of it is a surplus of bodies too. */
-const FILLER_ARTIFACT = "Ornithopter";
-/** A global enchantment, for enchantment targets. It gives its controller's
- *  untapped creatures +0/+2, so it is not inert to a toughness shrink and the
- *  shrink pose leaves it out ({@link shrinksEveryCreature}). */
-const FILLER_ENCHANTMENT = "Castle";
 /** The global enchantment an ENCHANTMENT sweep is posed against instead
  *  (issue #6030): one whose loss changes nothing but the permanent itself.
  *  Castle's +0/+2 is a buff the sweep itself removes, so under CR 704.5g a

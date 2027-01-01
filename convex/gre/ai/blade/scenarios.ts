@@ -42146,4 +42146,35 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         note: "Issue #15344. The other half of the pair: pricing the tokens as the opponent's must not become a reason to cast the card just to be rid of it. Proof of failure: dropping the zero floor on a creature's hand worth (`latentValue`) turns it red.",
     },
+    {
+        // CR 601.2c — a spell that names two targets needs two distinct legal
+        // ones. The opponent holds two artifact beaters and the Bot none of
+        // its own, so exiling both is the play: they would deal nine a turn.
+        label: "removal: Dust to Dust exiles the opponent's two artifact creatures",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Dust to Dust", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Juggernaut", owner: "opp", zone: "battlefield" },
+                { name: "Su-Chi", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "me",
+            priority: "me",
+            turn: 6,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 10, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Dust to Dust" }],
+        },
+        note: "Issue #14513. The Bot-play sweep posed this spell against one opposing artifact, so its only legal cast exiled the Bot's own; this is the position the measurement now poses, with real beaters.",
+    },
 ];
