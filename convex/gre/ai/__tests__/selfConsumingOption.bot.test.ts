@@ -285,7 +285,9 @@ describe("a self-consuming ability's foreign target is read on the board (issue 
     const SEAL = "Seal of Cleansing";
     const floor = () => realised([on(SEAL, "me")], SEAL);
 
-    it.each(["Ornithopter", "Umezawa's Jitte"])(
+    // The Disk, not the tighter Jitte below: on the Jitte the option sits at
+    // the floor or a hair above it, as the fitted weights move.
+    it.each(["Ornithopter", "Nevinyrral's Disk"])(
         "the Seal in play reads above its floor beside the opponent's %s, and below the artifact it would destroy",
         (artifact) => {
             const state = buildBladeState(

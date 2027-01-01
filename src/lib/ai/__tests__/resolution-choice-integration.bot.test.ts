@@ -740,6 +740,11 @@ function makeNameCardState(): GameState {
         // projected library). Grant the bot knowledge of its own top card.
         knownTo: [BOT],
     });
+    // Two Forests cast the Bears: in hand they are worth more than in the
+    // graveyard, whatever the fitted weights say of a card that cannot be cast.
+    const forests = ["forest-1", "forest-2"].map((id) =>
+        makeInstance(FOREST, { id, controllerId: BOT, ownerId: BOT })
+    );
     const sphinx = makeInstance(PETRA_SPHINX, {
         id: "sphinx",
         controllerId: BOT,
@@ -748,7 +753,10 @@ function makeNameCardState(): GameState {
     const state = makeState({
         players: [
             makePlayer(HUMAN),
-            makePlayer(BOT, { battlefield: [sphinx], library: [top] }),
+            makePlayer(BOT, {
+                battlefield: [sphinx, ...forests],
+                library: [top],
+            }),
         ],
         activePlayerId: BOT,
         priorityPlayerId: BOT,
