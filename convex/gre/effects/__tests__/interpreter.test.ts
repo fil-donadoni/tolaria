@@ -8221,9 +8221,8 @@ describe("Effect Script Op: discard — bulk whole-hand shape (CR 701.9, issue #
 });
 
 // issue #1104 — the FOURTH moveZone shape: a filter-driven bulk sweep across
-// one or more zones (Lobotomy's "search that player's graveyard, hand, and
-// library for all cards with the same name as the chosen card and exile
-// them"), plus the new `EffectCardFilter.name` picks-ref resolution
+// one or more public or revealed zones (Lobotomy's graveyard and hand legs;
+// its library leg is a `search-library` choice), plus the new `EffectCardFilter.name` picks-ref resolution
 // (`resolveNameRef`) that makes the "same name" clause expressible at all —
 // a `choice` Op's picks binding stores an INSTANCE ID, resolved to its live
 // name via `SpellContext.getCardName` (distinct from `nameCard`'s own
@@ -8243,7 +8242,7 @@ describe("Effect Script Op: moveZone — fromZones/filter shape (CR 400.7, issue
             })
         );
 
-    it("sweeps graveyard + hand + library for cards sharing the CHOSEN CARD's name and exiles them all (Lobotomy)", () => {
+    it("sweeps graveyard + hand for cards sharing the CHOSEN CARD's name and exiles them all; the library is never swept", () => {
         const id = registerScript(
             "test-op-movezone-fromzones-lobotomy",
             [
@@ -8262,7 +8261,7 @@ describe("Effect Script Op: moveZone — fromZones/filter shape (CR 400.7, issue
                 {
                     op: "moveZone",
                     player: { target: 0 },
-                    fromZones: ["graveyard", "hand", "library"],
+                    fromZones: ["graveyard", "hand"],
                     filter: { name: { ref: "$chosen" } },
                     to: "exile",
                 },
@@ -8308,21 +8307,71 @@ describe("Effect Script Op: moveZone — fromZones/filter shape (CR 400.7, issue
             cardInstanceIds: ["hb1"],
         });
 
-        // Every BEAR_ID card across all three zones is exiled — the chosen
-        // card itself (hb1), its hand duplicate (hb2), the graveyard copy
-        // (gb1), and the library copy (lb1). Non-matching cards (the basic
-        // lands) are untouched, still in their original zones.
+        // Every BEAR_ID card in both zones is exiled — the chosen card itself
+        // (hb1), its hand duplicate (hb2) and the graveyard copy (gb1). The
+        // library copy (lb1) stays: a library leg is a search, not a sweep.
         const p2 = state.players[1];
-        expect(p2.exile.map((c) => c.id).sort()).toEqual([
-            "gb1",
-            "hb1",
-            "hb2",
-            "lb1",
-        ]);
+        expect(p2.exile.map((c) => c.id).sort()).toEqual(["gb1", "hb1", "hb2"]);
         expect(p2.hand.map((c) => c.id)).toEqual(["hl1"]);
         expect(p2.graveyard).toHaveLength(0);
-        expect(p2.library.map((c) => c.id)).toEqual(["ll1"]);
+        expect(p2.library.map((c) => c.id).sort()).toEqual(["lb1", "ll1"]);
         expect(state.stack).toHaveLength(0);
+    });
+
+    it("a name ref to a binding of several cards accepts each of their names, on the battlefield too (CR 201.2a)", () => {
+        const id = registerScript(
+            "test-op-movezone-fromzones-name-set",
+            [
+                {
+                    op: "moveZone",
+                    player: { target: 0 },
+                    fromZones: ["graveyard"],
+                    filter: { type: "Creature" },
+                    to: "exile",
+                    bindAll: "$exiled",
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: { target: 0 },
+                        filter: { name: { ref: "$exiled" } },
+                    },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+            ],
+            { targetRequirement: { type: "player", count: 1 } }
+        );
+        const onBattlefield = (cardId: string, iid: string) =>
+            makeInstance(cardId, {
+                id: iid,
+                controllerId: "p2",
+                ownerId: "p2",
+            });
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", {
+                    graveyard: [
+                        ...cardsIn("graveyard", "p2", [
+                            { id: "gb", cardId: BEAR_ID },
+                            { id: "gg", cardId: GOLD_CREATURE_ID },
+                        ]),
+                    ],
+                    battlefield: [
+                        onBattlefield(BEAR_ID, "bb"),
+                        onBattlefield(GOLD_CREATURE_ID, "bg"),
+                        onBattlefield(COLORLESS_CREATURE_ID, "bc"),
+                    ],
+                }),
+            ],
+        });
+        pushSpell(state, id, "p1", [{ type: "player", id: "p2" }]);
+        resolveTopOfStack(state);
+        // Both exiled names reach the battlefield read; the third creature
+        // shares neither.
+        expect(state.players[1].battlefield.map((c) => c.id)).toEqual(["bc"]);
     });
 
     it("wire format — the exiled cards are visible to both viewers post-sweep", () => {

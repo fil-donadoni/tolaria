@@ -25124,9 +25124,6 @@ export function buildSpellContext(
         getLibrarySearchWindow(searcherId, ownerId): string[] | undefined {
             return librarySearchWindow(state, item, searcherId, ownerId);
         },
-        beginLibrarySearch(searcherId, ownerId): string[] | undefined {
-            return beginLibrarySearch(state, item, searcherId, ownerId);
-        },
         // CR 108.1 — library card characteristics from the registry. Mirrors
         // `getHandCards`; used to precompute the `candidateIds` allow-list for a
         // filtered `search-library` choice (Transmute Artifact: artifact cards;

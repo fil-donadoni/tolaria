@@ -87,48 +87,18 @@ export const entomb = defineCard(() => ({
 // that player's library for all cards with the same name as that card and
 // exile them. Then that player shuffles."
 //
-// One `forEach { set: "graveyard" }` (CR 404) over the target's graveyard, its
-// member set frozen at construct entry (CR 608.2h — "the answer is determined
-// only once, when the effect is applied") — so the cards the library
-// sweep is driven by are exactly the ones the oracle calls "exiled this way",
-// and nothing that reaches the graveyard mid-resolution joins them. The
-// "other than basic land cards" restriction (CR 205.4a) is the OR-clause
-// `any: [{ excludeType: "Land" }, { excludeSupertype: "Basic" }]` — a card
-// matches unless it is BOTH a land AND basic, which is the negation an
-// AND-of-fields filter cannot spell on its own.
+// The graveyard leg is a filtered sweep whose `bindAll` holds the cards that
+// arrived in exile: exactly "each card exiled this way". The "other than basic
+// land cards" restriction (CR 205.4a) is the OR-clause `any: [{ excludeType:
+// "Land" }, { excludeSupertype: "Basic" }]`, NOT (Land AND Basic).
 //
-// Both halves of the body are name-keyed filter sweeps driven by
-// `{ ref: "$each.name" }` — the CR 608.2h last-known name off the iteration
-// snapshot, which is what makes the library half readable AFTER the graveyard
-// half moved that card out. Per-member interleaving is observationally
-// identical to the oracle's two sentences: the member set is already frozen
-// (CR 608.2h), the graveyard sweep can only ever reach frozen members, and the
-// library sweep only ever moves library cards.
-//
-// Both legs key on the member's NAME rather than its id, because `moveZone`'s
-// general-ref graveyard recovery is gated on `to: "battlefield"` — a
-// `{ target: { ref: "$each" }, to: "exile" }` silently no-ops. One consequence
-// worth naming: a graveyard card with no registry definition snapshots an
-// EMPTY name, so the first sentence would leave it behind. Fail-closed and
-// unreachable for a real deck (every card in one has a definition), and right
-// for the second sentence either way (CR 201.2a — an object with no name
-// shares a name with nothing).
-//
-// CR 701.23b — the searcher "isn't required to find some or all of those
-// cards", and the rule's own worked example is Splinter, this card's near
-// twin: the caster may find zero, one or two of the library copies. This card
-// always finds every copy, a real deviation and not a free one. Out of scope
-// here: exiling a dead card THINS the opponent's deck, so declining is
-// sometimes correct and the prompt is genuinely owed.
-//
-// What blocks it is CR 701.23h: several search instructions before one shuffle
-// are ONE search, and this card searches for the name of EVERY card it exiled.
-// The CR-correct shape is therefore a single search whose candidate filter is
-// a SET of names, and `EffectCardFilter.name` holds one literal or one ref.
-// Lobotomy (`tmp/multicolor.cards.ts`) searches for ONE name, which is why it can
-// afford the explicit `search-library` prompt — and its own comment records
-// why that prompt matters — and why this card cannot copy it. Recorded in
-// docs/findings/2711-fromzones-sweep-unvalued-and-unsearched.md.
+// The library leg is ONE search (CR 701.23h: several searches before one
+// shuffle are a single search), made by the caster over every exiled name at
+// once: a `name` ref to a binding of several cards accepts any of their names.
+// The searcher may find none, some or all of the copies (CR 701.23b, whose
+// worked example is Splinter, this card's near twin), and it is a real
+// `search-library` choice, so a narrowed search offers only the cards it may
+// look at and search triggers fire (CR 701.23f). Nothing exiled, no search.
 //
 export const hauntingEchoes = defineCard(() => ({
     id: "aca4c571-48b8-4150-93f8-4cb5c8e797c4", // ODY 142 (first printing)
@@ -140,56 +110,48 @@ export const hauntingEchoes = defineCard(() => ({
         "Exile all cards from target player's graveyard other than basic land cards. For each card exiled this way, search that player's library for all cards with the same name as that card and exile them. Then that player shuffles.",
     targetRequirement: { type: "player", count: 1 },
     effects: [
+        // CR 205.4a — "other than basic land cards": NOT (Land AND Basic), so
+        // a nonbasic land and a basic-supertyped nonland both leave. The
+        // graveyard is public: a mandatory sweep, no search and no choice.
         {
-            op: "forEach",
-            select: {
-                set: "graveyard",
-                controller: { target: 0 },
-                // CR 205.4a — "other than basic land cards": NOT (Land AND
-                // Basic), so a nonbasic land and a basic-supertyped nonland
-                // both stay in the set.
-                filter: {
-                    any: [
-                        { excludeType: "Land" },
-                        { excludeSupertype: "Basic" },
-                    ],
-                },
+            op: "moveZone",
+            player: { target: 0 },
+            fromZones: ["graveyard"],
+            filter: {
+                any: [{ excludeType: "Land" }, { excludeSupertype: "Basic" }],
             },
-            effects: [
-                // CR 400.7 / 201.2 — the graveyard half, mandatory: a public
-                // zone, no search and no choice. Keyed by the member's own
-                // name rather than its id, so two graveyard copies of one card
-                // leave together on the first of their iterations and the
-                // second finds nothing (CR 608.2b); the same
-                // not-a-basic-land clause the member set was selected with
-                // keeps a same-named basic out of reach.
+            to: "exile",
+            bindAll: "$exiled1",
+        },
+        // CR 701.23h — one search per exiled card before the one shuffle is a
+        // single search for every exiled name; with nothing exiled there is
+        // nothing to search for.
+        {
+            op: "if",
+            predicate: { picksNonEmpty: { ref: "$exiled1" } },
+            then: [
                 {
-                    op: "moveZone",
-                    player: { target: 0 },
-                    fromZones: ["graveyard"],
-                    filter: {
-                        name: { ref: "$each.name" },
-                        any: [
-                            { excludeType: "Land" },
-                            { excludeSupertype: "Basic" },
-                        ],
-                    },
-                    to: "exile",
+                    op: "choice",
+                    kind: "search-library",
+                    player: "controller",
+                    zone: "library",
+                    zoneOwnerId: { target: 0 },
+                    filter: { name: { ref: "$exiled1" } },
+                    // CR 701.23b — the searcher need not find the copies.
+                    count: { min: 0, max: 999 },
+                    prompt: "Search that player's library for cards with the same name as a card exiled this way.",
+                    bind: "$found2",
                 },
-                // CR 701.23a / 201.2 — "search that player's library for all
-                // cards with the same name as that card and exile them".
                 {
                     op: "moveZone",
+                    cards: { ref: "$found2" },
                     player: { target: 0 },
-                    fromZones: ["library"],
-                    filter: { name: { ref: "$each.name" } },
+                    from: "library",
                     to: "exile",
                 },
             ],
         },
-        // CR 701.24a — "Then that player shuffles." One shuffle at the end,
-        // not one per member (CR 701.23h — repeated searches before a single
-        // shuffle instruction are one search).
+        // CR 701.24a — "Then that player shuffles."
         { op: "libraryLook", action: "shuffle", player: { target: 0 } },
     ],
 }));
