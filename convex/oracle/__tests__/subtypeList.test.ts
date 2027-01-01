@@ -1018,16 +1018,14 @@ describe("subtype lists — lines whose printer has another gap", () => {
         expect(parsed.ok && parsed.value).toEqual({
             kind: "affinity",
             quality,
-            subtype,
+            parameter: { subtype },
         });
     });
 });
 
 describe("subtype lists — refused neighbours", () => {
     it.each([
-        "Affinity for artifacts",
         "Affinity for artifact creatures",
-        "Affinity for creatures",
         "Affinity for outlaws",
         "Affinity for tokens",
         "Affinity for snow lands",

@@ -53,10 +53,10 @@ import {
 } from "../shared/protectionKeyword";
 import { hexproofFromKeywordsRule } from "../shared/hexproofFromKeyword";
 import {
-    descriptorRule,
     targetDescriptorRule,
     targetRequirementFromDescriptor,
 } from "../shared/targetFilter";
+import { readTypeParameter } from "../shared/typeParameter";
 
 const KEYWORD_VOCABULARY = keywordVocabulary();
 
@@ -578,14 +578,48 @@ const MORPH_HEAD = "Morph ";
  * card carries the hand-written ability field for field.
  *
  * Refused: a typecycling line ("Plainscycling {1}" — CR 702.29e, another
- * keyword with a search body, not this rule's draw), every cost
- * {@link costParameter} refuses.
+ * keyword with a search body, not this rule's draw: {@link typecyclingRule}),
+ * every cost {@link costParameter} refuses.
  */
 export const cyclingRule: Rule<SlotIR> = rule("cycling", (span) => {
     const cost = costParameter(CYCLING_HEAD, span);
     if (!cost.ok) return cost;
     return ok({ kind: "cycling" as const, cost: cost.value });
 });
+
+const TYPECYCLING = /^(\S(?:.*?\S)?)cycling \{/;
+
+/**
+ * CR 702.29e — "[Type]cycling [cost]" means "[Cost], Discard this card:
+ * Search your library for a [type] card, reveal it, and put it into your
+ * hand. Then shuffle your library." The type is the word glued to "cycling",
+ * singular ("Plainscycling", "Wizardcycling", "Basic landcycling"), read by
+ * the shared type parameter reader the affinity line uses; the ability is
+ * built by the SAME factory the catalogue uses (`typecyclingAbility`).
+ *
+ * Refused: a noun the reader refuses ("Artifact landcycling" — two card
+ * types; "Affinitycycling" — not a type), two typecycling abilities on one
+ * line ("Plainscycling {2}, islandcycling {2}" — one cycling ability per
+ * card), every cost {@link costParameter} refuses.
+ */
+export const typecyclingRule: Rule<SlotIR> = rule(
+    "typecycling",
+    (span, ctx) => {
+        const match = TYPECYCLING.exec(span);
+        if (match === null)
+            return fail('a typecycling line is "[Type]cycling [cost]"', span);
+        const noun = match[1]!;
+        const parameter = readTypeParameter(noun, "singular", ctx);
+        if (!parameter.ok) return parameter;
+        const cost = costParameter(`${noun}cycling `, span);
+        if (!cost.ok) return cost;
+        return ok({
+            kind: "typecycling" as const,
+            cost: cost.value,
+            parameter: parameter.value,
+        });
+    }
+);
 
 /**
  * CR 702.35a — "Madness [cost]": the cost its owner may pay to cast the card
@@ -876,36 +910,33 @@ export const modularRule: Rule<SlotIR> = rule("modular", (span) => {
     });
 });
 
-// ── Affinity for <subtype> (CR 702.41) ─────────────────────────────────────
+// ── Affinity for <type> (CR 702.41) ────────────────────────────────────────
 
 const AFFINITY = /^Affinity for (.+)$/;
 
 /**
  * CR 702.41a — "Affinity for [text]" means "This spell costs {1} less to cast
- * for each [text] you control." Read for ONE bare subtype noun ("Frogs",
- * "Islands"), printed plural as the keyword always prints it: the phrase is the
- * shared descriptor's, and any clause beyond the subtype is refused.
+ * for each [text] you control." Read for ONE type noun ("artifacts",
+ * "Frogs"), printed plural as the keyword always prints it, by the shared
+ * type parameter reader the typecycling line uses.
  *
- * Refused: a card type ("artifacts", "artifact creatures"), a supertype ("snow
- * lands"), "outlaws" (CR 700.12), "tokens", and a subtype whose plural is not
- * its regular `-s` ("Elves", "Equipment") — each is its own printed form with
- * no fixture here.
+ * Refused: what that reader refuses — two card types ("artifact creatures"),
+ * a supertype other than "basic land" ("snow lands"), "outlaws" (CR 700.12),
+ * "tokens", a noun whose plural reads as its singular ("Plains",
+ * "Equipment") — and any clause beyond the noun.
  */
 export const affinityRule: Rule<SlotIR> = rule("affinity", (span, ctx) => {
     const match = AFFINITY.exec(span);
     if (match === null)
         return fail('an affinity line is "Affinity for <text>"', span);
     const quality = match[1]!;
-    const descriptor = descriptorRule.run(quality, ctx);
-    if (!descriptor.ok) return descriptor;
-    const { subtypes, plural, ...rest } = descriptor.value;
-    if (
-        subtypes?.length !== 1 ||
-        plural !== true ||
-        Object.keys(rest).length > 0
-    )
-        return fail("affinity is read for one subtype noun", quality);
-    return ok({ kind: "affinity" as const, quality, subtype: subtypes[0]! });
+    const parameter = readTypeParameter(quality, "plural", ctx);
+    if (!parameter.ok) return parameter;
+    return ok({
+        kind: "affinity" as const,
+        quality,
+        parameter: parameter.value,
+    });
 });
 
 // ── Firebending N (CR 702.189a) ────────────────────────────────────────────
@@ -1386,7 +1417,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
- * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
+ * one kicker or replicate line, or one cost-parameter keyword (cycling, typecycling, madness, plot,
  * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, dredge, ward dashed cost, impending, suspend, warp, bestow, spectacle, web-slinging, equip,
  * reconfigure, crew,
  * saddle, ninjutsu, transmute, unearth, escape, offspring, gift). They are disjoint by construction — no registry keyword name
@@ -1402,6 +1433,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     replicateRule,
     optionalCollectEvidenceRule,
     cyclingRule,
+    typecyclingRule,
     madnessRule,
     plotRule,
     foretellRule,

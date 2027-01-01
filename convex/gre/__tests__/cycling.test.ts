@@ -25,7 +25,12 @@ import {
     getDefinition,
     preloadDefinitions,
 } from "../../cards";
-import { cyclingAbility } from "../../cards/abilities/cycling";
+import {
+    cyclingAbility,
+    typecyclingAbility,
+} from "../../cards/abilities/cycling";
+import { withTemporaryDefinition } from "../../cards/registry";
+import type { CardDefinition } from "../../cards/types";
 import { streetWraith } from "../../cards/sets/fut/black.cards";
 import { trollOfKhazadDum } from "../../cards/sets/ltr/black.cards";
 import { lorienRevealed } from "../../cards/sets/ltr/blue.cards";
@@ -468,6 +473,77 @@ describe("typecycling (CR 702.29e/f)", () => {
 // card is hand-authored around the shell (it would ship a silently inert "when
 // you cycle this card" interaction) or if the marker is pinned on an ability
 // that is not a cycling ability.
+describe("typecycling for a type beside a subtype (CR 702.29e)", () => {
+    // CR 702.29e — "This type is usually a subtype … but can be any card
+    // type, subtype, supertype, or combination thereof (as in 'basic
+    // landcycling')". The search reads every property the parameter names.
+    const BASIC_LANDCYCLER: CardDefinition = {
+        id: "test-basic-landcycler",
+        name: "Basic Landcycler",
+        types: ["Land"],
+        oracleText:
+            "Basic landcycling {1} ({1}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+        activatedAbilities: [
+            typecyclingAbility(
+                { generic: 1 },
+                { type: "Land", supertype: "Basic" }
+            ),
+        ],
+    };
+
+    it("basic landcycling offers the basic lands and nothing else", () => {
+        const SWAMP = getCardByName("Swamp").id;
+        withTemporaryDefinition(BASIC_LANDCYCLER, () => {
+            const inLibrary = (id: string, cardId: string) =>
+                makeInstance(cardId, {
+                    id,
+                    controllerId: "p1",
+                    ownerId: "p1",
+                    zone: "library",
+                });
+            const state = makeState({
+                players: [
+                    makePlayer("p1", {
+                        hand: [
+                            makeInstance(BASIC_LANDCYCLER.id, {
+                                id: "cycler-hand",
+                                controllerId: "p1",
+                                ownerId: "p1",
+                                zone: "hand",
+                            }),
+                        ],
+                        library: [
+                            inLibrary("swamp-1", SWAMP),
+                            // A nonbasic land and a nonland: neither is "a
+                            // basic land card".
+                            inLibrary("triome-1", raugrinTriome().id),
+                            inLibrary("bear-1", grizzlyBears().id),
+                        ],
+                        manaPool: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 1 },
+                    }),
+                    makePlayer("p2"),
+                ],
+            });
+            expect(
+                cycleFromHand(state, "p1", "cycler-hand", BASIC_LANDCYCLER.id)
+            ).not.toBeNull();
+            expect(resolveTopOfStack(state)).toBeNull();
+            const head = state.pendingChoices![0];
+            expect(head.kind).toBe("search-library");
+            expect(head.candidateIds).toEqual(["swamp-1"]);
+        });
+    });
+
+    it("the printed keyword and reminder name the type noun", () => {
+        expect(
+            typecyclingAbility(
+                { generic: 1 },
+                { type: "Land", supertype: "Basic" }
+            ).oracleText
+        ).toBe(BASIC_LANDCYCLER.oracleText);
+    });
+});
+
 describe("cycling cost marker (CR 702.29c/f)", () => {
     /** A printed cycling / typecycling ability, recognised by the reminder text
      *  BOTH factories render ("Cycling {2} (…)", "Mountaincycling {2} (…)") —

@@ -49,7 +49,7 @@ import type {
     TriggerCondition,
 } from "../cards/compiledTriggers";
 import { headTakesModes } from "../cards/compiledTriggers";
-import { affinity } from "../cards/abilities/affinity";
+import { affinity, affinityCountFilter } from "../cards/abilities/affinity";
 import { asEntersColorModes } from "../cards/abilities/chooseColor";
 import { lowerActivatedAbility, lowerManaAbility } from "./lowerActivated";
 import {
@@ -94,7 +94,11 @@ import { readTypeLine } from "./typeLine";
 import type { KeywordIR, LineParse, SlotIR } from "./grammar/ir";
 import type { TriggerHeadIR } from "./grammar/shared/triggerHead";
 import type { EffectSentenceIR } from "./grammar/shared/effectClause";
-import { CYCLING_ABILITY_ID, cyclingAbility } from "../cards/abilities/cycling";
+import {
+    CYCLING_ABILITY_ID,
+    cyclingAbility,
+    typecyclingAbility,
+} from "../cards/abilities/cycling";
 import {
     equipAbility,
     reconfigureAbilities,
@@ -739,7 +743,7 @@ function lowerLine(
                 return "a card declares two self cost reductions (one field)";
             const declared = affinity({
                 quality: ir.quality,
-                filter: { subtypes: ir.subtype },
+                filter: affinityCountFilter(ir.parameter),
             });
             acc.staticAbilities.push(...declared.staticAbilities);
             acc.selfCostReduction = declared.selfCostReduction;
@@ -1416,21 +1420,25 @@ function lowerLine(
             acc.castPhaseRestriction = [...ir.phases];
             return null;
         }
-        case "cycling": {
+        case "cycling":
+        case "typecycling": {
             // CR 702.29a — one cycling ability per card: the factory's ability
-            // id is the keyword's own ("cycling"), which a second would repeat.
+            // id is the keyword's own ("cycling"), which a second would repeat
+            // (CR 702.29f — a typecycling ability is a cycling ability).
             if (acc.activatedAbilities.some((a) => a.id === CYCLING_ABILITY_ID))
                 return "a card declares cycling twice (CR 702.29a)";
             // `cyclingAbility` takes fixed generic mana as `generic` (every
             // catalogue call writes it so), where the mana reader writes a
             // numeric `X`; the label renderer reads only `generic`.
             const { X: generic, ...coloured } = ir.cost;
+            const cost =
+                typeof generic === "number"
+                    ? { generic, ...coloured }
+                    : ir.cost;
             acc.activatedAbilities.push(
-                cyclingAbility(
-                    typeof generic === "number"
-                        ? { generic, ...coloured }
-                        : ir.cost
-                )
+                ir.kind === "cycling"
+                    ? cyclingAbility(cost)
+                    : typecyclingAbility(cost, ir.parameter)
             );
             return null;
         }
