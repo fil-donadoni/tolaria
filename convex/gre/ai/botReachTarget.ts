@@ -1505,16 +1505,53 @@ function pairSplitPose(
     };
 }
 
+/** An artifact, for artifact targets: each side of the generated position
+ *  holds one. NOT a noncreature one: Ornithopter is an artifact CREATURE, so
+ *  a surplus of it is a surplus of bodies too. */
+export const FILLER_ARTIFACT = "Ornithopter";
+/** A global enchantment, for enchantment targets: each side holds one. It
+ *  gives its controller's untapped creatures +0/+2, so it is not inert to a
+ *  toughness shrink and the shrink pose leaves it out. */
+export const FILLER_ENCHANTMENT = "Castle";
+/** The filler each side of the position already holds one of, by the type a
+ *  plain battlefield requirement names. */
+const PAIR_FILLER: Readonly<Record<string, string>> = {
+    Creature: BASE_CREATURE,
+    Artifact: FILLER_ARTIFACT,
+    Enchantment: FILLER_ENCHANTMENT,
+};
+
+/** The battlefield requirement a hostile pair is posed on — a creature one
+ *  (it may narrow: the plain body still meets it, or {@link requirementPose}
+ *  never reaches here), or a plain artifact or enchantment one. */
+function pairRequirement(
+    target: CardDefinition["targetRequirement"]
+): TargetRequirement | null {
+    const creature = creatureRequirement(target);
+    if (creature) return creature;
+    if (!target || Array.isArray(target) || target.zone === "graveyard")
+        return null;
+    const types = Array.isArray(target.type) ? target.type : [target.type];
+    return types.length === 1 &&
+        PAIR_FILLER[types[0]] !== undefined &&
+        !narrows(target) &&
+        target.excludeTypes === undefined &&
+        target.requireTypes === undefined
+        ? target
+        : null;
+}
+
 /**
- * A spell that announces a fixed two or more creature targets and harms every
- * one of them ("destroy two target creatures") is aimed at the opponent's
- * board alone. The position seeds each side ONE plain creature, so every such
- * cast pairs the opponent's body with one of the holder's own and the Bot
- * rightly keeps the card. One more copy of the opponent's plain body per extra
- * target poses it: identical bodies also meet any resolution-time comparison
- * the spell draws between its targets (the same colours, CR 105.2). `null`
- * for a range count ("up to two" may announce one), a target the holder
- * controls, or a slot the spell does not harm.
+ * A spell that announces a fixed two or more permanent targets and harms every
+ * one of them ("destroy two target creatures", "exile two target artifacts")
+ * is aimed at the opponent's board alone. The position seeds each side ONE
+ * filler of each type, so every such cast pairs the opponent's permanent with
+ * one of the holder's own and the Bot rightly keeps the card. One more copy of
+ * the opponent's filler per extra target poses it: identical permanents also
+ * meet any resolution-time comparison the spell draws between its targets
+ * (the same colours, CR 105.2). `null` for a range count ("up to two" may
+ * announce one), a target the holder controls, or a slot the spell does not
+ * harm.
  */
 function hostilePairPose(
     def: CardDefinition,
@@ -1523,6 +1560,10 @@ function hostilePairPose(
     const count = req?.count;
     if (!req || typeof count !== "number" || count < 2) return null;
     if (namesOnlyYours(req)) return null;
+    const types = Array.isArray(req.type) ? req.type : [req.type];
+    const filler = types.includes("Creature")
+        ? BASE_CREATURE
+        : PAIR_FILLER[types[0]];
     const expanded = expandDefinition(def);
     for (let slot = 0; slot < count; slot++)
         if (targetSlotBeneficence(expanded, undefined, slot) !== "harmful")
@@ -1530,7 +1571,7 @@ function hostilePairPose(
     return {
         cards: [
             {
-                name: BASE_CREATURE,
+                name: filler,
                 owner: "opp",
                 zone: "battlefield",
                 count: count - 1,
@@ -1690,7 +1731,7 @@ function requirementPose(
                 ? (untapPose(def) ??
                   exchangePose(def) ??
                   pairSplitPose(def, req) ??
-                  hostilePairPose(def, req))
+                  hostilePairPose(def, pairRequirement(target)))
                 : null) ?? NO_POSE
         );
     const owner = favoursItsTarget(def, req, modeId, slot) ? "me" : "opp";

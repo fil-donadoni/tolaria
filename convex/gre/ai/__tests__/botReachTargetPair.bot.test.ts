@@ -9,6 +9,7 @@
 // extra target. Verdicts go through the real `playBotReach` pipeline.
 
 import { describe, expect, it } from "vitest";
+import { getCardByName } from "../../../cards";
 import { withTemporaryDefinition } from "../../../cards/registry";
 import type {
     CardDefinition,
@@ -129,4 +130,51 @@ describe("playBotReach — destroy two creatures of the same colours", () => {
             expect(playBotReach(def).outcome).toBe("played");
         });
     });
+});
+
+describe("botReachSpec — a hostile pair of noncreature permanent targets", () => {
+    const exileBoth: EffectOp[] = [
+        { op: "exile", target: { target: 0 } },
+        { op: "exile", target: { target: 1 } },
+    ] as EffectOp[];
+
+    it("seats one more opposing artifact for an exile of two target artifacts", () => {
+        expect(
+            opposingBattlefield(
+                sorcery(exileBoth, { type: "Artifact", count: 2 })
+            ).sort()
+        ).toEqual(BASE_OPPOSING.concat("Ornithopter").sort());
+    });
+
+    it("seats one more opposing enchantment for an exile of two target enchantments", () => {
+        expect(
+            opposingBattlefield(
+                sorcery(exileBoth, { type: "Enchantment", count: 2 })
+            ).sort()
+        ).toEqual(BASE_OPPOSING.concat("Castle").sort());
+    });
+
+    it("seats nothing more for a single artifact target", () => {
+        expect(
+            opposingBattlefield(
+                sorcery(exileBoth.slice(0, 1), { type: "Artifact", count: 1 })
+            )
+        ).toEqual(BASE_OPPOSING);
+    });
+
+    it("plays an exile of two target artifacts", () => {
+        const def = sorcery(exileBoth, { type: "Artifact", count: 2 });
+        withTemporaryDefinition(def, () => {
+            expect(playBotReach(def).outcome).toBe("played");
+        });
+    });
+});
+
+describe("playBotReach — a shipped pair of noncreature targets", () => {
+    it.each(["Dust to Dust", "Rack and Ruin", "Peace and Quiet"])(
+        "plays %s",
+        (name) => {
+            expect(playBotReach(getCardByName(name)!).outcome).toBe("played");
+        }
+    );
 });
