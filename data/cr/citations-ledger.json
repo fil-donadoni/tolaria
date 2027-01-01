@@ -7628,6 +7628,7 @@
         {"id":"608.2h","line":"// rebuilds the last-known lookup by the card's own id (CR 608.2h —","sites":1,"status":"confirmed","ruleHash":"4020079ffa4c17c4"},
         {"id":"601.2f","line":"/** Census-driven CR 601.2f cost-reduction amount: `perCount`","sites":1,"status":"confirmed","ruleHash":"0e5bab9baa20723d"},
         {"id":"118.8","line":"describe(\"producer 1, park branch A: finalizeTargetSelection parks on a cost PICK before mana (CR 601.2f / 118.8)\", () => {","sites":1,"status":"baseline"},
+        {"id":"118.1","line":"// Exiled on activation, before the ability resolves (CR 118.1).","sites":1,"status":"confirmed","ruleHash":"35ee7c531519b8b9"},
         {"id":"701.23b","line":"// `manaCost`: CR 118.6's unpayable cost, so it is cast only for free. Effect: CR 701.23b —","sites":1,"status":"confirmed","ruleHash":"26f4429a4a5f8488"},
         {"id":"701.38","line":"// CR 701.38 (issue #2071) — BIND-ONLY: a vote moves no material by itself;","sites":1,"status":"confirmed","ruleHash":"db643ec9e9ea95e8"},
         {"id":"508.3b","line":"/** CR 508.3b / 603.7b (issue #8166) — the same \"until your next turn\"","sites":1,"status":"confirmed","ruleHash":"742d095325b5e28f"},
