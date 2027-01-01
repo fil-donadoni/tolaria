@@ -493,9 +493,6 @@ export function lowerActivatedAbility(input: {
     return { ok: true, ability };
 }
 
-/** CR 608.2h — the cost's ONE chosen sacrifice is a creature, and no other
- *  leg writes the victim snapshot. A creature type names a creature (CR
- *  205.3m); any other filter is not read. */
 /** CR 608.2h — the filter of the ONE permanent the cost sacrifices (chosen,
  *  not the source), when no other leg writes the stack item's one cost-victim
  *  snapshot; `undefined` otherwise. */
@@ -518,6 +515,9 @@ function oneSacrificeVictim(
     return count !== undefined && count !== 1 ? undefined : filter;
 }
 
+/** CR 608.2h — the cost's ONE chosen sacrifice is a creature, and no other
+ *  leg writes the victim snapshot. A creature type names a creature (CR
+ *  205.3m); any other filter is not read. */
 function sacrificesOneCreature(atoms: readonly CostAtomIR[]): boolean {
     const filter = oneSacrificeVictim(atoms);
     if (filter === undefined) return false;

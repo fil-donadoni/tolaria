@@ -12699,17 +12699,11 @@ function reflexiveSite(
  * CR 608.2h — whether the site's cost sacrificed exactly one permanent that
  * "the sacrificed <noun>" names, so the stack item's one cost-victim snapshot
  * is that permanent's: "permanent" names any victim; any other noun, a victim
- * whose filter prints that one card type. A spell that also discards a card
- * as a cost keeps two victims for one snapshot: refused.
+ * whose filter prints that one card type.
  */
 function costSacrificed(noun: SacrificedNoun, site: SiteOptions): boolean {
     if (noun === "creature" && site.costSacrificedCreature === true)
         return true;
-    if (
-        site.costSacrificeFilter !== undefined &&
-        site.costDiscardedCard === true
-    )
-        return false;
     const filter = site.costSacrificeFilter ?? site.costSacrificedPermanent;
     if (filter === undefined) return false;
     if (noun === "permanent") return true;
