@@ -35,9 +35,9 @@ import type { GameState } from "@convex/gre/state";
 import { enumerateMoves, type Move } from "@convex/gre/moves";
 import { applyMoveForSearch } from "@convex/gre/applyMove";
 import { buildPositionFromSpec } from "@convex/gre/ai/blade/build";
-import { findBladeScenario } from "@convex/gre/ai/blade/registry";
 import type { Id } from "@convex/_generated/dataModel";
 import { executeMove, type MoveMutations } from "../executor";
+import { positionNamed } from "@convex/gre/ai/blade/__tests__/mechanismBoards.helper";
 
 const GAME_ID = "game-1" as Id<"games">;
 const LETHAL_LABEL =
@@ -48,7 +48,7 @@ const LAVA_AXE = getCardByName("Lava Axe").id;
  *  victims the engine tells apart, so the server asks for the pick and the
  *  Move's `costPicks` answers it. */
 function position(): GameState {
-    const scenario = findBladeScenario(LETHAL_LABEL);
+    const scenario = positionNamed(LETHAL_LABEL);
     if (!scenario) throw new Error("missing blade entry");
     return buildPositionFromSpec(
         {
@@ -211,7 +211,7 @@ describe("the Bot activates a decision-cost mana ability through the real mutati
     });
 
     it("a filtered discard (Skirge Familiar) realises the Move's discard through selectActivationDiscardCost", async () => {
-        const scenario = findBladeScenario(LETHAL_LABEL)!;
+        const scenario = positionNamed(LETHAL_LABEL);
         const state = buildPositionFromSpec(
             {
                 ...scenario.spec,

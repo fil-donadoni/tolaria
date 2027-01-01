@@ -15,10 +15,10 @@ import { describe, expect, it } from "vitest";
 import {
     bladeScenarioAtSeed,
     bladeScenarioSeeds,
-    findBladeScenario,
     runBladeScenario,
 } from "../ai/blade";
 import type { BladeScenario } from "../ai/blade";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const ORACLE_FIRST =
     "Oracle combo: casts Thassa's Oracle before Demonic Consultation into a possible counterspell";
@@ -26,7 +26,7 @@ const EITHER_ORDER =
     "Oracle combo: either order when the decklist holds no counterspell";
 
 function entry(label: string): BladeScenario {
-    const found = findBladeScenario(label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`No blade entry "${label}"`);
     return found;
 }

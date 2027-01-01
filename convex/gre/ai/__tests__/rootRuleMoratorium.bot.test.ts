@@ -30,12 +30,12 @@ import {
 import { selectRootMove, type Edge, type Node } from "../../search";
 import type { Move } from "../../moves";
 import {
-    BLADE_SCENARIOS,
     bladeScenarioAtSeed,
     bladeScenarioSeeds,
     runBladeScenario,
     type BladeSeedResult,
 } from "../blade";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 // ---------------------------------------------------------------------------
 // 1. The frozen union
@@ -398,7 +398,7 @@ describe("a blade entry that depends on a rule flips when the rule is disabled",
     // proves the knob.)
     const LABEL =
         "activation timing: holds a sacrifice engine through its own main phase";
-    const entry = BLADE_SCENARIOS.find((s) => s.label === LABEL);
+    const entry = positionNamed(LABEL);
     if (!entry) throw new Error(`blade entry "${LABEL}" not found`);
     // The entry's own seeds, every one: the knob is read the way
     // `BLADE_VARIANT=no-rule:<mechanism>` reads it, as the ENTRY turning

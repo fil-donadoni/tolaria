@@ -94,15 +94,16 @@ describe("computeFindingStatus — ADR 0141 § 3's table, exhaustive over all fi
     });
 });
 
-describe("mustBladeEntryFor — a must entry's mere presence IS the green proof", () => {
+describe("mustBladeEntryFor — an entry the Bot passes IS the green proof", () => {
     const INDEX: BladeCardIndex = {
         "Lightning Bolt": [
             { label: "bolt to the face", tier: "must", needsSetup: false },
         ],
         "Prodigal Sorcerer": [
             {
-                label: "tapper stretch position",
-                tier: "stretch",
+                label: "tapper position the Bot misses",
+                tier: "must",
+                knownFailure: true,
                 needsSetup: true,
             },
         ],
@@ -114,7 +115,7 @@ describe("mustBladeEntryFor — a must entry's mere presence IS the green proof"
         );
     });
 
-    it("returns undefined when every entry for the named cards is stretch-only", () => {
+    it("returns undefined when every entry for the named cards is a known failure", () => {
         expect(mustBladeEntryFor(["Prodigal Sorcerer"], INDEX)).toBeUndefined();
     });
 

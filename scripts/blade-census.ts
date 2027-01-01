@@ -8,8 +8,7 @@
  *   bun run blade:census --diff base.json variant.json
  *   bun run blade:census --merge all.json slice-1.json slice-2.json …
  *
- * Arm options: `--tier must|stretch` (default must), `--variant <name>` (a
- * `LADDER_VARIANTS` name or `no-rule:<mechanism>`; absent = production
+ * Arm options: `--variant <name>` (a `LADDER_VARIANTS` name or `no-rule:<mechanism>`; absent = production
  * defaults), `--match <regex>`, `--entries <file>` (one exact label per
  * line), `--iterations <n>` (overrides every declared budget), `--fail-fast`
  * (an entry stops after its first red seed: screening), `--slice i/n` (a
@@ -17,6 +16,8 @@
  * `--out <file>` (default `blade-census.json`), `--threshold-ms <n>` (the
  * field's clock for the performance and saturation readings, default
  * `BRAIN_CONSULT_TIMEOUT_MS`; accepted anywhere, `--merge` included).
+ * `--tier must` is accepted and does nothing: there is one tier, and the
+ * hosted workflow still passes it.
  *
  * `--diff` lists the flips, then the rows made thin: (entry, seed) rows both
  * arms settled by `material-tiebreak` on the same pick whose root margin gap
@@ -100,7 +101,7 @@ function takeThreshold(argv: string[]): {
 
 function parseArgs(raw: string[]): Args {
     const { rest: argv, thresholdMs } = takeThreshold(raw);
-    const config: CensusConfig = { tier: "must" };
+    const config: CensusConfig = {};
     let jobs = Math.max(1, availableParallelism() - 1);
     let out = "blade-census.json";
     const next = (i: number, flag: string) => {
@@ -132,8 +133,7 @@ function parseArgs(raw: string[]): Args {
             }
             case "--tier": {
                 const t = next(i++, a);
-                if (t !== "must" && t !== "stretch") fail(`unknown tier ${t}`);
-                config.tier = t;
+                if (t !== "must") fail(`unknown tier ${t}: there is one, must`);
                 break;
             }
             case "--variant":
@@ -226,7 +226,7 @@ async function runArm(args: Args): Promise<void> {
     // writes an empty arm the merge sums. An empty unsliced selection is a
     // typo'd --match, never a census.
     if (plan.length === 0 && !args.config.slice)
-        fail("the selection holds no job (check --match / --tier)");
+        fail("the selection holds no job (check --match / --entries)");
     const rows: CensusRow[] = [];
     const missing: number[] = [];
     for (const id of plan) {
@@ -244,7 +244,6 @@ async function runArm(args: Args): Promise<void> {
     const result: CensusResult = withCensusReadings(
         {
             meta: {
-                tier: c.tier,
                 variant: c.variant ?? null,
                 match: c.match ?? null,
                 iterations: c.iterations ?? null,

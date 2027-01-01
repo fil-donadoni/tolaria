@@ -27,3 +27,6 @@ entry ("standing resource: Umezawa's Jitte keeps its counter when the combat is
 already won") is still `stretch`. It may be a line on that issue's successor
 rather than a new ticket. A new term also owes an `EvalTerms` decision (a key of
 its own or a share of `permanents`) and a refit.
+
+**Update (issue #13714, 2026-12-31).** The `stretch` tier this names no longer exists (ADR 0070, Amendment I): an
+entry the Bot gets wrong is a row of `convex/gre/ai/blade/knownFailures.ts`.

@@ -660,16 +660,23 @@ the move it must avoid. The lineage is the chess engine's EPD test position
 (`bm` best move / `am` avoid move). The correctness FLOOR: every blunder seen
 in play becomes one. Fixed iterations and seeds ⇒ the chosen move is
 byte-identical on any machine. Code: `convex/gre/ai/blade/scenarios.ts` (entries) and `registry.ts`;
-admission criterion ADR 0070.
+admission criterion ADR 0070. A position whose move generation leaves one move
+decides nothing and is no test position: it goes in
+`convex/gre/ai/__tests__/soleMoveBoards.helper.ts`, checked without a search. So
+does one whose expectation accepts every root move: what it claims is which
+moves are offered, and it goes in `candidateBoards.helper.ts` beside it.
 
-<a id="must-stretch"></a>**`must` / `stretch` tier** — a `must` test position
-blocks the gate (`bun run test:blade`); a `stretch` one is report-only, a
-position the gate does not yet require. Both tiers are read by the weight fit
-— by rule, never by the [held-out](#held-out-agreement) hash — so the fit can
-never drift away from a position the gate demands.
+<a id="known-failure"></a>**Known failure** — a test position the Bot gets
+wrong today, listed in `convex/gre/ai/blade/knownFailures.ts` with the issue
+that owns the fix. There is one tier, `must` (ADR 0070 Amendment I), and
+`bun run test:blade` runs every entry: one off the list must pass, one on it
+must fail, and the day it passes the test is red until the row is deleted.
+Every test position is read by the weight fit, listed or not — by rule, never
+by the [held-out](#held-out-agreement) hash — so the fit can never drift away
+from a position the suite demands.
 
 <a id="flip-census"></a>**Flip census** — a Bot experiment's proof that a
-search variant breaks no test position: every entry of a tier run under the
+search variant breaks no test position: every entry run under the
 variant (one ARM), compared with the base arm, and the **new reds** (green in
 the base, red under the variant) counted with their seeds.
 `bun run blade:census` runs one arm as a pool of workers over (entry, seed)
@@ -697,17 +704,18 @@ on sixteen GitHub-hosted slices. Code: `scripts/blade-census.ts`,
 <a id="authoring-probe"></a>**Authoring probe** — the check a NEW test
 position passes before it is committed (issue #10631): is its answer clear, or
 green only on the seeds it was written with? `bun run blade:probe <label>`
-runs one entry (any tier) and prints one table: the pass count over 20 wide
+runs one entry and prints one table: the pass count over 20 wide
 seeds (`--seeds N`) at half, the declared and double budget; the
 [robustness audit](github-pipeline.md#blade-robustness)'s own verdict
 (`ROBUST` / `NOISE-PINNED` / `WRONG`, its own seeds then the default and both
 jittered weight vectors over seeds 0–9) with the deciding root mechanism of
 every run; the same count under `--variant <name>`, so a discriminating pair
 reads "base 20/20, variant 0/20" in one run; and the position's
-[rollout width](#rollout-width). Its last line is the `must` admission bar:
-`ROBUST` and at least 19 of 20 wide seeds at the declared budget. An entry
-clear to a human that misses the bar goes to `stretch` with cause `branching`
-and its measured counts in its note, never re-seeded into `must`. One entry
+[rollout width](#rollout-width). Its last line says whether the Bot plays it
+reliably: `ROBUST` and at least 19 of 20 wide seeds at the declared budget. That
+is not the [admission](#admission), which asks only what expert players would
+answer: an entry the Bot misses at its own seeds is a
+[known failure](#known-failure), never re-seeded until it passes. One entry
 costs about half a minute at 400 iterations on seven workers. Code:
 `scripts/blade-probe.ts`, `convex/gre/ai/blade/probe.ts`.
 
@@ -723,13 +731,14 @@ late-game field boards (`docs/research/rollout-policy-cost.md` § 3). Code:
 `convex/gre/ai/rolloutWidth.ts`.
 
 <a id="admission"></a>**Admission** — a human's decision that a test position
-joins `must`, made against the ADR 0070 criterion: the wrong move loses
-something _forced by the rules_, never merely "worse on average". Tooling only
+joins `must`, made against the ADR 0070 criterion: ten expert players would all
+give the same answer for the same reason, never merely "worse on average".
+Tooling only
 proposes. An **admission candidate** is a Verdict attested by 2 distinct people
 (1 when that person is the owner), satisfied by the weight fit across 3
 consecutive promotions, never contested, and picked correctly by the whole Bot
 on 5 seeds — thresholds are configuration. A candidate whose pick is red is
-REPORTED, never auto-filed under `stretch`. Not to be confused with
+REPORTED, never auto-filed. Not to be confused with
 **promotion** (`verdicts:promote`), which is automatic and widens what the fit
 reads: a promoted Verdict teaches the evaluation, an admitted one binds the
 gate. Until the Prototype gate is read (ADR 0186 Decision 7, PRD issue

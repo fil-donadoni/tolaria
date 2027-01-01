@@ -4,7 +4,7 @@
  * The `BLADE_SHARDS` `blade.shard-N.spec.ts` files split the tier by
  * `bladeShardOf`.
  * Nothing else notices a scenario that no shard runs, so this proves the
- * partition over the REAL registry: every entry of every tier lands in exactly
+ * partition over the REAL registry: every entry lands in exactly
  * one shard, and there is one spec file per shard.
  */
 
@@ -29,28 +29,23 @@ const shardIndex = (file: string) =>
     Number(/-(\d+)\.spec\.ts$/.exec(file)?.[1]);
 
 describe("blade shard partition (issue #4482)", () => {
-    for (const tier of ["must", "stretch"] as const) {
-        it(`${tier} tier: every entry runs in exactly one shard`, () => {
-            const entries = bladeScenariosForTier(tier);
-            const slices = Array.from({ length: BLADE_SHARDS }, (_, shard) =>
-                bladeShardSlice(entries, shard)
-            );
-            const seen = slices.flat().map((s) => s.label);
-            // Exhaustive (nothing dropped) and disjoint (nothing twice).
-            expect([...seen].sort()).toEqual(
-                entries.map((s) => s.label).sort()
-            );
-            expect(new Set(seen).size).toBe(entries.length);
-        });
-    }
+    it("every entry runs in exactly one shard", () => {
+        const entries = BLADE_SCENARIOS;
+        const slices = Array.from({ length: BLADE_SHARDS }, (_, shard) =>
+            bladeShardSlice(entries, shard)
+        );
+        const seen = slices.flat().map((s) => s.label);
+        // Exhaustive (nothing dropped) and disjoint (nothing twice).
+        expect([...seen].sort()).toEqual(entries.map((s) => s.label).sort());
+        expect(new Set(seen).size).toBe(entries.length);
+    });
 
-    it("the must tier is non-trivial and every shard has work", () => {
+    it("the registry is non-trivial and every shard has work", () => {
         const entries = bladeScenariosForTier("must");
         expect(entries.length).toBeGreaterThanOrEqual(BLADE_SHARDS);
         for (let shard = 0; shard < BLADE_SHARDS; shard++) {
             expect(bladeShardSlice(entries, shard).length).toBeGreaterThan(0);
         }
-        expect(BLADE_SCENARIOS.length).toBeGreaterThanOrEqual(entries.length);
     });
 
     it("shard sizes differ by at most one (index-modulo balance)", () => {

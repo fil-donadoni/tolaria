@@ -12,17 +12,18 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { buildBladeState, findBladeScenario, runBladeScenario } from "../blade";
+import { buildBladeState, runBladeScenario } from "../blade";
 import { seatPlayerId } from "../blade/matcher";
 import type { BladeScenario } from "../blade/types";
 import { hasLostGame } from "../../evaluate";
 import { getPlayer } from "../../state";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const LOST_ROOT =
     "life X: Toxic Deluge at a lost root sweeps the Elves, never pays to lethal for the Bears";
 
 function entry(label: string): BladeScenario {
-    const found = findBladeScenario(label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`No blade entry "${label}"`);
     return found;
 }

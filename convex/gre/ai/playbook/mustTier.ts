@@ -341,10 +341,11 @@ export function mustTierExport(
 ): MustTierExport {
     const kinds = options.kinds ?? MUST_VARIANT_KINDS;
     const check = options.check ?? brainPlaysExpectedMove;
-    const must = scenarios.filter((s) => s.tier === "must");
     const sides = mustTierSidesOf(scenarios);
-    const heldOut = must.filter((s) => sides.get(s.label) === "held-out");
-    const storeSide = must.filter((s) => sides.get(s.label) !== "held-out");
+    const heldOut = scenarios.filter((s) => sides.get(s.label) === "held-out");
+    const storeSide = scenarios.filter(
+        (s) => sides.get(s.label) !== "held-out"
+    );
     const heldOutKeys = new Set<string>();
     heldOut.forEach((scenario) => {
         heldOutKeys.add(mustTierKeyOf(scenario));
@@ -411,7 +412,7 @@ export function mustTierExport(
         entries,
         heldOutKeys,
         summary: {
-            positions: must.length,
+            positions: scenarios.length,
             heldOut: heldOut.length,
             storeSide: storeSide.length,
             entries: storeSide.length - refusals.length,
@@ -443,13 +444,12 @@ export function mustSuiteExport(
     scenarios: readonly BladeScenario[],
     options: { catalogueVersion: string }
 ): { entries: PlaybookEntry[]; summary: MustSuiteSummary } {
-    const must = scenarios.filter((s) => s.tier === "must");
     const registry = registryLookupOf(scenarios);
     const entries: PlaybookEntry[] = [];
     const refusals: MustRefusal[] = [];
-    for (let i = 0; i < must.length; i++) {
+    for (let i = 0; i < scenarios.length; i++) {
         const out = mustOriginalEntryOf(
-            must[i],
+            scenarios[i],
             registry,
             options.catalogueVersion
         );
@@ -466,7 +466,7 @@ export function mustSuiteExport(
     return {
         entries,
         summary: {
-            positions: must.length,
+            positions: scenarios.length,
             entries: entries.length,
             refusals,
             byReason,

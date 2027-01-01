@@ -5,7 +5,9 @@
 accepted — grilled 2026-09-30 ("qualita' bot" session). Extends ADR 0124 §5
 (Verdicts → fit → report), ADR 0141 §7 (a non-sweep finding owes a
 Reproducer), ADR 0070 (`stretch` with its cause classified) and ADR 0148
-(a Conditional Verdict owes a Minimal Pair).
+(a Conditional Verdict owes a Minimal Pair). Amended 2026-12-29 (issue #13714)
+with ADR 0070 Amendment I, which ended the `stretch` tier: Decisions 3 and 4 and
+the first Consequence read as they are now; the title keeps the old word.
 
 ## Context
 
@@ -56,15 +58,14 @@ work removes the one place a human sets direction.
 3. **Two doors, by kind, decided in the Audit Review.** The reviewer sees one
    row per wrong pair — label, Discriminant, expected and observed move,
    kind, diagnosed cause, proposed issue — and gives one word per row.
-    - **Forced loss** (the wrong move loses a creature, the game, something the
-      rules force): the pair lands in the registry as a **`stretch` Test
-      Position** with its `beyondBudget.cause` classified per ADR 0070
-      (`valuation` for a blind term, `branching` / `horizon` /
-      `hidden-information` for a search bound) and its issue named. It is red
-      in-tree, report-only, from the audit's own PR; the fix PR promotes it to
-      `must` and removes the block in the same diff. The reviewer's `ok` is the
-      human decision Admission needs, given early.
-    - **Preference** (better, not forced): the pair becomes a **Verdict written
+    - **One answer** (ten expert players would all give it, for the same
+      reason; ADR 0070 Amendment I): the pair lands in the registry as two
+      `must` **Test Positions**, the one the Bot gets wrong with a row in
+      `knownFailures.ts` naming its issue, from the audit's own PR; the fix PR
+      deletes the row. The issue records the cause (a blind term, or a search
+      bound: branching, horizon, hidden information). The reviewer's `ok` is
+      the Admission.
+    - **Preference** (better, and an expert could defend the other move): the pair becomes a **Verdict written
       by the agent and attested by the reviewer** through `verdicts:submit`
       under the reviewer's own account, promoted and fitted in the same
       session. An issue for a preference exists only when the Weight Fit's
@@ -75,9 +76,9 @@ work removes the one place a human sets direction.
    that stops. The issue carries a `## Test Positions` block naming the
    entries it owes, and its acceptance is mechanical: those entries pass at
    their declared budget as `must` and `blade:robustness` classifies them
-   `robust`. A pair whose cause the session cannot diagnose stays `stretch`
-   with `note: cause undiagnosed` and is listed under the programme's
-   umbrella, not ticketed.
+   `robust`. A pair whose cause the session cannot diagnose has the
+   umbrella's number on its known-failure row and `cause undiagnosed` in its
+   note, and is listed under the programme's umbrella, not ticketed.
 5. **The theme is data.** `BladeScenario.audit?: { theme }` names the Audit
    Theme, from a closed list checked by a test, so coverage is a typed census
    (themes × pairs × red/green) the skill prints on opening, never a ledger.
@@ -107,10 +108,8 @@ work removes the one place a human sets direction.
 
 ## Consequences
 
-- The `stretch` tier gains a second population beside "beyond budget":
-  known Evaluation gaps with an issue each. Its meaning holds only while
-  every audit entry names its issue and its theme; a bare `stretch` entry
-  from an audit is a review defect.
+- An audit's red entry is a known failure like any other: its row names the
+  issue, the entry names the theme.
 - Verdicts written by an agent enter the Verdict Store under the reviewer's
   attestation. The store records only who attested; the audit's session note
   is the provenance. A reviewer who attests without looking has signed a

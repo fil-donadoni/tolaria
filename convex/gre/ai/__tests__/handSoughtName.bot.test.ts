@@ -4,11 +4,13 @@
  * decision over the names that hand can hold: the cards a reveal has shown,
  * and the decklist's unseen remainder in the worlds that deal it.
  *
- * The positions are the blade entries' own; this file names the mechanism.
+ * Every root name is right on both boards (`candidateBoards.helper.ts`,
+ * `soleMoveBoards.helper.ts`), so neither is a blade entry. This file names the
+ * mechanism.
  */
 
 import { describe, expect, it } from "vitest";
-import { buildBladeState, findBladeScenario, runBladeScenario } from "../blade";
+import { buildBladeState, runBladeScenario } from "../blade";
 import { seatPlayerId } from "../blade/matcher";
 import { choiceCandidates, isSearchableChoiceNode } from "../choiceCandidates";
 import { nameSoughtInHandOf } from "../handSoughtName";
@@ -17,16 +19,47 @@ import { makeRng } from "../../rng";
 import { tryGetDefinition } from "../../../cards";
 import { getCardByName } from "../../../cards/catalogue";
 import type { GameState, PendingChoice } from "../../state";
+import type { BladeScenario } from "../blade/types";
+import { namesCardInHand, namesOneOf } from "../blade/scenarioPredicates";
+import { candidateBoard } from "./candidateBoards.helper";
+import { soleMoveBoard } from "./soleMoveBoards.helper";
 
 const REVEALED =
     "Hand-sought name: Cabal Therapy names a card from the hand a reveal showed";
 const DECKLIST =
     "Hand-sought name: Cabal Therapy names a nonland card of the known decklist";
 
+const EXPECT: Record<string, BladeScenario["expect"]> = {
+    [REVEALED]: {
+        predicate: (move, state) => namesCardInHand(move, state, "opp"),
+        describe:
+            "names a nonland card the revealed hand holds, never a decklist-only name",
+    },
+    [DECKLIST]: {
+        predicate: (move) =>
+            namesOneOf(move, ["Lightning Bolt", "Counterspell"]),
+        describe: "names a nonland card of the opponent's decklist",
+    },
+};
+
+function scenarioOf(label: string): BladeScenario {
+    const { spec, setup, bot, deckKnowledge } =
+        label === DECKLIST ? soleMoveBoard(label) : candidateBoard(label);
+    return {
+        label,
+        spec,
+        setup,
+        bot,
+        deckKnowledge,
+        budget: { iterations: 200 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: EXPECT[label],
+    };
+}
+
 function nameWindow(label: string): { state: GameState; head: PendingChoice } {
-    const entry = findBladeScenario(label);
-    if (!entry) throw new Error(`No blade entry "${label}"`);
-    const state = buildBladeState(entry);
+    const state = buildBladeState(scenarioOf(label));
     const head = state.pendingChoices?.[0];
     if (!head || head.kind !== "name-card") throw new Error("no name window");
     return { state, head };
@@ -124,9 +157,7 @@ describe("hand-sought name window (CR 201.4, CR 701.9)", () => {
     });
 
     it.each([REVEALED, DECKLIST])("the search answers: %s", (label) => {
-        const entry = findBladeScenario(label);
-        if (!entry) throw new Error(`No blade entry "${label}"`);
-        const result = runBladeScenario(entry);
+        const result = runBladeScenario(scenarioOf(label));
         expect(result.failureMessage).toBe("");
     });
 });

@@ -1,6 +1,6 @@
 /**
  * `bun run blade:card-index` — regenerate `data/blade-card-index.json`
- * (issue #4177): card name → the `must`/`stretch` blade entries that assert
+ * (issue #4177): card name → the blade entries that assert
  * the bot's CORRECT move acts with it, so the Bot Findings admin page can
  * show a class's proof without Blade growing an entry per card (ADR 0102)
  * and without the Convex bundle dragging in the whole search engine
@@ -15,6 +15,7 @@
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { KNOWN_FAILURES } from "../convex/gre/ai/blade/knownFailures";
 import { BLADE_SCENARIOS } from "../convex/gre/ai/blade/registry";
 import {
     BLADE_CARD_INDEX_PATH,
@@ -25,7 +26,10 @@ import {
 
 if (import.meta.main) {
     const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-    const index = buildBladeCardIndex(BLADE_SCENARIOS);
+    const index = buildBladeCardIndex(
+        BLADE_SCENARIOS,
+        KNOWN_FAILURES.map((k) => k.label)
+    );
     writeFileSync(
         join(ROOT, BLADE_CARD_INDEX_PATH),
         `${JSON.stringify(index, null, 4)}\n`

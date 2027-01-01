@@ -28,9 +28,9 @@ import {
 import type { GameState } from "@convex/gre/state";
 import { enumerateMoves } from "@convex/gre/moves";
 import { buildPositionFromSpec } from "@convex/gre/ai/blade/build";
-import { findBladeScenario } from "@convex/gre/ai/blade/registry";
 import type { Id } from "@convex/_generated/dataModel";
 import { executeMove, type MoveMutations } from "../executor";
+import { positionNamed } from "@convex/gre/ai/blade/__tests__/mechanismBoards.helper";
 
 const GAME_ID = "game-1" as Id<"games">;
 const KAPPA_LABEL =
@@ -38,7 +38,7 @@ const KAPPA_LABEL =
 const KAPPA = getCardByName("Kappa Cannoneer").id;
 
 function position(): GameState {
-    const scenario = findBladeScenario(KAPPA_LABEL);
+    const scenario = positionNamed(KAPPA_LABEL);
     if (!scenario) throw new Error("missing blade entry");
     return buildPositionFromSpec(scenario.spec, scenario.setup, KAPPA_LABEL);
 }

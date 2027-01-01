@@ -17,9 +17,9 @@ import { armedStepTargetGates } from "../ai/latentBoard";
 import { buildBladeState } from "../ai/blade/build";
 import { seatPlayerId } from "../ai/blade/matcher";
 import { runBladeScenario } from "../ai/blade/runner";
-import { BLADE_SCENARIOS } from "../ai/blade/scenarios";
 import type { BladeScenario } from "../ai/blade/types";
 import type { GameState } from "../state";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const ANCHOR =
     "comparative each-step trigger: Oko does not out-creature the opponent under its Oath of Druids, nor Dismember its own creature (issue #8734)";
@@ -27,7 +27,7 @@ const SIBLING =
     "comparative each-step trigger: without the Oath of Druids, Oko's +1 on its own Chromatic Star stays a free body (issue #8734)";
 
 function entry(label: string): BladeScenario {
-    const found = BLADE_SCENARIOS.find((s) => s.label === label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`no blade entry "${label}"`);
     return found;
 }

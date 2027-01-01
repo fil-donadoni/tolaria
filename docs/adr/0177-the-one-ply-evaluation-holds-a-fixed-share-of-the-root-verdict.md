@@ -120,7 +120,7 @@ not positions where the one-ply reading and the rollouts disagree at the
 root, so the share moves none of them; no signal at this n, as ADR 0176
 found for the tail.
 
-**The Toxic Deluge entry** ("life X: Toxic Deluge never pays to lethal"),
+**The Toxic Deluge entry** ("life X: passes when the Toxic Deluge that sweeps would cost its last life"),
 the case ADR 0176 raised for an outcome-aware material tie-break: green under
 λ = 0.1 on all five seeds, verdict `material-tiebreak` on each — the blend
 did not change which rule decides it, and the tie-break still ranks the

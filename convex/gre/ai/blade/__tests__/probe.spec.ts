@@ -4,7 +4,7 @@
 //  1. Always-on: the probe's legs agree with the robustness audit and the
 //     blade runner on what they run (seed lists, vectors, the default seed).
 //  2. Opt-in WORKER (BLADE_PROBE_DIR=<dir>): reads `config.json`, finds the
-//     entry in the real registry (any tier), builds the job list and claims
+//     entry in the real registry, builds the job list and claims
 //     (variant, budget, seed) cells one at a time, writing one row per cell
 //     under `rows/`. A red run is DATA here, never a failed test.
 //
@@ -101,7 +101,6 @@ describe.runIf(DIR !== undefined && DIR !== "")("blade probe (worker)", () => {
                     JSON.stringify({
                         entry: {
                             label: entry.label,
-                            tier: entry.tier,
                             budget: { iterations: entry.budget.iterations },
                             seeds: entry.seeds,
                         },

@@ -12,8 +12,7 @@
 //
 //       bun run fit:weights
 //
-//     Options: BLADE_FIT_TIER=must|stretch|all (default all),
-//     BLADE_FIT_LAMBDA / BLADE_FIT_MARGIN / BLADE_FIT_TRUST / BLADE_FIT_STEPS
+//     Options: BLADE_FIT_LAMBDA / BLADE_FIT_MARGIN / BLADE_FIT_TRUST / BLADE_FIT_STEPS
 //     (sweeps — the committed defaults live in `verdicts/fit.ts`),
 //     BLADE_FIT_OUT=<path>.json (write the vector, the movement and both
 //     reports). BLADE_FIT_CHECK=1 (`bot:refit --check`) reds when the
@@ -125,11 +124,9 @@ describe("weight fit report formatting (issue #3401)", () => {
     });
 });
 
-/** A tier filter or a sweep knob fits a corpus or options the refit never
- *  reads: refused where the fit is written or checked. */
+/** A sweep knob fits options the refit never reads: refused where the fit is written or checked. */
 function refuseSweptKnobs(what: string): void {
     const swept = [
-        "BLADE_FIT_TIER",
         "BLADE_FIT_LAMBDA",
         "BLADE_FIT_MARGIN",
         "BLADE_FIT_TRUST",
@@ -189,16 +186,13 @@ describe.runIf(RUN_GENERATED)("weight fit, generated arm (runner)", () => {
 
 describe.runIf(RUN)("weight fit (runner)", () => {
     it("fits the committed weights to the registry's verdicts", async () => {
-        const tier = ENV.BLADE_FIT_TIER ?? "all";
-        const scenarios = BLADE_SCENARIOS.filter(
-            (s) => tier === "all" || s.tier === tier
-        );
         const t0 = performance.now();
         // The corpus the reproducibility guard fits (issue #3584): the
         // registry, then the committed Verdict Lock. One reader, so this
         // runner — the provenance of `DEFAULT_EVAL_WEIGHTS` — cannot fit a
         // corpus the guard never sees.
-        const { verdicts, gaps } = await committedVerdictCorpus(scenarios);
+        const { verdicts, gaps } =
+            await committedVerdictCorpus(BLADE_SCENARIOS);
         // BOTH the pairs and the fit start from the hand-picked prior, never
         // from the committed vector: the basis is a derivative read at the
         // linearisation point, and `λ‖w − w0‖²` regularises toward `w0`. Refit
@@ -210,9 +204,7 @@ describe.runIf(RUN)("weight fit (runner)", () => {
             weights: FIT_BASE_EVAL_WEIGHTS,
         });
 
-        // The fit side of the held-out split only (issue #3981): the override
-        // reads the WHOLE registry, so a tier filter never un-protects a Test
-        // Position's store twin.
+        // The fit side of the held-out split only (issue #3981).
         const fitInput = fitInputPairs(
             before.pairs,
             verdicts,
@@ -325,8 +317,8 @@ describe.runIf(RUN)("weight fit (runner)", () => {
 
         // `BLADE_FIT_WRITE=1` (`bun run bot:refit`, issue #6690): the fit IS
         // the committed literal, written in place. Only the guard's own fit may
-        // be written — a tier filter or a sweep knob fits a corpus or options
-        // the reproducibility guard never reads.
+        // be written — a sweep knob fits options the reproducibility guard
+        // never reads.
         if (ENV.BLADE_FIT_WRITE === "1") {
             refuseSweptKnobs("BLADE_FIT_WRITE=1 writes");
             const fs = (await import(/* @vite-ignore */ "node" + ":fs")) as {
@@ -350,8 +342,7 @@ describe.runIf(RUN)("weight fit (runner)", () => {
                 JSON.stringify(
                     {
                         meta: {
-                            tier,
-                            entries: scenarios.length,
+                            entries: BLADE_SCENARIOS.length,
                             verdicts: verdicts.length,
                             pairs: before.pairs.length,
                             // The pairs the fit read: the fit side of the

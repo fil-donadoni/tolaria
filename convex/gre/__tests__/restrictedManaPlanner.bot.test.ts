@@ -9,7 +9,8 @@ import {
     makePlayer,
     makeState,
 } from "../../cards/__tests__/setup.helper";
-import { planManaPayment } from "../moves";
+import { manaCensusFor } from "../manaAvailability";
+import { enumerateMoves, planManaPayment } from "../moves";
 import type { GameState } from "../state";
 
 const SOL_RING = getDefinition(getCardByName("Sol Ring").id);
@@ -134,5 +135,29 @@ describe("planManaPayment and restricted mana (CR 106.6)", () => {
         expect(
             planManaPayment(state, state.players[0], { C: 2 }, castOf(SOL_RING))
         ).toBeNull();
+    });
+
+    it("spends a floating rider unit on any spell, with no permanent on the board", () => {
+        // A rider restricts nothing, so the unit is pool mana to all three
+        // readers: the census, the plan, and the enumeration built on both.
+        const patrol = getCardByName("Goblin Ski Patrol");
+        const state = board([], [{ color: "R", amount: 2, hasteRider: true }]);
+        const me = state.players[0];
+        me.hand = [makeInstance(patrol.id, { id: "spell" })];
+
+        expect(manaCensusFor(state, me).now).toHaveLength(2);
+        const plan = planManaPayment(
+            state,
+            me,
+            { X: 1, R: 1 },
+            castOf(getDefinition(patrol.id))
+        );
+        expect(plan && [...plan]).toEqual([]);
+        expect(plan?.poolDraw).toHaveLength(2);
+        const casts = enumerateMoves(state, "p1").filter(
+            (m) => m.kind === "cast-spell"
+        );
+        expect(casts).toHaveLength(1);
+        expect(casts[0].tapPlan ?? []).toHaveLength(0);
     });
 });

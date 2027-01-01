@@ -8,11 +8,13 @@
  *  - The two root predicates: an extra turn's credit needs a creature, and a
  *    sacrifice outlet is not idle while its fodder is in a live exchange.
  *
- * The entries themselves are the blade suite's; this file names the mechanism.
+ * The entries themselves are the blade suite's, the strip pick's board the
+ * sole-move suite's; this file names the mechanism.
  */
 
 import { describe, expect, it } from "vitest";
-import { buildBladeState, findBladeScenario, runBladeScenario } from "..";
+import { buildBladeState, runBladeScenario } from "..";
+import { buildPositionFromSpec } from "../build";
 import { matchesMove, seatPlayerId } from "../matcher";
 import { choiceCandidates } from "../../choiceCandidates";
 import { enumerateMoves, type Move } from "../../../moves";
@@ -20,15 +22,18 @@ import { applyMoveInSearch } from "../../../search";
 import { getPlayer } from "../../../state";
 import { PAY_X_LIFE_ENUMERATION_CAP } from "../../../additionalCost";
 import type { BladeScenario } from "../types";
+import { soleMoveBoard } from "../../__tests__/soleMoveBoards.helper";
+import { positionNamed } from "./mechanismBoards.helper";
 
 function entry(label: string): BladeScenario {
-    const found = findBladeScenario(label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`No blade entry "${label}"`);
     return found;
 }
 
 const DELUGE = "life X: Toxic Deluge pays exactly what the sweep needs";
-const DELUGE_AT_2 = "life X: Toxic Deluge never pays to lethal";
+const DELUGE_AT_2 =
+    "life X: passes when the Toxic Deluge that sweeps would cost its last life";
 const STRIP_PICK =
     "strip: Thoughtseize takes the Shivan Dragon, not the Savannah Lions";
 
@@ -63,7 +68,8 @@ describe("pay X life announces an X (CR 601.2b / 119.4, issue #8271)", () => {
 
 describe("a strip is a decision node, best card first (CR 608.2d, issue #8271)", () => {
     it("a mandatory pick out of the opponent's hand offers no empty answer and drops the far weaker card", () => {
-        const state = buildBladeState(entry(STRIP_PICK));
+        const { spec, setup } = soleMoveBoard(STRIP_PICK);
+        const state = buildPositionFromSpec(spec, setup);
         const choice = state.pendingChoices![0];
         const candidates = choiceCandidates(state, choice);
         expect(candidates.map((c) => c.key)).toHaveLength(1);
@@ -78,20 +84,19 @@ describe("a strip is a decision node, best card first (CR 608.2d, issue #8271)",
 
 describe("a strip over a hand worth nothing (issue #8271)", () => {
     it("still answers: a negative best card must not raise the floor above itself", () => {
-        const base = entry(STRIP_PICK);
-        const state = buildBladeState({
-            ...base,
-            spec: {
-                ...base.spec,
+        const { spec, setup } = soleMoveBoard(STRIP_PICK);
+        const state = buildPositionFromSpec(
+            {
+                ...spec,
                 cards: [
-                    ...base.spec.cards.filter(
+                    ...spec.cards.filter(
                         (c) => c.zone !== "hand" || c.owner !== "opp"
                     ),
                     { name: "Pestilence", owner: "opp", zone: "hand" },
                 ],
             },
-            expect: { mustNot: [{ kind: "pass" }] },
-        });
+            setup
+        );
         const choice = state.pendingChoices![0];
         expect(choiceCandidates(state, choice).length).toBeGreaterThan(0);
     });

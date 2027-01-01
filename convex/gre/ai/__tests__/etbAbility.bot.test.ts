@@ -38,7 +38,6 @@ import {
 } from "../../evaluate";
 import { applyMoveInSearch, policyValue } from "../../search";
 import { buildPositionFromSpec } from "../blade/build";
-import { findBladeScenario } from "../blade/registry";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import {
     dslAbilityScriptValue,
@@ -60,6 +59,7 @@ import type {
     GameEvent,
     TriggeredAbility,
 } from "../../../cards/types";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 type SpecCard = ScenarioSpec["cards"][number];
 
@@ -189,7 +189,7 @@ describe("Eval Pairs — a removal ETB's potential is priced at a victim of its 
 describe("Eval Pairs — Snapcaster Mage's ETB potential (issue #4217)", () => {
     /** The blade entry's own position, so the pair and the entry cannot drift. */
     function bladePosition(label: string): GameState {
-        const entry = findBladeScenario(label);
+        const entry = positionNamed(label);
         if (!entry) throw new Error(`no blade entry "${label}"`);
         return buildPositionFromSpec(entry.spec);
     }
@@ -559,7 +559,7 @@ describe("the cast route a zone implies (issue #4897, regression of #4758)", () 
 describe("Eval Pairs — a self-sacrificing ETB Titan is cast from hand (issue #4898)", () => {
     /** The blade entry's own position, so the pair and the entry cannot drift. */
     function bladePosition(label: string): GameState {
-        const entry = findBladeScenario(label);
+        const entry = positionNamed(label);
         if (!entry) throw new Error(`no blade entry "${label}"`);
         return buildPositionFromSpec(entry.spec);
     }

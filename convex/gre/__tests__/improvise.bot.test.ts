@@ -14,8 +14,8 @@ import { applyMoveInSearch } from "../search";
 import { describeMove } from "../describeMove";
 import type { GameState } from "../state";
 import { buildPositionFromSpec } from "../ai/blade/build";
-import { findBladeScenario } from "../ai/blade/registry";
 import type { ScenarioSpec } from "../../debugScenarioSpec";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const KAPPA_LABEL =
     "improvise: Kappa Cannoneer is cast with four artifacts paying the generic";
@@ -26,7 +26,7 @@ const MIND_STONE = getCardByName("Mind Stone").id;
 const defIdOf = (c: { card: unknown }) => (c.card as { id?: string }).id;
 
 function kappaPosition(): GameState {
-    const scenario = findBladeScenario(KAPPA_LABEL);
+    const scenario = positionNamed(KAPPA_LABEL);
     if (!scenario) throw new Error("missing blade entry");
     return buildPositionFromSpec(scenario.spec, scenario.setup, KAPPA_LABEL);
 }

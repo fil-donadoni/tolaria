@@ -34,7 +34,7 @@ export const BLADE_INDEX_DRIFT_TEST =
  *  rather than a slice of the real 9,000-line registry. */
 export interface IndexableBladeScenario {
     readonly label: string;
-    readonly tier: "must" | "stretch";
+    readonly tier: "must";
     readonly expect: {
         readonly moves?: readonly {
             readonly card?: string;
@@ -79,10 +79,13 @@ export function buildBladeReproducers(
 }
 
 /** PURE over the registry: every card a `moves` expectation names as part of
- *  the CORRECT play, mapped to the entries proving it, sorted for a stable
- *  diff. */
+ *  the CORRECT play, mapped to the entries asserting it, sorted for a stable
+ *  diff. An entry whose label is in `knownFailures` is marked: it proves
+ *  nothing. The labels are handed in (`convex/gre/ai/blade/knownFailures.ts`)
+ *  so this module stays outside the bot suite's boundary. */
 export function buildBladeCardIndex(
-    scenarios: readonly IndexableBladeScenario[]
+    scenarios: readonly IndexableBladeScenario[],
+    knownFailures: readonly string[] = []
 ): BladeCardIndex {
     const byName = new Map<string, BladeCardIndexEntry[]>();
     for (const scenario of scenarios) {
@@ -101,6 +104,9 @@ export function buildBladeCardIndex(
             entries.push({
                 label: scenario.label,
                 tier: scenario.tier,
+                ...(knownFailures.includes(scenario.label)
+                    ? { knownFailure: true as const }
+                    : {}),
                 needsSetup,
             });
             byName.set(name, entries);

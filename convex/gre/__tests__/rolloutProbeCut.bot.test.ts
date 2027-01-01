@@ -113,9 +113,7 @@ describe("rolloutProbeCandidates (ADR 0184, issue #10473)", () => {
 
     // The cut's known blindness, pinned so a change to it is a decision:
     // between candidates of one kind on a priority ply it keeps enumeration
-    // order, so two pumps enumerated before Adapt are the two it probes (the
-    // blade's stretch entry "rollout probe cut: holds Emperor of Bones'
-    // Adapt …" reads what that costs on a wide board).
+    // order, so two pumps enumerated before Adapt are the two it probes.
     it("keeps candidates of one kind in enumeration order on a priority ply", () => {
         const state = mainPhase(
             [],

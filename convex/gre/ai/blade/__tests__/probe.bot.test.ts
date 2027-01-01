@@ -1,12 +1,12 @@
 // `blade:probe`'s pure half and the rollout width counters (issue #10631):
-// the legs and jobs a probe runs, how rows are read back into the admission
+// the legs and jobs a probe runs, how rows are read back into the reliability
 // verdict, and the width summary the census and the probe print.
 import { describe, expect, it } from "vitest";
 import {
     buildProbeJobs,
     formatProbeReport,
     planProbeLegs,
-    probeAdmissionFloor,
+    probeReliableFloor,
     summarizeProbe,
     type ProbeEntry,
     type ProbeRow,
@@ -22,7 +22,6 @@ import { censusReadings, type CensusRow } from "../census";
 
 const ENTRY: ProbeEntry = {
     label: "an entry",
-    tier: "must",
     budget: { iterations: 400 },
     seeds: [0xb1ade, 1, 2],
 };
@@ -134,7 +133,7 @@ describe("blade probe legs and jobs", () => {
 });
 
 describe("blade probe verdict", () => {
-    it("admits a ROBUST entry that passes at least 19 of 20 at its budget", () => {
+    it("reads as reliable a ROBUST entry that passes at least 19 of 20 at its budget", () => {
         const rows = answer(
             ENTRY,
             20,
@@ -146,11 +145,11 @@ describe("blade probe verdict", () => {
             rows
         );
         expect(report.robustness).toBe("robust");
-        expect(report.admitted).toBe(true);
+        expect(report.reliable).toBe(true);
         expect(report.legs.find((l) => l.leg.key === "half")!.passed).toBe(19);
     });
 
-    it("refuses a NOISE-PINNED entry: a jittered vector fails one seed", () => {
+    it("reads as unreliable a NOISE-PINNED entry: a jittered vector fails one seed", () => {
         const rows = answer(
             ENTRY,
             20,
@@ -162,13 +161,13 @@ describe("blade probe verdict", () => {
             rows
         );
         expect(report.robustness).toBe("noise-pinned");
-        expect(report.admitted).toBe(false);
+        expect(report.reliable).toBe(false);
         expect(formatProbeReport(report)).toContain(
             "✗ audit jitter+ seed 3: pass [material-tiebreak]"
         );
     });
 
-    it("refuses a ROBUST entry under the 19/20 bar at its budget", () => {
+    it("reads as unreliable a ROBUST entry under the 19/20 bar at its budget", () => {
         // Seeds 10 and 11 fail at 1×: outside the audit's 0..9, so the
         // audit reads ROBUST while the wide count is 18/20.
         const rows = answer(
@@ -185,7 +184,7 @@ describe("blade probe verdict", () => {
             rows
         );
         expect(report.robustness).toBe("robust");
-        expect(report.admitted).toBe(false);
+        expect(report.reliable).toBe(false);
     });
 
     it("reads a discriminating pair as base N/N, variant 0/N", () => {
@@ -203,7 +202,7 @@ describe("blade probe verdict", () => {
         const pass = (k: string) =>
             report.legs.find((l) => l.leg.key === k)!.passed;
         expect([pass("declared"), pass("variant")]).toEqual([20, 0]);
-        expect(report.admitted).toBe(true);
+        expect(report.reliable).toBe(true);
     });
 
     it("throws on a cell no row answers instead of reading it as a pass", () => {
@@ -215,10 +214,10 @@ describe("blade probe verdict", () => {
         ).toThrow(/no row for base 2× seed 5/);
     });
 
-    it("scales the admission floor with --seeds", () => {
-        expect(probeAdmissionFloor(20)).toBe(19);
-        expect(probeAdmissionFloor(40)).toBe(38);
-        expect(probeAdmissionFloor(10)).toBe(10);
+    it("scales the bar with --seeds", () => {
+        expect(probeReliableFloor(20)).toBe(19);
+        expect(probeReliableFloor(40)).toBe(38);
+        expect(probeReliableFloor(10)).toBe(10);
     });
 });
 

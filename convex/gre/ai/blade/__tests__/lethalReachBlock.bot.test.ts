@@ -10,17 +10,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-    bladeScenarioAtSeed,
-    bladeScenarioSeeds,
-    findBladeScenario,
-    runBladeScenario,
-} from "..";
+import { bladeScenarioAtSeed, bladeScenarioSeeds, runBladeScenario } from "..";
+import { positionNamed } from "./mechanismBoards.helper";
 
 const LABEL =
     "lethal reach: blocks every attacker at 5 life against an on-board Pyrite Spellbomb";
 
-const entry = findBladeScenario(LABEL);
+const entry = positionNamed(LABEL);
 if (!entry) throw new Error(`No blade entry "${LABEL}"`);
 
 describe("blocks into on-board burn reach at the production budget (issue #10403)", () => {

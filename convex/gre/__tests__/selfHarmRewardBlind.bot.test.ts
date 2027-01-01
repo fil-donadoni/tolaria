@@ -202,9 +202,10 @@ describe("selectRootMove — self-harm hold under a blind reward band (issue #99
     it("NO-FIRE: a flicker that saves its creature from removal on the stack is not held", () => {
         // The blind reading is taken against `pass` SETTLED: the opponent's
         // Swords resolves on that side too, so the save reads as the gain it
-        // is. Against the raw root — which still counts the Bears the Swords
+        // is. Against the raw root — which still counts the Wurm the Swords
         // is about to exile — the flicker would read as a drop, and the blind
-        // admission would hold it whatever the means said.
+        // admission would hold it whatever the means said. A Wurm, so that the
+        // creature saved outweighs the card spent under any fitted weights.
         const state = makeState({
             phase: "PRECOMBAT_MAIN",
             activePlayerId: "p1",
@@ -213,15 +214,15 @@ describe("selectRootMove — self-harm hold under a blind reward band (issue #99
                 makePlayer("p1", {
                     hand: [card(EPHEMERATE, "p1", "eph", "hand")],
                     battlefield: [
-                        card(BEARS, "p1", "myBears"),
+                        card(WURM, "p1", "myWurm"),
                         card(PLAINS, "p1", "pl1"),
                     ],
                 }),
                 makePlayer("p2", { battlefield: wurms(6) }),
             ],
         });
-        pushSpell(state, SWORDS, "p2", [{ type: "permanent", id: "myBears" }]);
-        const flicker = castAt(state, "eph", "myBears");
+        pushSpell(state, SWORDS, "p2", [{ type: "permanent", id: "myWurm" }]);
+        const flicker = castAt(state, "eph", "myWurm");
         const { move } = pick(state, [
             { move: flicker, meanReward: 0.25 + NOISY_GAP, meanMargin: -1400 },
             { move: PASS, meanReward: 0.25, meanMargin: -1500 },

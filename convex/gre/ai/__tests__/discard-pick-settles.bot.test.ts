@@ -14,13 +14,13 @@ import { describe, expect, it } from "vitest";
 import { advanceToDecision, applyMoveInSearch, rollout } from "../../search";
 import { enumerateMoves, type Move } from "../../moves";
 import type { GameState, PendingChoice } from "../../state";
-import { findBladeScenario } from "../blade/registry";
 import { buildBladeState } from "../blade/build";
 import { seatPlayerId } from "../blade/matcher";
 import { forcedChoiceAnswer } from "../choiceCandidates";
 import { isDominatedNoOpMove } from "../dominance";
 import { DEFAULT_EVAL_WEIGHTS } from "../evalWeights";
 import { makeRng } from "../../rng";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const OWN_CARD =
     "discard: Liliana of the Veil holds her +1 when it only costs her own card";
@@ -34,7 +34,7 @@ function position(label: string): {
     bot: string;
     opp: string;
 } {
-    const state = buildBladeState(findBladeScenario(label)!);
+    const state = buildBladeState(positionNamed(label));
     return {
         state,
         bot: seatPlayerId(state, "me"),

@@ -1325,7 +1325,10 @@ passes for the owner's CPUs. It runs on its own every Sunday 02:30 UTC on the
 base tip with production defaults (issue #12439, ADR 0191 §2, §3): when the
 merged summary reads `red entries N` with N > 0, `report` runs
 `bun run health:report` — one issue (`health-red`, `area:game-bot`), a `still
-red` comment while it persists, a close when a census is clean. A dispatched
+red` comment while it persists, a close when a census is clean. A
+[known failure](bot-glossary.md#known-failure) is counted on its own line, never
+among the red entries. The `tier` input is left over from a retired second tier:
+only `must` is accepted. A dispatched
 arm is an experiment and files nothing. Dispatch it by hand:
 `gh workflow run blade-census.yml -f ref=<branch> -f variant=<name>`. Sixteen
 slices of the (entry, seed) job list run `bun run blade:census --slice i/16

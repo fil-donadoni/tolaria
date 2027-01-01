@@ -60,7 +60,7 @@ describe("buildBladeCardIndex", () => {
         const scenarios: IndexableBladeScenario[] = [
             {
                 label: "flooded land earns no development bonus",
-                tier: "stretch",
+                tier: "must",
                 expect: {},
             },
         ];
@@ -100,7 +100,7 @@ describe("buildBladeCardIndex", () => {
             },
             {
                 label: "with revisit only",
-                tier: "stretch",
+                tier: "must",
                 expect: { moves: [{ card: "Fetchland" }] },
                 revisit: [{ kind: "pass" }],
             },
@@ -126,7 +126,7 @@ describe("buildBladeCardIndex", () => {
         const scenarios: IndexableBladeScenario[] = [
             {
                 label: "entry two",
-                tier: "stretch",
+                tier: "must",
                 expect: { moves: [{ card: "Mother of Runes" }] },
             },
             {
@@ -137,7 +137,27 @@ describe("buildBladeCardIndex", () => {
         ];
         expect(buildBladeCardIndex(scenarios)["Mother of Runes"]).toEqual([
             { label: "entry one", tier: "must", needsSetup: false },
-            { label: "entry two", tier: "stretch", needsSetup: false },
+            { label: "entry two", tier: "must", needsSetup: false },
+        ]);
+    });
+
+    it("marks a known failure, which proves nothing", () => {
+        const scenarios: IndexableBladeScenario[] = [
+            {
+                label: "missed",
+                tier: "must",
+                expect: { moves: [{ card: "Mother of Runes" }] },
+            },
+        ];
+        expect(
+            buildBladeCardIndex(scenarios, ["missed"])["Mother of Runes"]
+        ).toEqual([
+            {
+                label: "missed",
+                tier: "must",
+                knownFailure: true,
+                needsSetup: false,
+            },
         ]);
     });
 
@@ -178,7 +198,7 @@ describe("buildBladeReproducers (issue #4178)", () => {
                 },
                 {
                     label: "revisit",
-                    tier: "stretch",
+                    tier: "must",
                     expect: expect_,
                     spec: { a: 3 },
                     revisit: [{}],

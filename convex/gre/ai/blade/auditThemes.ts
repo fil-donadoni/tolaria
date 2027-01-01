@@ -38,13 +38,12 @@ export type AuditTheme = keyof typeof AUDIT_THEMES;
 
 export const AUDIT_THEME_LIST = Object.keys(AUDIT_THEMES) as AuditTheme[];
 
-/** What an audit entry owes to be honest about itself: a known theme; and, as
- *  a `stretch` entry, a classified `beyondBudget.cause` plus its issue named
- *  in `note` as `issue #N`. A `must` audit entry owes neither (its fix
- *  landed). Returns one message per problem; empty = honest. Entries without
- *  `audit` are not judged here. */
+/** What an audit entry owes to be honest about itself: a known theme. What the
+ *  Bot gets wrong is a row of `knownFailures.ts`, which carries the issue.
+ *  Returns one message per problem; empty = honest. Entries without `audit`
+ *  are not judged here. */
 export function auditEntryProblems(
-    scenario: Pick<BladeScenario, "label" | "audit" | "tier" | "beyondBudget">
+    scenario: Pick<BladeScenario, "label" | "audit">
 ): string[] {
     if (scenario.audit === undefined) return [];
     const problems: string[] = [];
@@ -53,19 +52,6 @@ export function auditEntryProblems(
         problems.push(
             `"${scenario.label}": audit theme "${theme}" is not in AUDIT_THEMES`
         );
-    }
-    if (scenario.tier === "stretch") {
-        const bb = scenario.beyondBudget;
-        if (bb?.cause === undefined) {
-            problems.push(
-                `"${scenario.label}": audit stretch entry has no beyondBudget.cause (ADR 0070)`
-            );
-        }
-        if (!/issue #\d+/.test(bb?.note ?? "")) {
-            problems.push(
-                `"${scenario.label}": audit stretch entry's beyondBudget.note does not name its issue as "issue #N"`
-            );
-        }
     }
     return problems;
 }

@@ -14,12 +14,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { findBladeScenario, runBladeScenario } from "../ai/blade";
+import { runBladeScenario } from "../ai/blade";
 import { buildBladeState } from "../ai/blade/runner";
 import type { BladeScenario } from "../ai/blade/types";
 import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
 import { enumerateMoves } from "../moves";
 import { developmentCostsMover } from "../search";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const ANCHOR =
     "Self-damaging land drop: passes instead of a Fastbond land drop at 1 life";
@@ -28,7 +29,7 @@ const PAY_OR_TAPPED =
     "mdfc: plays the land face of a card whose front face is an instant";
 
 function entry(label: string): BladeScenario {
-    const found = findBladeScenario(label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`blade entry "${label}" must exist`);
     // The spec only: a `predicate` entry's matcher is a function.
     return { ...found, spec: structuredClone(found.spec) };

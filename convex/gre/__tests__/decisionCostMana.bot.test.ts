@@ -15,7 +15,6 @@ import { applyMoveForSearch } from "../applyMove";
 import { applyMoveInSearch } from "../search";
 import { evaluateBreakdown } from "../evaluate";
 import { buildPositionFromSpec } from "../ai/blade/build";
-import { findBladeScenario } from "../ai/blade/registry";
 import {
     bladeScenarioAtSeed,
     bladeScenarioSeeds,
@@ -24,6 +23,7 @@ import {
 import type { BladeScenario } from "../ai/blade/types";
 import type { ScenarioSpec } from "../../debugScenarioSpec";
 import type { GameState } from "../state";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const LETHAL_LABEL =
     "decision-cost mana: converts two creatures into a lethal Lava Axe (#3990)";
@@ -31,7 +31,7 @@ const THROWAWAY_LABEL =
     "decision-cost mana: does NOT convert two creatures into a five-damage Lava Axe at 20 life (#3990)";
 
 function entry(label: string): BladeScenario {
-    const found = findBladeScenario(label);
+    const found = positionNamed(label);
     if (!found) throw new Error(`missing blade entry: ${label}`);
     return found;
 }

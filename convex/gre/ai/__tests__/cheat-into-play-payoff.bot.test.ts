@@ -317,8 +317,7 @@ describe("cheat-into-play is worth what survives (issue #3293)", () => {
         // not touch — the `hand` term prices an {8}{G}{G}{G} 15/15 held on TWO
         // LANDS at full latent worth (932) against the 840 the three tokens are
         // worth on the board, so `self-harm-removal` still refuses the cast.
-        // Recorded as a `stretch` blade entry (`cause: "valuation"`, no
-        // `passesAt`) and drafted in
+        // Drafted in
         // `docs/findings/3388-hand-term-prices-an-uncastable-fatty-at-full-latent-worth.md`.
         // The margin assertion this issue CAN make is the one below, on the
         // body whose payoff its own hand worth does not outrun.

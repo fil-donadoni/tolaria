@@ -223,8 +223,8 @@ function labelAtDepthOne(
 
 /** The `tier` of an entry block, `null` when not a literal. Read at depth 1
  *  of the masked block, like the label: a comment or a nested object naming
- *  `tier: "stretch"` is not the entry's tier. */
-export function entryTier(block: string): "must" | "stretch" | null {
+ *  a `tier` is not the entry's tier. */
+export function entryTier(block: string): "must" | null {
     const m = mask(block);
     if (m === null) return null;
     let depth = 0;
@@ -241,7 +241,7 @@ export function entryTier(block: string): "must" | "stretch" | null {
             if (t === null) continue;
             const at = i + t[0].length;
             const word = block.slice(at, block.indexOf(t[1], at));
-            return word === "must" || word === "stretch" ? word : null;
+            return word === "must" ? word : null;
         }
     }
     return null;
@@ -259,8 +259,7 @@ export type RegistryChange =
  * `null` when the file did not exist there) and `after`.
  *
  * A retitle is a delete plus an add: the new label is listed, the old one is
- * not (an entry that is gone owes nothing). An entry whose tier moved
- * `stretch → must` is an add; `must → stretch` is not listed.
+ * not (an entry that is gone owes nothing).
  */
 export function registryChange(
     before: string | null,

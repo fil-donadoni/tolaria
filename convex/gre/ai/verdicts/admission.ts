@@ -17,9 +17,9 @@
 //   4. SEEDS — the whole Bot, through `searchVerdict`, picks an allowed
 //      candidate on every one of `seeds` at `iterations`.
 //
-// What no tool can judge is the forced-loss criterion — the wrong move loses
-// something forced by the rules, a creature or the game, never "worse on
-// average" — so the report says "eligible for an Admission look", never
+// What no tool can judge is the admission rule — ten expert players would give
+// the same answer for the same reason (ADR 0070 Amendment I) — so the report
+// says "eligible for an Admission look", never
 // "admit", and names that check as the reviewer's.
 //
 // THE UNIT IS A MINIMAL PAIR. A Conditional Verdict is proposed only with the
@@ -298,7 +298,7 @@ export function formatAdmissionProposal(proposal: AdmissionProposal): string {
         REFUSALS.map((r) => `  refused — ${r.padEnd(16)}: ${count(r)}`),
         [
             `  candidates             : ${proposal.candidates.length}`,
-            `  the forced-loss check is the reviewer's: admit only a position whose wrong move loses something forced by the rules — a creature, the game — never "worse on average" (GLOSSARY.md § Admission)`,
+            `  the check is the reviewer's: admit only a position to which ten expert players would give the same answer for the same reason, never "worse on average" (GLOSSARY.md § Admission)`,
         ]
     );
     const unitList = proposal.candidates;

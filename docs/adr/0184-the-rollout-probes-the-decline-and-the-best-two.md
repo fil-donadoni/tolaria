@@ -162,9 +162,9 @@ own epsilon branch is that randomness and is untouched.
   one play count as two. On an attack ply of three creatures or more the
   attacks by two, and every lone attack but the strongest, are left to the
   same random branch. The blade's
-  stretch entry "rollout probe cut: holds Emperor of Bones' Adapt in main 1
-  with two identical pump activations enumerated before it" reads it on a
-  wide board: of 14 seeds, every candidate probed passes 12 and the shipped
+  entry "rollout probe cut: holds Emperor of Bones' Adapt in main 1
+  with two identical pump activations enumerated before it" (out of the
+  registry since issue #13714) read it on a wide board: of 14 seeds, every candidate probed passes 12 and the shipped
   cut 2. The blade's boards are narrow (2.2 candidates per probing ply at
   the median, the note's § 3), so its census is a strong reading for narrow
   boards and a thin one for wide ones. A rank that reads what a move does at

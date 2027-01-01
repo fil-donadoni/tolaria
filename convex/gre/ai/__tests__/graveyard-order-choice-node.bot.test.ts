@@ -24,7 +24,7 @@
 // The position is the blade entry's own; this file names the mechanism.
 
 import { describe, expect, it } from "vitest";
-import { buildBladeState, findBladeScenario } from "../blade";
+import { buildBladeState } from "../blade";
 import { instanceIdsForName, seatPlayerId } from "../blade/matcher";
 import {
     choiceCandidates,
@@ -36,6 +36,7 @@ import { getEffectivePower } from "../../layers";
 import { applyPendingChoiceSubmit } from "../../pendingChoiceSubmit";
 import { getPlayer } from "../../state";
 import type { GameState, PendingChoice } from "../../state";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const CHOICE_ENTRY =
     "graveyard order: puts the creature its graveyard-top reader wants on top of the batch";
@@ -45,7 +46,7 @@ function arrangementWindow(): {
     head: PendingChoice;
     me: string;
 } {
-    const entry = findBladeScenario(CHOICE_ENTRY);
+    const entry = positionNamed(CHOICE_ENTRY);
     if (!entry) throw new Error(`No blade entry "${CHOICE_ENTRY}"`);
     const state = buildBladeState(entry);
     const head = state.pendingChoices?.[0];

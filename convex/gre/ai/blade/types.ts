@@ -24,11 +24,11 @@ import type { AuditTheme } from "./auditThemes";
  *  `opp` is `players[1]`. */
 export type BladeSeat = "me" | "opp";
 
-/** Blade tiers. `must` is a BLOCKING CI check — a regression there is a real
- *  regression. `stretch` is REPORT-ONLY: positions the bot is not expected to
- *  solve yet, tracked so progress (and regression) is visible without gating
- *  the merge. */
-export type BladeTier = "must" | "stretch";
+/** The one blade tier. An entry is in the registry because ten expert players
+ *  would give the same answer for the same reason (ADR 0070 §1), whether or
+ *  not the Bot plays it today: what the Bot gets wrong is a row of
+ *  `knownFailures.ts`, never a weaker tier. */
+export type BladeTier = "must";
 
 /**
  * A structural, name-based matcher for the move the bot chose.
@@ -499,83 +499,21 @@ export type BladeSetupStep =
     | { kind: "move"; seat: BladeSeat; move: MoveMatcher };
 
 /**
- * Why a blade entry only passes ABOVE its declared budget (ADR 0070 §2).
- *
- * Each cause names a MISSING PIECE OF BOT KNOWLEDGE, which is the whole point
- * of classifying: "needs more iterations" names a compute shortfall that
- * buying more compute never fixes (linear depth against exponential
- * branching), and is never an accepted verdict.
- */
-export type BeyondBudgetCause =
-    /** Too many candidate moves at one decision — the right move is in the
-     *  set but never gets enough visits. Missing knowledge: move PRIORS. */
-    | "branching"
-    /** The payoff lands beyond the rollout horizon, so the line scores the
-     *  same as the blunder. Missing knowledge: DEPTH to the payoff — bought
-     *  with iterations, or removed by a primitive that brings the payoff
-     *  within one ply. (The tagline read "VALUATION of the pattern" until
-     *  issue #3138; that is what `valuation` means, and registry.ts's own
-     *  `horizon` note had already said "depth to the payoff, not a term".)
-     *
-     *  Usually a compute shortfall a bigger budget clears, so a `horizon`
-     *  entry normally carries `passesAt`. The exception is a payoff behind a
-     *  LOOP (ADR 0102): activate → trigger → resolve → activate → … ×20 is
-     *  ~40 plies of identical moves before the evaluation sees lethal, and no
-     *  budget a browser Worker gets walks it — what collapses the loop to one
-     *  ply is the CR 733 shortcut Move (PRD #2687), not more iterations. Such
-     *  an entry may omit `passesAt`; see `BeyondBudget.passesAt`. */
-    | "horizon"
-    /** The refutation depends on a card the determinizer only occasionally
-     *  deals into the hidden zone. Missing knowledge: an OPPONENT MODEL. */
-    | "hidden-information"
-    /** A subtree is mis-valued outright — not merely reached too rarely
-     *  (`horizon`) but scored WRONG once reached, so more search converges
-     *  AWAY from the right move instead of towards it. Missing knowledge:
-     *  a correct VALUATION term for the pattern (issue #1518). Unlike the
-     *  other three causes, this one has no budget at which it passes — see
-     *  `BeyondBudget.passesAt`. */
-    | "valuation";
-
-/** A recorded beyond-budget verdict: the entry passes, but only above its
- *  declared (production-range) budget. `stretch` tier only — raising the
- *  budget to turn an entry green is not a legitimate move (ADR 0070 §2). */
-export type BeyondBudget = {
-    cause: BeyondBudgetCause;
-    /** The budget at which it WAS observed to pass, for the record.
-     *
-     *  Omitting it is honest for exactly two causes. `valuation`: a mis-valued
-     *  subtree converges AWAY from the right move as the budget rises, so
-     *  there is no budget to record (issue #1518). `horizon` when the payoff
-     *  sits behind a LOOP (ADR 0102, issue #3138): the Twin/Exarch entries
-     *  measure 0/5 at 400, 1200, 4000 and 12000 iterations — the 2/5 at 4000
-     *  is rollout noise, back to 0/5 above it — because ~40 plies of identical
-     *  activations separate the position from lethal. `branching` and
-     *  `hidden-information` name a genuine compute shortfall that more search
-     *  eventually clears, so they must carry the budget that clears it. */
-    passesAt?: { iterations: number };
-    /** The highest budget actually SWEPT, at which the entry still FAILED.
-     *
-     *  Mandatory whenever `passesAt` is omitted for any cause but
-     *  `valuation` — omitting a passing budget is a claim that none was
-     *  found, and a claim needs a search. Without this field the only
-     *  evidence would be `note`, which `bladeShardRunner.helper.ts` deliberately asserts
-     *  nothing about, so an unmeasured `horizon` entry would sail through
-     *  (issue #3138 review). Must exceed `budget.iterations`, exactly as
-     *  `passesAt` must. */
-    sweptTo?: { iterations: number };
-    /** Which piece of bot knowledge is missing — prose, printed verbatim by
-     *  the stretch report. */
-    note: string;
-};
-
-/**
  * One blade scenario. THIS IS THE SHAPE EVERY LATER SCENARIO COPIES — keep
  * new entries to these fields and let the registry stay a flat, readable list.
  */
 export type BladeScenario = {
     /** Stable, unique, human-readable id. Shows up in the vitest test name and
-     *  in the stretch report, so make it say what the position is about. */
+     *  in `knownFailures.ts`, so make it say what the position is about. */
     label: string;
+    /** The one-sentence lesson the position tests (issue #13714): what a
+     *  strong player would say after the game. Two entries with the same moral
+     *  are one test too many, unless they are the two halves of a pair. */
+    moral?: string;
+    /** A position whose answer is plain to any player: a floor, not a measure
+     *  of judgement. It must stay green like every other entry, and a report
+     *  that counts how well the Bot plays counts it apart (issue #13714). */
+    obvious?: true;
     /** The board, in the exact `ScenarioSpec` vocabulary the Debug panel and
      *  `buildStateFromScenario` already speak (issue #1424). */
     spec: ScenarioSpec;
@@ -631,11 +569,6 @@ export type BladeScenario = {
      *  satisfy the expectation. */
     seeds?: number[];
     tier: BladeTier;
-    /** Recorded when the entry only passes ABOVE `budget` (ADR 0070 §2). The
-     *  stretch report prints the cause; the registry-integrity suite rejects
-     *  it on a `must` entry, because a `must` entry passes at its declared,
-     *  production-range budget by definition. */
-    beyondBudget?: BeyondBudget;
     expect: BladeExpectation;
     /** Which wrong the entry means (ADR 0148, issue #4796): `absolute` — wrong
      *  whatever else changes — or `conditional` — wrong NOW, naming the
@@ -655,10 +588,8 @@ export type BladeScenario = {
      *  only (`verdicts/pairDiff.ts`). */
     pairOf?: { anchor: string; discriminant: Discriminant };
     /** The Audit Theme this position was written for (ADR 0149 §5, issue
-     *  #4923), from the closed list in `auditThemes.ts`. Absent on every
-     *  pre-audit entry. The registry guard (`auditEntryProblems`) holds an
-     *  audit `stretch` entry to a `beyondBudget.cause` and an `issue #N` in
-     *  `beyondBudget.note`; a `must` audit entry owes neither. */
+     *  #4923), from the closed list in `auditThemes.ts`
+     *  (`auditEntryProblems`). Absent on every pre-audit entry. */
     audit?: { theme: AuditTheme };
     /** Optional prose: why this position is a blade, what the bot used to do
      *  wrong, which issue it guards. */
@@ -716,9 +647,6 @@ export type BladeLine = {
     budget: { iterations: number };
     seeds?: number[];
     tier: BladeTier;
-    /** Why the Bot cannot follow it yet — mandatory on a `stretch` Line,
-     *  refused on a `must` one (`lineEntryProblems`). */
-    cause?: string;
     /** Every Bot decision of the Line, in order. */
     steps: BladeLineStep[];
     note: string;

@@ -60,7 +60,7 @@ REPORTED as a missing term. `RootDecisionMechanism` is FROZEN behind
 `ROOT_RULE_ALLOWLIST` (`convex/gre/ai/decisionTelemetry.ts`). Until
 `data/prototype-gate-read.json` exists (ADR 0187 Amendment III) the freeze
 covers any hand-written weight or preference (root rule, rollout priority, dominance prune, hand-picked
-constant); a bug, a Bot Gap, a `must` forced loss and a missing QUANTITY still
+constant); a bug, a Bot Gap, a red `must` entry and a missing QUANTITY still
 get code. Run no `verdicts:promote` (it refuses): player Verdicts outside the
 lock are the exam, sealed by `bun run verdicts:seal`.
 
@@ -149,7 +149,7 @@ with it disabled:
 BLADE_VARIANT=no-rule:<mechanism> bun run test:blade
 ```
 
-Both; (b) waits for issue #13714. Its blade entries **stay**: they
+Both, never one. And the rule's blade entries **stay** when the rule goes: they
 are positions a human said the bot must play correctly, and what removes the
 rule must keep answering them.
 
@@ -188,8 +188,9 @@ the Batch Gate skips on a non-Bot diff (§ Gate).
    blade entry must travel in git with the change it guards, be reviewable in a
    diff, and reproduce on any machine with no deployment. Fixed `iterations`
    (never `timeMs` — wall-clock makes it machine-dependent) + explicit seeds ⇒
-   byte-identical chosen move. Tier `must` gates (§ Gate); `stretch` is
-   report-only for positions the bot isn't expected to solve yet.
+   byte-identical chosen move. Admitted when
+   ten experts would agree (ADR 0070); one the Bot fails is
+   a row of `knownFailures.ts` until fixed.
 2. **Then a unit test on the decision function** — `selectRootMove`,
    the valuer, the candidate generator — with a hand-built state. Deterministic,
    sub-second, and it names the actual mechanism.
@@ -232,8 +233,8 @@ No pre-PR lane gate (ADR 0136 §1). In order:
   beside a neighbour file (`isolate: false`).
 - Before the PR, green: the bot tests the diff reaches (Bot globs:
   `bunx vitest run --project bot-node --project bot-dom`; `batch:gate --plan`
-  lists the gate's). **No `bun run test:blade` for now**: your entry alone,
-  `bunx vitest run --config vitest.blade.config.ts -t <label>`.
+  lists the gate's) and **`bun run test:blade`** — the gate runs no blade,
+  Scheduled Health does (ADR 0191).
 - **A blade `moves` entry or a weight change runs `bun run bot:refit`
   locally** (issue #6690); `--check` names laggards. The PR never carries
   its output: base-owned (ADR 0157 Amendment II).

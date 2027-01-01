@@ -9,17 +9,17 @@ import { describe, expect, it } from "vitest";
 import { isWhollyMisdirectedMove } from "../search";
 import { enumerateMoves } from "../moves";
 import { describeMove } from "../describeMove";
-import { findBladeScenario } from "../ai/blade/registry";
 import { buildBladeState } from "../ai/blade/build";
 import { seatPlayerId } from "../ai/blade/matcher";
 import { runBladeScenario } from "../ai/blade/runner";
 import type { BladeScenario } from "../ai/blade/types";
+import { positionNamed } from "../ai/blade/__tests__/mechanismBoards.helper";
 
 const ANCHOR =
     "land-type change: Reef Shaman makes a Mountain for the Flame Slash that kills the Hill Giant";
 
 function anchor(): BladeScenario {
-    const scenario = findBladeScenario(ANCHOR);
+    const scenario = positionNamed(ANCHOR);
     if (!scenario) throw new Error(`no blade entry "${ANCHOR}"`);
     return scenario;
 }

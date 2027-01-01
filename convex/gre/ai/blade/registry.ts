@@ -6,13 +6,10 @@
  * label, `spec` (the same `ScenarioSpec` vocabulary the Debug panel speaks),
  * the seat the bot plays, an ITERATIONS budget, a tier, and an expectation.
  *
- * Tier discipline:
- *   - `must`    — the bot is expected to get this right TODAY. Blocking CI
- *                 (`bun run test:blade`). Never land an entry here red.
- *   - `stretch` — a position the bot is not expected to solve yet. Report-only
- *                 (`bun run test:blade:stretch`); it prints its verdict and
- *                 never fails the build. Promote it to `must` in the PR that
- *                 makes it pass.
+ * There is one tier, `must`: an entry is admitted because its answer is the
+ * only one (ADR 0070 §1), whether or not the Bot plays it today. An entry the
+ * Bot gets wrong is listed in `knownFailures.ts` with its issue; the runner
+ * holds it to failing until the row is deleted (`bun run test:blade`).
  */
 
 import type { BladeScenario } from "./types";

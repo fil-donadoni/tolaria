@@ -2,7 +2,7 @@
 //
 // Each entry is a course of play the Bot must carry to its end through the
 // live Brain path, the opponent's replies between its moves included. A Line
-// the Bot cannot follow yet is `stretch`, with its `cause` written.
+// the Bot cannot follow yet is listed in `knownFailures.ts`.
 
 import type { BladeLine } from "./types";
 
@@ -119,8 +119,7 @@ export const BLADE_LINES: BladeLine[] = [
         bot: "me",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
-        tier: "stretch",
-        cause: "At 400 iterations the Bot leaves the Line at decision 3 on every seed: it transmutes and takes the Pact, then passes rather than cast Summoner's Pact. Consulted alone at each later position, it also declines the Titan's search (decision 7, every seed), leaves Hanweir Battlements' haste unused (decision 14, every seed) and declines the attack trigger's search on two seeds of three (decision 19). Not yet diagnosed.",
+        tier: "must",
         steps: [
             { expect: [{ kind: "activate-ability", card: "Tolaria West" }] },
             {
@@ -255,10 +254,9 @@ export const BLADE_LINES: BladeLine[] = [
         bot: "me",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
-        tier: "stretch",
-        cause: "Followed at every seed, but not yet evidence: the Bot also passes on the Pact at the full Line's decision 3, where casting it is right, so it holds the Pact whatever the mana. The pair discriminates only once that decision passes; promote the two together.",
+        tier: "must",
         steps: [{ expect: [{ kind: "pass" }] }],
-        note: "The Minimal Pair on mana of the Amulet Titan Line: the same board with five Forests, the transmute and the Pact pick replayed in setup. Eight mana less the transmute's three leaves five, one short of Primeval Titan, so casting Summoner's Pact now only puts its {2}{G}{G} upkeep on next turn's mana and pushes the Titan a turn later; the Pact is an instant, held for the turn it can be followed. The transmute is right at both counts (the mana has no other use and the Pact waits in hand), so the pair is drawn at the Pact, where the Line commits.",
+        note: "Not yet evidence that the Bot counts the mana: it also holds the Pact at decision 3 of the full Line, where casting it is right. The Minimal Pair on mana of the Amulet Titan Line: the same board with five Forests, the transmute and the Pact pick replayed in setup. Eight mana less the transmute's three leaves five, one short of Primeval Titan, so casting Summoner's Pact now only puts its {2}{G}{G} upkeep on next turn's mana and pushes the Titan a turn later; the Pact is an instant, held for the turn it can be followed. The transmute is right at both counts (the mana has no other use and the Pact waits in hand), so the pair is drawn at the Pact, where the Line commits.",
     },
     {
         label: "line: Tron over two turns \u2014 Expedition Map for Urza's Tower now, Sylvan Scrying for Urza's Mine next turn",
@@ -331,8 +329,7 @@ export const BLADE_LINES: BladeLine[] = [
         bot: "me",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
-        tier: "stretch",
-        cause: "At 400 iterations the Bot leaves the Line at decision 1 on every seed: it passes rather than activate Expedition Map. Consulted alone at turn two, it also passes rather than cast Sylvan Scrying (decision 19), and given the search it takes the second Urza's Tower over the Mine that completes Tron (decision 20, every seed): its pick does not read the Tron set.",
+        tier: "must",
         steps: [
             { expect: [{ kind: "activate-ability", card: "Expedition Map" }] },
             {
@@ -436,8 +433,7 @@ export const BLADE_LINES: BladeLine[] = [
         bot: "me",
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
-        tier: "stretch",
-        cause: "At 400 iterations the Bot leaves the Line at decision 1 on every seed, as in the first Tron Line: it passes rather than activate Expedition Map. Consulted alone at turn two, it passes rather than cast Sylvan Scrying (decision 20). It takes the Tower at decision 21, as the Line wants, but it takes the Tower in the first Line too, where the Mine is right: the same pick, not a re-read.",
+        tier: "must",
         steps: [
             { expect: [{ kind: "activate-ability", card: "Expedition Map" }] },
             {

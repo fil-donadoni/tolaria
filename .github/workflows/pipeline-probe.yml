@@ -265,7 +265,7 @@ jobs:
               shell: bash
               run: |
                   code=0
-                  bun scripts/gate.ts light "BLADE_TIER=must bunx vitest run --config vitest.blade.config.ts --shard=$SHARD" >"$RUNNER_TEMP/blade.log" 2>&1 || code=$?
+                  bun scripts/gate.ts light "bunx vitest run --config vitest.blade.config.ts --shard=$SHARD" >"$RUNNER_TEMP/blade.log" 2>&1 || code=$?
                   tail -15 "$RUNNER_TEMP/blade.log"
                   echo "- test:blade $SHARD: exit $code — $(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/blade.log" | grep -E '^ +Tests ' | tail -1)" >>"$GITHUB_STEP_SUMMARY"
                   exit $code

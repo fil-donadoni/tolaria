@@ -47,3 +47,7 @@ re-verifies as the engine changes. A `bun run test:blade --mutate` mode that
 re-ran `must` entries against a set of seeded engine perturbations and reported
 which entries never go red would catch this class automatically; that is a real
 piece of work and squarely outside #1920.
+
+**Update (issue #13714, 2026-12-31).** The Elf entry left the registry in the review of the `must` set: with no
+threat on the board its position had no answer worth asking for. The question
+about a machine-checked "discriminating" claim stands.

@@ -49,17 +49,16 @@ whose predicate entries the fit could not see.
   side. One the owner admits to `must` anyway leaves it for good and is
   counted as `burned` in every report.
 - **One Verdict corpus, two uses.** A Test Position is a Verdict frozen with
-  a seed, a budget and a tier. `must` and `stretch` are ALWAYS on the fit
+  a seed and a budget. Test Positions are ALWAYS on the fit
   side — by rule, not by hash — so the fit cannot drift from what the gate
   demands.
 - **Admission is curated, and is not Promotion.** Promotion (ADR 0128) stays
   the automatic widening of the Verdict Lock. Admission is a human's decision
-  that a Test Position joins `must`, against ADR 0070's forced-loss
-  criterion. Tooling proposes Admission Candidates — 2 distinct attestors (1
+  that a Test Position joins `must`, against ADR 0070's criterion
+  (Amendment I: ten expert players would give the same answer). Tooling proposes Admission Candidates — 2 distinct attestors (1
   when it is the owner), satisfied across 3 consecutive Promotions, never a
   Contested Position, picked correctly on 5 seeds; thresholds are
-  configuration — and never admits, and never auto-files a red candidate
-  under `stretch`.
+  configuration — and never admits, and never auto-files a red candidate.
 - **Telemetry samples agreeing decisions too**, by quota per Decision Class,
   as Verdict Proposals: still questions, a Verdict only on confirmation. A
   player's post-game review of their own plays answers the same queue.

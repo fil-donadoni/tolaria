@@ -57,4 +57,28 @@ describe("the Judge's combat lines (issue #13826, CR 509.1h)", () => {
             `Combat: attackers Grizzly Bears [${otherId}], Grizzly Bears [${blockedId}]`
         );
     }, 120_000);
+
+    // CR 509.1h: an attacker is neither blocked nor unblocked until blockers
+    // are declared, and a reader cannot tell the two moments apart unless the
+    // board says so (issue #13714).
+    it("says which attackers are unblocked, and only once blockers are declared", () => {
+        const build = (blockersConfirmed: boolean) => {
+            const state = buildVerdictPosition({
+                ...SPEC,
+                combat: { ...SPEC.combat!, blockersConfirmed },
+            });
+            return {
+                ids: state.combat!.attackerIds,
+                board: renderJudgeBoard(state, seatPlayerId(state, "me")),
+            };
+        };
+        const declared = build(true);
+        expect(declared.board).toContain(
+            `Grizzly Bears [${declared.ids[0]}] is unblocked`
+        );
+        expect(declared.board).not.toContain(
+            `Grizzly Bears [${declared.ids[1]}] is unblocked`
+        );
+        expect(build(false).board).not.toContain("is unblocked");
+    }, 120_000);
 });

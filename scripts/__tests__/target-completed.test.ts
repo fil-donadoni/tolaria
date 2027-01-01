@@ -498,18 +498,15 @@ describe("mustCoveredCards — what a `must` Test Position covers", () => {
         expect(
             mustCoveredCards([
                 {
-                    tier: "must",
                     expect: moves({ kind: "cast-spell", card: "Wrath of God" }),
                 },
                 {
-                    tier: "must",
                     expect: moves({
                         kind: "activate-ability",
                         card: "Rishadan Port",
                     }),
                 },
                 {
-                    tier: "must",
                     expect: moves({
                         kind: "play-land",
                         cards: ["Volcanic Island"],
@@ -525,21 +522,18 @@ describe("mustCoveredCards — what a `must` Test Position covers", () => {
         expect(
             mustCoveredCards([
                 {
-                    tier: "must",
                     expect: moves(
                         { kind: "cast-spell", card: "A" },
                         { kind: "cast-spell", card: "B" }
                     ),
                 },
                 {
-                    tier: "must",
                     expect: moves(
                         { kind: "cast-spell", card: "C", cards: ["D"] },
                         { kind: "cast-spell", card: "C" }
                     ),
                 },
                 {
-                    tier: "must",
                     expect: moves(
                         { kind: "cast-spell", card: "E" },
                         { kind: "pass" }
@@ -549,16 +543,11 @@ describe("mustCoveredCards — what a `must` Test Position covers", () => {
         ).toEqual(new Set(["C"]));
     });
 
-    it("ignores a stretch entry, a forbidden or predicate expectation, and a matcher that plays nothing", () => {
+    it("ignores a must-not or predicate expectation and a matcher that plays nothing", () => {
         expect(
             mustCoveredCards([
+                { expect: {} },
                 {
-                    tier: "stretch",
-                    expect: moves({ kind: "cast-spell", card: "Stretch Card" }),
-                },
-                { tier: "must", expect: {} },
-                {
-                    tier: "must",
                     expect: moves(
                         { kind: "pass" },
                         { kind: "declare-blockers", cards: ["Blocker"] },

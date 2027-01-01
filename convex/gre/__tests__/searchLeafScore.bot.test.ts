@@ -1,12 +1,7 @@
 import { afterAll, describe, it, expect } from "vitest";
 import { join } from "node:path";
-import {
-    bladeDeckKnowledge,
-    buildBladeState,
-    seatPlayerId,
-    BLADE_SCENARIOS,
-    type BladeScenario,
-} from "../ai/blade";
+import { bladeDeckKnowledge, buildBladeState, seatPlayerId } from "../ai/blade";
+import { pinnedPosition } from "../ai/blade/__tests__/mechanismBoards.helper";
 import { DEFAULT_EVAL_WEIGHTS } from "../ai/evalWeights";
 import { cloneGameState } from "../clone";
 import type { GameState } from "../state";
@@ -52,11 +47,7 @@ const POSITIONS = [
     "redirection shield: shields ITS OWN side and point",
 ];
 
-function scenarioFor(prefix: string): BladeScenario {
-    const found = BLADE_SCENARIOS.filter((s) => s.label.startsWith(prefix));
-    expect(found).toHaveLength(1);
-    return found[0];
-}
+const scenarioFor = pinnedPosition;
 
 const TERMINALS: Record<string, (s: GameState, botId: string) => void> = {
     "bot wins": (s, botId) => {
@@ -143,7 +134,7 @@ const recorder = pinRecorder(
 );
 
 describe("search leaf scoring is byte-identical (issue #4459)", () => {
-    // Record mode (`bun run bot:refit`, issue #6690): writes, asserts nothing.
+    // Record mode (`bun run bot:refit`, issue #6690): writes, compares nothing.
     afterAll(() => {
         if (RECORDING_BOT_PINS) recorder.flush(POSITIONS);
     });
@@ -152,6 +143,7 @@ describe("search leaf scoring is byte-identical (issue #4459)", () => {
         it(`${position}: root, terminal and rollout leaves and search means unchanged`, () => {
             const actual = record(position);
             if (RECORDING_BOT_PINS) {
+                expect(Object.keys(actual)).not.toHaveLength(0);
                 recorder.set(position, actual);
                 return;
             }

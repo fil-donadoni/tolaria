@@ -1,11 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { loadavg } from "node:os";
-import {
-    bladeDeckKnowledge,
-    buildBladeState,
-    seatPlayerId,
-    BLADE_SCENARIOS,
-} from "../ai/blade";
+import { bladeDeckKnowledge, buildBladeState, seatPlayerId } from "../ai/blade";
+import { pinnedPosition } from "../ai/blade/__tests__/mechanismBoards.helper";
 import { searchWithTrace } from "../search";
 
 /**
@@ -24,7 +20,7 @@ import { searchWithTrace } from "../search";
 const ITERATIONS = 100;
 const SEED = 0xb1ade;
 
-// The three positions of `searchCost.bot.test.ts`, by blade label prefix.
+// The three positions of `searchCost.bot.test.ts`, by board label prefix.
 const POSITIONS = [
     {
         name: "small (4 moves)",
@@ -43,11 +39,7 @@ const POSITIONS = [
 describe("search wall clock (issue #4458) — printed, never asserted", () => {
     for (const position of POSITIONS) {
         it(`${position.name}: ms/iteration at ${ITERATIONS} iterations`, () => {
-            const found = BLADE_SCENARIOS.filter((s) =>
-                s.label.startsWith(position.labelPrefix)
-            );
-            expect(found).toHaveLength(1);
-            const scenario = found[0];
+            const scenario = pinnedPosition(position.labelPrefix);
             const state = buildBladeState(scenario);
 
             const t0 = performance.now();

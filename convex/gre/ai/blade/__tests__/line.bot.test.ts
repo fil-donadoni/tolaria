@@ -13,7 +13,7 @@ import {
     verdictsFromLine,
     verdictsFromLines,
 } from "../../verdicts/registrySource";
-import { lineEntryProblems } from "../line";
+import { lineEntryProblems, runBladeLine } from "../line";
 import { BLADE_LINES } from "../lines";
 import { seatPlayerId } from "../matcher";
 import type { BladeLine } from "../types";
@@ -29,13 +29,13 @@ describe("blade Lines — registry integrity", () => {
         expect(new Set(labels).size).toBe(labels.length);
     });
 
-    it("a stretch Line owes its cause, a must Line carries none", () => {
-        expect(lineEntryProblems({ ...LINE, tier: "stretch" })).toEqual([
-            "a `stretch` Line writes the cause it cannot be followed yet",
+    it("reds on a Line with no decision, and on a budget that is no iteration count", () => {
+        expect(lineEntryProblems({ ...LINE, steps: [] })).toEqual([
+            "a Line names no decision",
         ]);
-        expect(lineEntryProblems({ ...LINE, cause: "horizon" })).toEqual([
-            "a `must` Line is followed, so it carries no cause",
-        ]);
+        expect(
+            lineEntryProblems({ ...LINE, budget: { iterations: 0 } })
+        ).toEqual(["the budget is a positive iteration count"]);
     });
 });
 
@@ -163,5 +163,20 @@ describe("blade Lines — one Verdict per Bot decision", () => {
         expect(out.verdicts).toHaveLength(1);
         expect(out.gaps.map((g) => g.reason)).toEqual(["build", "build"]);
         expect(out.gaps[0].detail).toMatch(/matched no opponent move/);
+    });
+});
+
+describe("blade Lines — a crash is no verdict", () => {
+    it("throws when the Brain crashes: a known failure must not hide it", () => {
+        // Read inside the consult, so the Brain itself reports the error.
+        const crashing = {
+            name: "crashing",
+            get actionPriors(): never {
+                throw new Error("simulated engine crash");
+            },
+        };
+        expect(() => runBladeLine({ ...LINE, seeds: [1] }, crashing)).toThrow(
+            /decision 1: the Brain threw: simulated engine crash/
+        );
     });
 });

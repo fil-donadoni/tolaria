@@ -36,3 +36,6 @@ hand's curve top — is the whole of the work. It wants its own PRD-sized decisi
 with its own blade evidence, not a line in a settle fix. Until then the position
 is recorded as a `stretch` blade entry with `cause: "valuation"` (no `passesAt`:
 a mis-valued subtree converges away from the right move as the budget rises).
+
+**Update (issue #13714, 2026-12-31).** The `stretch` tier this names no longer exists (ADR 0070, Amendment I): an
+entry the Bot gets wrong is a row of `convex/gre/ai/blade/knownFailures.ts`.

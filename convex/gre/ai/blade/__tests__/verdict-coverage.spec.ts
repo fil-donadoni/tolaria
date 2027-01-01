@@ -11,8 +11,7 @@
 //       BLADE_COVERAGE=1 bunx vitest run --config vitest.blade.config.ts \
 //         convex/gre/ai/blade/__tests__/verdict-coverage.spec.ts
 //
-//     Options: BLADE_COVERAGE_TIER=must|stretch|all (default all),
-//     BLADE_COVERAGE_OUT=<path>.json (write the census rows).
+//     Option: BLADE_COVERAGE_OUT=<path>.json (write the census rows).
 //
 //  3. Opt-in CENSUS GATE of the generated vector (ADR 0186; issue #10857,
 //     gated by BLADE_COVERAGE_GENERATED=1) — the FIT side of the held-out
@@ -97,13 +96,10 @@ const RUN = ENV.BLADE_COVERAGE === "1";
 
 describe.runIf(RUN)("verdict coverage (runner)", () => {
     it("censuses the whole corpus by decision class", async () => {
-        const tier = ENV.BLADE_COVERAGE_TIER ?? "all";
-        const scenarios = BLADE_SCENARIOS.filter(
-            (s) => tier === "all" || s.tier === tier
-        );
         // The committed corpus (issue #3584): the registry, then the Verdict
         // Lock — the same reader the reproducibility guard fits over.
-        const { verdicts, gaps } = await committedVerdictCorpus(scenarios);
+        const { verdicts, gaps } =
+            await committedVerdictCorpus(BLADE_SCENARIOS);
         const report = collectVerdictReport(verdicts, {
             testPositions: new Set(),
             gaps,

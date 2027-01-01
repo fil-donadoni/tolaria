@@ -56,7 +56,6 @@ export function mustOriginalKeysOf(
     const keys = new Set<string>();
     for (let i = 0; i < scenarios.length; i++) {
         const scenario = scenarios[i];
-        if (scenario.tier !== "must") continue;
         keys.add(mustTierKeyOf(scenario));
         mustVariantsOf(scenario, MUST_VARIANT_KINDS).forEach((variant) =>
             keys.add(mustTierKeyOf(variant.scenario))
@@ -86,11 +85,9 @@ export function parallelCandidatesOf(
     const originRefusal =
         origin === undefined
             ? `no blade entry is labelled "${rule.origin}"`
-            : origin.tier !== "must"
-              ? `"${rule.origin}" is a ${origin.tier} entry, not a must entry`
-              : origin.expect.predicate
-                ? `"${rule.origin}" is a predicate entry: it names no move, so no rule is written from it`
-                : null;
+            : origin.expect.predicate
+              ? `"${rule.origin}" is a predicate entry: it names no move, so no rule is written from it`
+              : null;
     if (originRefusal !== null) {
         rule.scenarios.forEach((s, i) =>
             refuse(idOf(s, i), "unknown-origin", originRefusal)
@@ -234,7 +231,7 @@ function bladeScenarioOf(
             // Never searched: the lowering reads the position and the
             // expectation only.
             budget: { iterations: 1 },
-            tier: "stretch",
+            tier: "must",
             expect: written.expect,
         } as BladeScenario,
     };

@@ -3,8 +3,9 @@
  * (issue #10631), pure half: the legs it runs, their job list, and the table
  * it prints.
  *
- * A candidate entry is admitted to `must` when its answer is CLEAR, not when
- * it happens to pass the seeds it was written with. One run answers the
+ * An entry is admitted for its answer, never for the Bot's (ADR 0070 §1). What
+ * the probe says is whether the Bot plays it RELIABLY, or happens to pass the
+ * seeds it was written with, or misses it (`knownFailures.ts`). One run answers the
  * questions an author would otherwise ask one `blade:census` arm at a time:
  *
  *   - the pass count over N wide seeds (default 20) at the entry's budget,
@@ -43,13 +44,13 @@ import {
 /** Wide seeds per budget leg unless `--seeds` says otherwise. */
 export const PROBE_DEFAULT_SEEDS = 20;
 
-/** The `must` admission bar of issue #10631: at least 19 of 20 wide seeds at
+/** The bar of a reliable pass (issue #10631): at least 19 of 20 wide seeds at
  *  the declared budget, scaled to `--seeds` (integer arithmetic). */
-export const PROBE_ADMISSION = { passed: 19, of: 20 } as const;
+export const PROBE_RELIABLE = { passed: 19, of: 20 } as const;
 
-/** The fewest passes of `seeds` runs that clear the admission bar. */
-export function probeAdmissionFloor(seeds: number): number {
-    return Math.ceil((PROBE_ADMISSION.passed * seeds) / PROBE_ADMISSION.of);
+/** The fewest passes of `seeds` runs that clear the bar. */
+export function probeReliableFloor(seeds: number): number {
+    return Math.ceil((PROBE_RELIABLE.passed * seeds) / PROBE_RELIABLE.of);
 }
 
 /** The variant names the worker resolves to the robustness audit's jittered
@@ -62,7 +63,6 @@ export const PROBE_JITTER_VARIANTS = [
 /** What the probe reads of a blade entry. */
 export type ProbeEntry = {
     label: string;
-    tier: string;
     budget: { iterations: number };
     seeds?: number[];
 };
@@ -242,7 +242,6 @@ export type ProbeLegResult = {
 
 export type ProbeReport = {
     label: string;
-    tier: string;
     iterations: number;
     variant: string | null;
     sha: string | null;
@@ -253,8 +252,8 @@ export type ProbeReport = {
      *  whole robustness audit for this entry (own seeds + three vectors over
      *  `ROBUSTNESS_SEEDS`): what the entry adds to the cost-balanced audit. */
     cost: { perRun: number; audit: number };
-    /** `ROBUST` and the admission fraction of the wide seeds at 1×. */
-    admitted: boolean;
+    /** `ROBUST` and the bar's fraction of the wide seeds at 1×. */
+    reliable: boolean;
 };
 
 /** Read the rows back into the table. Throws on a cell no row answers:
@@ -314,7 +313,6 @@ export function summarizeProbe(
     const it = entry.budget.iterations;
     return {
         label: entry.label,
-        tier: entry.tier,
         iterations: it,
         variant: config.variant ?? null,
         sha,
@@ -325,9 +323,9 @@ export function summarizeProbe(
             perRun: it,
             audit: it * (own.seeds + 3 * ROBUSTNESS_SEEDS.length),
         },
-        admitted:
+        reliable:
             robustness === "robust" &&
-            declared.passed >= probeAdmissionFloor(declared.seeds),
+            declared.passed >= probeReliableFloor(declared.seeds),
     };
 }
 
@@ -341,7 +339,7 @@ function formatMechanisms(m: Record<string, number>): string {
 /** The printed table. */
 export function formatProbeReport(r: ProbeReport): string {
     const head =
-        `blade:probe "${r.label}" tier=${r.tier} budget=${r.iterations}` +
+        `blade:probe "${r.label}" budget=${r.iterations}` +
         (r.variant ? ` variant=${r.variant}` : "") +
         (r.sha ? ` sha=${r.sha.slice(0, 10)}` : "");
     const titleW = Math.max(...r.legs.map((l) => l.leg.title.length));
@@ -365,8 +363,8 @@ export function formatProbeReport(r: ProbeReport): string {
         `robustness: ${r.robustness.toUpperCase()}`,
         `rollout width (base 1×): ${formatRolloutWidth(r.width)}`,
         `cost: ${r.cost.perRun} iterations per run; ${r.cost.audit} in the robustness audit`,
-        r.admitted
-            ? `admission: must ✓ (ROBUST, ${declared.passed}/${declared.seeds} at 1×)`
-            : `admission: not must — ${r.robustness.toUpperCase()}, ${declared.passed}/${declared.seeds} at 1× (needs ROBUST and ≥ ${probeAdmissionFloor(declared.seeds)}/${declared.seeds}); a clear-to-a-human entry goes to stretch, cause branching`,
+        r.reliable
+            ? `the Bot plays it reliably ✓ (ROBUST, ${declared.passed}/${declared.seeds} at 1×)`
+            : `the Bot does not play it reliably — ${r.robustness.toUpperCase()}, ${declared.passed}/${declared.seeds} at 1× (needs ROBUST and ≥ ${probeReliableFloor(declared.seeds)}/${declared.seeds}); an entry whose answer is the only one is admitted all the same: list it in knownFailures.ts if it fails at its own seeds`,
     ].join("\n");
 }

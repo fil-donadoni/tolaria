@@ -8,7 +8,8 @@
  * blade config's own `test:blade` run (which includes every `*.spec.ts` here)
  * pays nothing for it.
  *
- * Shard N audits the `must` entries `bladeShardOf` assigns it — the same
+ * Shard N audits the entries the Bot passes (a known failure has no pass to
+ * hold, `knownFailures.ts`) that `bladeShardOf` assigns it — the same
  * partition the must suite uses (`../shard.ts`), so the four files spread over
  * the heavy tier's workers. One `it` per entry: it prints the entry's
  * classification line and reds on that entry's own findings against the
@@ -35,6 +36,7 @@
 
 import { describe, expect, it } from "vitest";
 import { bladeScenariosForTier } from "..";
+import { isKnownFailure } from "../knownFailures";
 import {
     auditBladeScenario,
     compareRobustness,
@@ -161,7 +163,10 @@ export function registerRobustnessShard(shard: number): void {
                 : costBalancedSlice(slice, part.part, part.parts, (s) =>
                       entrySearchIterations(s, vectors.length)
                   )
-        ).filter((s) => only === null || only.has(s.label));
+        ).filter(
+            (s) =>
+                !isKnownFailure(s.label) && (only === null || only.has(s.label))
+        );
         // A filtered shard or part may own none of the entries; vitest reds a
         // suite with no test in it.
         if (shard !== 0 && audited.length === 0)

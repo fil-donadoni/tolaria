@@ -30,3 +30,6 @@ pay-to-untap-a-creature site found in this pass. A readiness term would run on
 every ISMCTS leaf in every game, a much larger change than this one card
 justifies, unless other readiness gaps (vigilance, untap effects, tap-down
 removal) turn out to share it.
+
+**Update (issue #13714, 2026-12-31).** The `stretch` tier this names no longer exists (ADR 0070, Amendment I): an
+entry the Bot gets wrong is a row of `convex/gre/ai/blade/knownFailures.ts`.

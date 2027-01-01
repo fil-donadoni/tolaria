@@ -1,6 +1,8 @@
 # Blade scenario admission: forced-loss fairness, declared budget, engine-real setup
 
-Status: accepted (2026-07-23)
+Status: accepted (2026-07-23), amended by Amendment I (2026-12-29, issue
+#13714): one tier, admission by what ten expert players would answer, a list of
+known failures. Where a section below says otherwise, the Amendment rules.
 
 The blade suite (ADR-adjacent: PRD #1423, issues #1427/#1434) is the correctness
 metric for the bot. A metric is only worth the discipline around what may enter
@@ -102,3 +104,67 @@ non-zero; absent → zero). This mirrors the `staticEffects` + `applies`
 discipline the GRE already uses: extend with a narrow predicate rather than
 re-parametrize the general case. A global re-weight requires a demonstrated
 forcing scenario and a written justification in the commit.
+
+## Amendment I (2026-12-29, issue #13714): one tier, and a list of known failures
+
+The owner's ruling. It replaces the rule of §1, the second paragraph of §2 and
+the demotion of §3; the rest stands.
+
+**What is admitted (§1).** An entry is admitted when ten expert players, given
+the position, would all give the same answer for the same reason. That answer
+comes from experience, knowledge of the game and its heuristics, so it need not
+be forced by the rules: a creature or the game lost by force is one case of it,
+not the definition. A position on which two of the ten could defend different
+moves is not an entry. The answer is never read off the search's margin (§1's
+rejected alternative stays rejected), and never off whether the Bot plays it.
+
+**One tier.** `must` is the only one. The second, `stretch`, held the entries
+the Bot was allowed to fail. A test allowed to fail has no use: nothing ran the
+tier automatically, and three of its six claims about the budget were stale
+with nobody noticing. The field stays on the entries with its single value.
+
+**Known failures (§2).** An entry or a Line the Bot gets wrong today is a row of
+`convex/gre/ai/blade/knownFailures.ts`: its label and the issue that owns the
+fix. The one runner reads the list. An entry off it must pass. An entry on it
+must fail, and when it passes the test is red until the row is deleted; a row
+that names no entry is red too. So every entry runs in every Health run and no
+claim can go stale. The cause of the failure (too many candidates, a payoff
+beyond the horizon, a hidden-information coincidence, a mis-valued subtree) is
+the issue's to record, not the entry's.
+
+A known failure is not evidence that the Bot plays its cards: the card index,
+the census's count of red entries and the robustness audit leave it out. A run
+under a search variant or a Playbook does not judge the listed entries, since
+the list claims what production does.
+
+**What stays of §1–§3.** An entry that passes is still shown to bite, and an
+entry that passes only far above the production budget is still not green: its
+budget is not raised, it is a known failure. An entry that fails on some seeds
+is either a position without one answer, and leaves, or a Bot that is right by
+noise, and is a known failure: the runner calls an entry failed when any of its
+seeds fails.
+
+## Amendment II (2026-12-31, issue #13714): the reviewed set, and what an entry says
+
+Every entry was read again under Amendment I. Of the 699, about half stayed, most
+of them moved to the step where waiting loses; the others were rewritten or left.
+Entries other changes added meanwhile were read the same way.
+
+**Who judges an entry.** Four models read the position without the answer, each
+on its own, and all four must give the same move for the same reason. A
+position any of them contests goes to the owner, who rules it. Two moves that
+are equally good make no entry, whatever the matcher accepts: the position is
+changed until one of them is wrong.
+
+**The lesson is written.** `moral` holds the one sentence a strong player would
+draw from the position. Two entries with one moral are one too many, unless
+they are the two halves of a pair, where the same scene asks for opposite plays.
+
+**Plain answers are counted apart.** An entry any player would get right is a
+floor. It stays, marked `obvious`, and a figure about how well the Bot plays
+does not mix it with the rest.
+
+**What tests the engine leaves.** A position whose only question is whether a
+move is offered, paid for or priced is a test of that mechanism and not a
+judgement: it lives in `candidateBoards.helper.ts`, `soleMoveBoards.helper.ts`
+or `mechanismBoards.helper.ts`, runs with the unit tests, and enters no fit.

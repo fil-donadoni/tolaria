@@ -16,11 +16,11 @@ import {
     makeState,
 } from "../../../../cards/__tests__/setup.helper";
 import type { GameState, PlayerState, StackItem } from "../../../state";
-import { findBladeScenario } from "../../blade";
 import { buildBladeState } from "../../blade/runner";
 import { enumerateMoves } from "../../../moves";
 import { candidateSettledState } from "../../verdicts/evalPairs";
 import { countOf, generatedVector } from "..";
+import { positionNamed } from "../../blade/__tests__/mechanismBoards.helper";
 
 const id = (name: string): string => getCardByName(name).id;
 
@@ -76,7 +76,7 @@ function landDropBoards(
     life: number,
     column: string
 ): { drop: number; pass: number } {
-    const scenario = findBladeScenario(LAND_DROP);
+    const scenario = positionNamed(LAND_DROP);
     if (!scenario) throw new Error("blade entry not found");
     const state = buildBladeState({
         ...scenario,

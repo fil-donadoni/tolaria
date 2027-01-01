@@ -1,7 +1,7 @@
 /**
  * `bun run blade:audit-census` — the Bot Audit coverage table (issue #4925,
- * ADR 0149 §5): per Audit Theme, its Minimal Pairs, red (`stretch`) and green
- * (`must`) members, and the issues their notes name. A registry read, no
+ * ADR 0149 §5): per Audit Theme, its Minimal Pairs, their red (a known
+ * failure) and green members, and the issues they name. A registry read, no
  * search run.
  *
  * Thin by design: loading the registry from a `scripts/` entry drags

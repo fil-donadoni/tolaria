@@ -15,11 +15,9 @@ const registry = (...entries: string[]) =>
 
 describe("parseRegistryEntries", () => {
     it("cuts literal-labelled entries and leaves everything else as residue", () => {
-        const parsed = parseRegistryEntries(
-            registry(entry("A"), entry("B", "stretch"))
-        )!;
+        const parsed = parseRegistryEntries(registry(entry("A"), entry("B")))!;
         expect([...parsed.blocks.keys()]).toEqual(["A", "B"]);
-        expect(entryTier(parsed.blocks.get("B")!)).toBe("stretch");
+        expect(entryTier(parsed.blocks.get("B")!)).toBe("must");
         expect(parsed.residue).toContain("const SHARED");
         expect(parsed.residue).not.toContain('label: "A"');
     });
@@ -43,7 +41,7 @@ describe("parseRegistryEntries", () => {
 
 describe("entryTier", () => {
     it("reads the entry's own tier, not one named in a comment or a nested object", () => {
-        const block = `// tier: "stretch" in a comment\n{\n    label: "A",\n    spec: { tier: "stretch" },\n    tier: "must",\n}`;
+        const block = `// tier: "other" in a comment\n{\n    label: "A",\n    spec: { tier: "other" },\n    tier: "must",\n}`;
         expect(entryTier(block)).toBe("must");
     });
 
@@ -84,13 +82,7 @@ describe("registryChange", () => {
         );
     });
 
-    it("a stretch entry, a removed entry and an identical file owe nothing", () => {
-        expect(
-            registryChange(
-                base,
-                registry(entry("A"), entry("B"), entry("S", "stretch"))
-            )
-        ).toEqual({ kind: "entries", labels: [] });
+    it("a removed entry and an identical file owe nothing", () => {
         expect(registryChange(base, registry(entry("A")))).toEqual({
             kind: "entries",
             labels: [],
@@ -98,18 +90,6 @@ describe("registryChange", () => {
         expect(registryChange(base, base)).toEqual({
             kind: "entries",
             labels: [],
-        });
-    });
-
-    it("stretch → must is an add", () => {
-        expect(
-            registryChange(
-                registry(entry("A", "stretch")),
-                registry(entry("A"))
-            )
-        ).toEqual({
-            kind: "entries",
-            labels: ["A"],
         });
     });
 

@@ -8,13 +8,14 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { buildBladeState, findBladeScenario, runBladeScenario } from "../blade";
+import { buildBladeState, runBladeScenario } from "../blade";
 import { seatPlayerId } from "../blade/matcher";
 import { choiceCandidates, isSearchableChoiceNode } from "../choiceCandidates";
 import { nameDugFromOwnLibrary, nameSoughtInHandOf } from "../handSoughtName";
 import { tryGetDefinition } from "../../../cards";
 import { getCardByName } from "../../../cards/catalogue";
 import type { GameState, PendingChoice } from "../../state";
+import { positionNamed } from "../blade/__tests__/mechanismBoards.helper";
 
 const TO_HAND =
     "Library-dug name: names a card its library holds, to put it into hand";
@@ -22,7 +23,7 @@ const TO_GRAVEYARD =
     "Library-dug name: names a card its library does not hold, to fill the graveyard";
 
 function nameWindow(label: string): { state: GameState; head: PendingChoice } {
-    const entry = findBladeScenario(label);
+    const entry = positionNamed(label);
     if (!entry) throw new Error(`No blade entry "${label}"`);
     const state = buildBladeState(entry);
     const head = state.pendingChoices?.[0];
@@ -105,7 +106,7 @@ describe("library-dug name window (CR 201.4, issue #14754)", () => {
     });
 
     it.each([TO_HAND, TO_GRAVEYARD])("the search answers: %s", (label) => {
-        const entry = findBladeScenario(label);
+        const entry = positionNamed(label);
         if (!entry) throw new Error(`No blade entry "${label}"`);
         const result = runBladeScenario(entry);
         expect(result.failureMessage).toBe("");

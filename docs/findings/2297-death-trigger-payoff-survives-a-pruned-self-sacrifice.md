@@ -44,8 +44,8 @@ The prune itself is a pure function of the ability:
 (`convex/gre/ai/sourceConfinedBenefit.ts`) takes no `GameState` and cannot
 see any of the above; `sacrificeMustSpareSource`
 (`convex/gre/activationCostPicks.ts`) adds only the two cost exemptions. The
-blade entry "sac outlet: does not activate at all when it is its own only
-victim" (`convex/gre/ai/blade/registry.ts`) encodes the current, stricter
+position "sac outlet: does not activate at all when it is its own only
+victim" (`convex/gre/ai/__tests__/soleMoveBoards.helper.ts`) encodes the current, stricter
 answer as intended behaviour.
 
 **Why it may not deserve its own issue.** (1) #2297 asks for exactly this

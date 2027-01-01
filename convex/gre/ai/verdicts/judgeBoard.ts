@@ -29,7 +29,10 @@ import {
 import { printManaCost } from "../../../oracle/manaCost";
 import { getEffectivePT } from "../../layers";
 import { PLAYER_COUNTER_FIELD } from "../../playerCounters";
-import { blockedAttackersWithoutBlocker } from "../../combat";
+import {
+    blockedAttackersWithoutBlocker,
+    unblockedAttackerIds,
+} from "../../combat";
 import {
     departedCombatantOriginalId,
     isDepartedCombatantId,
@@ -108,9 +111,9 @@ function permanentLine(
     }
     const flags: string[] = [];
     if (card.isTapped) flags.push("tapped");
-    if (card.isSummoningSick && card.types.includes("Creature")) {
-        flags.push("summoning sick");
-    }
+    // CR 302.6 — written on every permanent, not only on a creature: a land or
+    // an artifact may become one later in the turn (issue #13714).
+    if (card.isSummoningSick) flags.push("summoning sick");
     if (card.isAttacking) flags.push("attacking");
     if (card.isBlocking) flags.push("blocking");
     if (card.damageMarked) flags.push(`${card.damageMarked} damage marked`);
@@ -322,7 +325,8 @@ function departedName(
 
 /** The combat record as text: the attackers, the live blocks, and every
  *  attacker that stays blocked with no blocker left in combat (CR 509.1h,
- *  issue #13826) — a reader of the blocks alone would take it for unblocked. */
+ *  issue #13826) — a reader of the blocks alone would take it for unblocked —
+ *  and, once blockers are declared, every attacker that is unblocked. */
 function combatLines(
     view: ReturnType<typeof projectPublicState>,
     names: NamedCards,
@@ -354,6 +358,14 @@ function combatLines(
                   : `its ${departed.length === 1 ? "blocker" : "blockers"} left the battlefield`;
         out.push(`${label(attackerId)} is blocked (${why})`);
     });
+    // CR 509.1h — neither blocked nor unblocked until blockers are declared.
+    if (combat.blockersConfirmed) {
+        view.players.forEach((player) =>
+            unblockedAttackerIds(view, player.id).forEach((id) =>
+                out.push(`${label(id)} is unblocked`)
+            )
+        );
+    }
     return out;
 }
 

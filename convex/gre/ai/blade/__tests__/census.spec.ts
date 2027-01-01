@@ -51,8 +51,8 @@ describe("blade census — job list", () => {
         expect(DEFAULT_CENSUS_SEED).toBe(DEFAULT_BLADE_SEED);
     });
 
-    it("covers every (entry, seed) pair of the must tier exactly once", () => {
-        const config: CensusConfig = { tier: "must" };
+    it("covers every (entry, seed) pair exactly once", () => {
+        const config: CensusConfig = {};
         const entries = selectCensusEntries(CENSUS_ENTRIES, config);
         const jobs = buildCensusJobs(entries, config);
         const expected = entries.reduce(
@@ -71,11 +71,10 @@ describe("blade census — job list", () => {
             []
         );
         const lines = selectCensusEntries(CENSUS_ENTRIES, {
-            tier: "stretch",
             match: "^line: ",
         });
         expect(lines.map((l) => l.label)).toEqual(
-            BLADE_LINES.filter((l) => l.tier === "stretch").map((l) => l.label)
+            BLADE_LINES.map((l) => l.label)
         );
     });
 });

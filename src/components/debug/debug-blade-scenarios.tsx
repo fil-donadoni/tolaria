@@ -10,7 +10,7 @@ import { ControlTooltip } from "~/components/ui/control-tooltip";
 /**
  * READ-ONLY browser loader for the code-side blade-scenario registry (issue
  * #1432, PRD #1423). Lists every entry in `convex/gre/ai/blade/registry.ts`
- * (label + tier + note, fetched via `debugListBladeScenarios`) and, on
+ * (label + note, fetched via `debugListBladeScenarios`) and, on
  * click, loads that entry's position into the CURRENT game via
  * `debugLoadBladeScenario` — the exact same `buildStateFromScenario` the
  * blade test harness uses, so the browser position matches the harness's
@@ -28,8 +28,8 @@ type BladeScenarioRow = FunctionReturnType<
 
 /**
  * The row's hover text (issue #3443): what the entry ASKS of the seat under
- * test, why it exists, and — when it carries one — the recorded verdict that
- * it is not solved at its declared budget.
+ * test, why it exists, and — when the Bot is known to get it wrong — the
+ * issue that owns the fix.
  *
  * In `title` rather than in the layout on purpose. This panel is a scrollable
  * list of 130-odd entries inside a phone-width sheet; an expectation line is a
@@ -44,7 +44,8 @@ function rowTitle(s: BladeScenarioRow): string {
         `Expects: ${s.expectation}`,
         `Budget: ${s.budget} iterations`,
     ];
-    if (s.beyondBudget) lines.push(`Beyond budget — ${s.beyondBudget}`);
+    if (s.knownFailure !== undefined)
+        lines.push(`Known failure — issue #${s.knownFailure}`);
     if (s.note) lines.push(s.note);
     return lines.join("\n");
 }
@@ -114,24 +115,16 @@ export default function DebugBladeScenarios({
                             key={s.label}
                             className="flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 hover:bg-surface-elevated/60"
                         >
-                            <ControlTooltip
-                                label={
-                                    s.tier === "must"
-                                        ? "Blocking CI check"
-                                        : "Report-only, not blocking"
-                                }
-                                trigger={
-                                    <span
-                                        className={
-                                            s.tier === "must"
-                                                ? "w-12 shrink-0 text-xs font-medium uppercase text-danger-strong"
-                                                : "w-12 shrink-0 text-xs uppercase text-text-muted"
-                                        }
-                                    >
-                                        {s.tier}
-                                    </span>
-                                }
-                            />
+                            {s.knownFailure !== undefined && (
+                                <ControlTooltip
+                                    label={`The Bot gets this wrong today (issue #${s.knownFailure})`}
+                                    trigger={
+                                        <span className="w-12 shrink-0 text-xs font-medium uppercase text-danger-strong">
+                                            fails
+                                        </span>
+                                    }
+                                />
+                            )}
                             <DebugButton
                                 variant="primary"
                                 size="regular"
@@ -139,7 +132,7 @@ export default function DebugBladeScenarios({
                                 disabled={pendingLabel !== null}
                                 title={rowTitle(s)}
                                 // See `debug-scenario-row.tsx` (#3403): the
-                                // label shrinks so the tier chip beside it
+                                // label shrinks so the chip beside it
                                 // stays inside the sheet at phone width.
                                 className="min-w-0 shrink justify-start truncate text-left"
                             >

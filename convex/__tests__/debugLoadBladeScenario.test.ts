@@ -52,6 +52,7 @@ import {
     computeOwedPlayerIds,
 } from "../gre/expectedInput";
 import { applyBladeSetup } from "../gre/ai/blade/setup";
+import type { BladeScenario } from "../gre/ai/blade/types";
 
 /** The live game's BOT seat, in `arbitraryCurrentGameBaseState()` below.
  *  `${userId}-p2` is the bot seat by construction in every solo/vs-AI game
@@ -244,8 +245,25 @@ function canonicalizeIdentity(state: GameState): GameState {
     return canonical;
 }
 
+/** A hand card nobody has identified: an evaluated position can hold one, a
+ *  live game cannot (`assertLoadableIntoLiveGame`). */
+const holdsUnknownCards = (s: BladeScenario): boolean =>
+    Object.values(s.spec.hiddenHand ?? {}).some((n) => n > 0);
+
+describe("debugLoadBladeScenario — an entry with unknown cards is refused (issue #13714)", () => {
+    it.each(BLADE_SCENARIOS.filter(holdsUnknownCards).map((s) => s.label))(
+        "%s",
+        (label) => {
+            expect(() =>
+                runMutationBody(arbitraryCurrentGameBaseState(), label)
+            ).toThrow("unknown identity");
+        }
+    );
+});
+
 describe("debugLoadBladeScenario — loaded position matches the harness's built state (issue #1432)", () => {
     for (const scenario of BLADE_SCENARIOS) {
+        if (holdsUnknownCards(scenario)) continue;
         it(`"${scenario.label}" — same label through the mutation body, different base state, same resulting position`, () => {
             // Issue #3590 — an entry's `revisit` loop is part of the position
             // it measures, so the loader walks it after `setup` too.
@@ -474,7 +492,7 @@ describe("debugLoadBladeScenario — the seat under test lands on the live Bot (
         expect(loaded.activePlayerId).toBe(HUMAN_SEAT);
     });
 
-    // The acceptance sweep: EVERY entry, `must` and `stretch` alike. A single
+    // The acceptance sweep: EVERY entry. A single
     // hand-picked entry proves the mirror flips; only the sweep proves the
     // loaded position is one the live Bot will actually act on — which is the
     // property the developer is relying on when they click the row.

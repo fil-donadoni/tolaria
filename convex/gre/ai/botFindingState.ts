@@ -69,7 +69,10 @@ export function computeFindingStatus(input: {
  *  it is (the `oracleLegalityData` / `compiledPool` precedent). */
 export interface BladeCardIndexEntry {
     readonly label: string;
-    readonly tier: "must" | "stretch";
+    readonly tier: "must";
+    /** The Bot gets this entry wrong today (`blade/knownFailures.ts`): it
+     *  reproduces the defect and proves nothing fixed. */
+    readonly knownFailure?: true;
     /** Whether the entry's position exists only after `setup`/`revisit` steps
      *  walk the board forward — a card whose every entry needs one has no
      *  plain-board reproducer to launch, only a copy-command (PRD #4174,
@@ -82,10 +85,9 @@ export type BladeCardIndex = Readonly<
 
 /**
  * The `must` blade entry proving a class fixed, or `undefined` when none of
- * its cards' names appear in a `must` entry. A `must` entry is BLOCKING CI
- * (`convex/gre/ai/blade/types.ts`): "never land an entry here red" — so its
- * mere presence in the committed registry IS the "green" proof of ADR 0141
- * § 3; there is no separate pass/fail flag to read per entry.
+ * its cards' names appear in one. Every blade run holds an entry off the
+ * known-failures list to passing, so its mere presence there IS the "green"
+ * proof of ADR 0141 § 3; a known failure is no proof.
  */
 export function mustBladeEntryFor(
     cardNames: readonly string[],
@@ -93,7 +95,7 @@ export function mustBladeEntryFor(
 ): string | undefined {
     for (let i = 0; i < cardNames.length; i++) {
         const name = cardNames[i];
-        const must = (index[name] ?? []).find((e) => e.tier === "must");
+        const must = (index[name] ?? []).find((e) => !e.knownFailure);
         if (must !== undefined) return must.label;
     }
     return undefined;
