@@ -3322,6 +3322,18 @@ const EVENT_SUBJECT_BUILDERS: Partial<
             attackerIds: [subjectId],
         }),
     },
+    // CR 701.26a — "whenever a creature or land becomes tapped" fires once per
+    // permanent tapped, the event naming it.
+    PERMANENT_TAPPED: {
+        permanentId: (subjectId) => ({
+            type: "PERMANENT_TAPPED",
+            permanentId: subjectId,
+            controllerId: CASTER_ID,
+            permanentTypes: FILLER_CARD_DEFINITION.types.slice(),
+            permanentSubtypes: [],
+            forMana: false,
+        }),
+    },
     // CR 509.3a — "whenever a creature blocks" fires for the creature declared
     // as a blocker, one event per blocker.
     BLOCKER_DECLARED: {

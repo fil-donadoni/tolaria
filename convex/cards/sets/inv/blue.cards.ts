@@ -38,7 +38,7 @@
 //   active `CardDefinition` below.
 //
 //   SINGLE-CONSUMER GAPS, catalogue lines on #1332 (censused, not scheduled):
-//     Essence Leak, Mana Maze, Psychic Battle, Temporal Distortion
+//     Essence Leak, Mana Maze, Psychic Battle
 //
 //   SHIPPED by issue #2708: Teferi's Response is no longer a stub — both of
 //   its blockers landed as general pieces (`spellTargetsPermanentFilter`, the
@@ -1083,20 +1083,8 @@ export const teferisResponse = defineCard(() => ({
     ],
 }));
 
-// Temporal Distortion — "Whenever a creature or land becomes tapped, put an
-// hourglass counter on it. Each permanent with an hourglass counter on it
-// doesn't untap during its controller's untap step. At the beginning of each
-// player's upkeep, remove all hourglass counters from permanents that player
-// controls." A bespoke marker-counter-driven untap lock (CR 502.3) with no
-// existing primitive.
-// tracked-by: #1332
-// export const temporalDistortion: CardDefinition = {
-//     id: "74bd0d14-8d26-403f-9405-d0dcdecd1a49",
-//     name: "Temporal Distortion",
-//     rarity: "rare",
-//     manaCost: { X: 3, U: 2 },
-//     types: ["Enchantment"],
-// };
+// Temporal Distortion ships from the compiled lockfile (issue #14063): its
+// untap lock reads the hourglass counters through `PermanentFilter.hasCounter`.
 
 // Tidal Visionary — {U} Creature — Merfolk Wizard, 1/1. "{T}: Target
 // creature becomes the color of your choice until end of turn." (CR 613.1e

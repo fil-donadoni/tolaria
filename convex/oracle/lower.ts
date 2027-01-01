@@ -862,7 +862,7 @@ function lowerLine(
                 !printedSource.parsed.subtypes.includes("Aura")
                     ? { sourceNotAura: true as const }
                     : {}),
-                castX: hasVariableX(card.manaCost),
+                castX: castAnnouncesX(card.manaCost, acc),
                 head: ir.head,
                 ...(ir.condition !== undefined
                     ? { condition: ir.condition }
@@ -922,7 +922,7 @@ function lowerLine(
                 id,
                 oracleText: parsed.line,
                 cardName: card.name,
-                castX: hasVariableX(card.manaCost),
+                castX: castAnnouncesX(card.manaCost, acc),
                 head: ir.head,
                 effects: [],
                 ...linkedCostKickers(acc),
@@ -940,7 +940,7 @@ function lowerLine(
                     id,
                     oracleText: parsed.line,
                     cardName: card.name,
-                    castX: hasVariableX(card.manaCost),
+                    castX: castAnnouncesX(card.manaCost, acc),
                     head: ir.head,
                     effects: mode.effects,
                     ...linkedCostKickers(acc),
@@ -1838,6 +1838,22 @@ function colorAndOpponentLine(acc: Accumulator): boolean {
  */
 function hasVariableX(printedManaCost: string): boolean {
     return printedManaCost.includes("{X}");
+}
+
+/**
+ * CR 107.3m — whether an entering permanent's triggered ability has a cast-time
+ * X to read: the spell chose one for ANY of its costs, the printed mana cost
+ * or a Kicker whose mana names {X} ("Kicker {X}{2}"). The kicker line is
+ * printed first, so `acc` already holds it when a trigger is lowered.
+ */
+function castAnnouncesX(
+    printedManaCost: string,
+    acc: { kickers?: readonly KickerCost[] }
+): boolean {
+    return (
+        hasVariableX(printedManaCost) ||
+        (acc.kickers ?? []).some((kicker) => kicker.mana?.X === "X")
+    );
 }
 
 /**

@@ -477,6 +477,10 @@ export function lowerStaticClause(
                                       },
                                   }
                                 : {}),
+                            // CR 122.1 — per counter of the kind on the source.
+                            ...(clause.perSourceCounter !== undefined
+                                ? { count: clause.perSourceCounter }
+                                : {}),
                         },
                     ],
                 },
