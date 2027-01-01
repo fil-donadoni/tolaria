@@ -5,7 +5,7 @@
         "grammar": 13701,
         "handWritten": 1804,
         "botGap": 318,
-        "untested": 0
+        "untested": 1
     },
     "formats": [
         {
@@ -46,7 +46,7 @@
             "grammar": 13602,
             "handWritten": 1804,
             "botGap": 315,
-            "untested": 0
+            "untested": 1
         },
         {
             "format": "vintage",
@@ -54,7 +54,7 @@
             "grammar": 13602,
             "handWritten": 1804,
             "botGap": 315,
-            "untested": 0
+            "untested": 1
         }
     ]
 }

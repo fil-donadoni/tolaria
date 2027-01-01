@@ -18576,6 +18576,14 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Campfire",
+        "scryfallId": "ba581225-0966-4ff0-be04-1ad11f37937f",
+        "oracleId": "011ff7a5-6bce-4784-a19b-e74f7b49b8f1",
+        "firstSet": "clb",
+        "firstPrintId": "ba581225-0966-4ff0-be04-1ad11f37937f",
+        "firstPrintSet": "clb"
+    },
+    {
         "name": "Campus Composer // Aqueous Aria",
         "scryfallId": "fac8ac39-ecb4-4142-bf37-131c65660a9b",
         "oracleId": "9b3155c1-c662-4ff1-80e2-4064e6233dc5",
