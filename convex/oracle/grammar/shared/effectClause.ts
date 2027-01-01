@@ -169,6 +169,7 @@ import {
     printsRevealedPickOffer,
     printsCategoryPick,
     readAmongBattlefieldRoute,
+    readAmongHandRoute,
     readAmongBattlefieldSentence,
     readAmongPickSentence,
     readAmongRevealSentence,
@@ -5938,6 +5939,16 @@ export function assembleSentences(
                 return {
                     ok: false,
                     reason: '"You may put … from among them onto the battlefield" follows no look',
+                };
+            // A mill's pick takes one card; "up to two" or "any number of"
+            // the milled cards is a pick count no fixture pins.
+            if (
+                sentence.pick.upTo !== undefined ||
+                sentence.pick.anyNumber === true
+            )
+                return {
+                    ok: false,
+                    reason: "a plural pick from among milled cards is not in this grammar",
                 };
             if (
                 previous === undefined ||
@@ -12793,6 +12804,19 @@ function libraryHalf(span: string, ctx: unknown) {
                 other: true as const,
             },
         } satisfies SentenceIR);
+    const handRoute = readAmongHandRoute(span, ctx);
+    if (handRoute !== null) {
+        if (!handRoute.ok) return handRoute;
+        const { rest, ...pick } = handRoute.value;
+        return ok({
+            role: "library-route" as const,
+            route: {
+                kind: "pick-from-among" as const,
+                pick,
+                rest: ROUTE_REST.get(rest!)!,
+            },
+        } satisfies SentenceIR);
+    }
     const ontoBattlefield = readAmongBattlefieldRoute(span, ctx);
     if (ontoBattlefield !== null) {
         if (!ontoBattlefield.ok) return ontoBattlefield;

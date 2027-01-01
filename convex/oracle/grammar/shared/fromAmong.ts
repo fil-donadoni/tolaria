@@ -30,6 +30,7 @@ import {
     subGrammar,
 } from "../../rule";
 import { PERMANENT_TYPES, type EffectCardFilter } from "../../../cards/types";
+import { readNumberWord } from "./quantity";
 import {
     descriptorRule,
     serialUnionDescriptorRule,
@@ -68,9 +69,15 @@ export interface AmongPickSentenceIR {
     readonly mandatory?: true;
     /** CR 110.5b — "onto the battlefield tapped". Only with `to`. */
     readonly tapped?: true;
-    /** "up to two … cards": how many cards the pick may take; absent = one.
-     *  Only with `to`. */
-    readonly upTo?: 2;
+    /** "up to two … cards": how many cards the pick may take; absent = one. */
+    readonly upTo?: number;
+    /** CR 608.2c — "any number of … cards": the pick may take every card of
+     *  the set the filter admits, or none. Never with `upTo`. */
+    readonly anyNumber?: true;
+    /** "… and the rest [of the revealed cards] <rest>": the pick sentence
+     *  routes the cards it did not take itself, as printed (a `ROUTE_REST`
+     *  phrase). Absent = a later "Put the rest …" sentence routes them. */
+    readonly rest?: string;
 }
 
 /** The printed back-reference: the antecedent's set. */
@@ -112,6 +119,29 @@ const PICK_ONTO_BATTLEFIELD = new RegExp(
  */
 const PICKS_ONTO_BATTLEFIELD = new RegExp(
     `^(?:You may p|P)ut up to two (.+) cards( with mana value \\d+ or less)? ${BACK_REFERENCE} onto the battlefield( tapped)?$`
+);
+
+/**
+ * CR 608.2c — the PLURAL pick into the hand: "up to <N>" or "any number of",
+ * then the kind of card, pluralised. The count and the kind are captured; the
+ * kind is read as the singular card phrase by the same descriptor grammar.
+ */
+const PLURAL_COUNT = String.raw`(up to \S+|any number of) (.+) cards`;
+/** "You may reveal up to two creature cards from among them and put them
+ *  into your hand" — a look's pick, showing only the cards it takes. */
+const PICKS_REVEAL_TO_HAND = new RegExp(
+    `^You may reveal ${PLURAL_COUNT} ${BACK_REFERENCE} and put (?:them|the revealed cards) into your hand$`
+);
+/** "You may put any number of Dwarf cards from among them into your hand" —
+ *  a revealed window's pick; the rest are routed by the sentence after. */
+const PICKS_PUT_TO_HAND = new RegExp(
+    `^You may put ${PLURAL_COUNT} ${BACK_REFERENCE} into your hand$`
+);
+/** "Put up to three enchantment cards from among them into your hand and the
+ *  rest [of the revealed cards] into your graveyard" — a revealed window's
+ *  pick and the rest, one sentence. */
+const PICKS_TO_HAND_REST = new RegExp(
+    `^Put ${PLURAL_COUNT} ${BACK_REFERENCE} into your hand and the rest(?: of the revealed cards)? (into your graveyard|on the bottom of your library in (?:any|a random) order)$`
 );
 
 /** "You may reveal <pick>", with no destination: the sentences behind it say
@@ -220,6 +250,8 @@ export function printsAmongPick(span: string): boolean {
         PICK_PUT.test(span) ||
         PICK_ONTO_BATTLEFIELD.test(span) ||
         PICKS_ONTO_BATTLEFIELD.test(span) ||
+        PICKS_REVEAL_TO_HAND.test(span) ||
+        PICKS_PUT_TO_HAND.test(span) ||
         PICK_REVEAL_ALONE.test(span)
     );
 }
@@ -257,6 +289,12 @@ export function readAmongPickSentence(
 ): RuleResult<AmongPickSentenceIR> | null {
     const picks = span.match(PICKS_ONTO_BATTLEFIELD);
     if (picks !== null) return readPluralPick(picks, ctx);
+    const revealedPicks = span.match(PICKS_REVEAL_TO_HAND);
+    if (revealedPicks !== null)
+        return readPluralHandPick(revealedPicks, true, undefined, ctx);
+    const putPicks = span.match(PICKS_PUT_TO_HAND);
+    if (putPicks !== null)
+        return readPluralHandPick(putPicks, false, undefined, ctx);
     const revealed = span.match(PICK_REVEAL);
     const put = revealed === null ? span.match(PICK_PUT) : null;
     const onto =
@@ -285,6 +323,58 @@ export function readAmongPickSentence(
         ...(then !== null ? { mandatory: true as const } : {}),
         ...(onto !== null ? { to: "battlefield" as const } : {}),
         ...(onto?.[2] !== undefined ? { tapped: true as const } : {}),
+    });
+}
+
+/**
+ * CR 608.2c + CR 701.20a — "Put up to three enchantment cards from among them
+ * into your hand and the rest of the revealed cards into your graveyard": the
+ * plural pick of a REVEALED window and where the rest go, one sentence. `null`
+ * = the sentence prints no such route. "Up to" lets the pick take none, so it
+ * is as optional as a "You may".
+ */
+export function readAmongHandRoute(
+    span: string,
+    ctx: unknown
+): RuleResult<AmongPickSentenceIR> | null {
+    const match = span.match(PICKS_TO_HAND_REST);
+    if (match === null) return null;
+    return readPluralHandPick(match, false, match[3]!, ctx);
+}
+
+/**
+ * CR 608.2c — the plural pick into the hand, from its match: how many cards
+ * ("up to N", or "any number of"), and the kind of card. "X and/or Y cards"
+ * admits each card that is an X or a Y (CR 205.2a), the union the singular
+ * or-list reads; a count the printed word does not give ("up to X") is
+ * refused.
+ */
+function readPluralHandPick(
+    match: RegExpMatchArray,
+    reveal: boolean,
+    rest: string | undefined,
+    ctx: unknown
+): RuleResult<AmongPickSentenceIR> {
+    const count = match[1]!;
+    const kind = match[2]!;
+    const upTo =
+        count === "any number of"
+            ? null
+            : readNumberWord(count.replace(/^up to /, ""));
+    if (upTo === 0 || (count !== "any number of" && upTo === null))
+        return fail(`"${count}" is not a count this pick reads`, count);
+    const singular = kind.replace(/ and\/or /, " or ");
+    const article = /^[aeiouAEIOU]/.test(singular) ? "an" : "a";
+    const pick = amongPickRule.run(
+        `${article} ${singular} card ${BACK_REFERENCE}`,
+        ctx
+    );
+    if (!pick.ok) return pick;
+    return ok({
+        pick: { filter: pick.value.filter, card: `${count} ${kind} cards` },
+        reveal,
+        ...(upTo === null ? { anyNumber: true as const } : { upTo }),
+        ...(rest !== undefined ? { rest } : {}),
     });
 }
 

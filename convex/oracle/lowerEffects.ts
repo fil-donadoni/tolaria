@@ -15424,7 +15424,12 @@ function lowerLookDistribute(
             keepTo: onto ? "battlefield" : "hand",
             player: "controller",
             look: look.value,
-            take: route.pick.upTo ?? 1,
+            // CR 608.2c — "any number of" may keep the whole window; the
+            // filter clamps the keep to the cards it admits.
+            take:
+                route.pick.anyNumber === true
+                    ? look.value
+                    : (route.pick.upTo ?? 1),
             filter: route.pick.pick.filter,
             optional: true,
             ...(onto
