@@ -56777,6 +56777,7 @@
         {"id":"514.3","line":"// Cleanup-step delayed triggers (CR 514.3 / 514.3a / 603.7)","sites":1,"status":"baseline"},
         {"id":"608.3","line":"// 608.3); a re-walk after a LATER Op suspends skips it by position, and its","sites":1,"status":"confirmed","ruleHash":"5e2480bd8c9a06c9"},
         {"id":"613.1e","line":"// the layer-5 authority (CR 105.2 / 613.1e): the raw `card` of a live instance","sites":1,"status":"confirmed","ruleHash":"1f57be86d442cc18"},
+        {"id":"701.24a","line":"// CR 701.24a — the \"then shuffle\" of a graveyard just put into the same","sites":1,"status":"confirmed","ruleHash":"7edec0284daa4304"},
         {"id":"103.5","line":"// CR 103.5 — mulligans the seat has taken, a fact of an OPENING-HAND","sites":1,"status":"confirmed","ruleHash":"12eaa4f953a69cd5"},
         {"id":"604.3","line":"// (CR 604.3 characteristic-defining ability, layer 7b — the Keldon Warlord","sites":1,"status":"baseline"},
         {"id":"608.2b","line":"it(\"end-of-combat: leaves an uninvolved creature alone (CR 608.2b)\", () => {","sites":1,"status":"baseline"},
