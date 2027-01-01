@@ -412,6 +412,22 @@ const adminBugReportsRoute = createRoute({
     ),
 });
 
+// PROTOTYPE — throwaway, never merge: the admin Users page variants.
+const adminUsersPrototypeRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: "users",
+    validateSearch: (search): { variant?: "A" | "B" | "C"; user?: string } => ({
+        variant:
+            search.variant === "B" || search.variant === "C"
+                ? search.variant
+                : "A",
+        user: typeof search.user === "string" ? search.user : undefined,
+    }),
+    component: lazyRouteComponent(
+        () => import("./routes/admin/admin-users-prototype.route")
+    ),
+});
+
 // Limited Deck Archive (PRD #8407, issue #8410): every player's Limited decks
 // by Limited Origin, read-only.
 const adminLimitedDecksRoute = createRoute({
@@ -471,6 +487,7 @@ const routeTree = rootRoute.addChildren([
         adminCardProfilesRoute,
         adminBugReportsRoute,
         adminLimitedDecksRoute,
+        adminUsersPrototypeRoute,
         adminBotFindingsRoute,
         adminDraftLabRoute,
         adminDesignSystemRoute,
