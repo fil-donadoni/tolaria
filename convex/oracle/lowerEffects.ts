@@ -9545,6 +9545,31 @@ function lowerFrameChain(
                 return unlowerable(
                     '"copy this spell" is read only behind a sacrificing player\'s "If the player does"'
                 );
+            // A life bidding against the target spell's controller; the win
+            // counters that same spell (the `bidLife` Op, issue #15477).
+            case "bidLife": {
+                const spell = spellSelector(frame.spell, walk.targets, site);
+                if (!spell.ok) return spell;
+                if (!("target" in spell.value))
+                    return unlowerable(
+                        "a life bidding names an announced target spell"
+                    );
+                const won = walk.nextBind("won");
+                ops.push(
+                    {
+                        op: "bidLife",
+                        rival: { controllerOf: spell.value },
+                        openingBid: frame.openingBid,
+                        bind: won,
+                    },
+                    {
+                        op: "if",
+                        predicate: { binding: won },
+                        then: [{ op: "counter", target: spell.value }],
+                    }
+                );
+                break;
+            }
             // CR 702.16j — the Op's span ("until your next turn") is intrinsic
             // and the frame reads that wording only.
             case "protectionFromEverything":

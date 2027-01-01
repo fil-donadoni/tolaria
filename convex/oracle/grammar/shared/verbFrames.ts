@@ -583,6 +583,19 @@ export type FrameIR =
       }
     | {
           /**
+           * "You and target spell's controller bid life. You start the
+           * bidding with a bid of N. … If you win the bidding, counter that
+           * spell.": a life bidding against the target spell's controller,
+           * whose win counters that spell (the `bidLife` Op). Built by
+           * `foldLifeBidding` (`lifeBidding.ts`), never read from a chain
+           * member.
+           */
+          readonly frame: "bidLife";
+          readonly spell: SubjectIR;
+          readonly openingBid: number;
+      }
+    | {
+          /**
            * CR 702.16j — "you gain protection from everything
            * until your next turn": the controller is protected from every
            * object for the Op's intrinsic span (cleared at the start of their

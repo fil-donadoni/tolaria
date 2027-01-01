@@ -29,6 +29,11 @@ import { HOTKEYS } from "~/lib/hotkeys";
  *  is a substantive answer — Void naming 0 destroys every mana-value-0
  *  artifact and creature. Hence the label consults `paysMana`.
  *
+ *  A BID in a life bidding (`bidding`, issue #15477) has the high bid as its
+ *  floor, and answering the floor lets that bid stand: the button says so
+ *  ("Let 3 stand") rather than "Choose 3", and reads "Bid N" above it. The
+ *  prompt is raised for whichever seat bids next, caster or not.
+ *
  *  Stateless w.r.t. the game — the parent owns the submit mutation and the
  *  in-flight `disabled` gate (project-wide: buttons firing a Convex mutation
  *  disable while it's in flight). */
@@ -36,12 +41,14 @@ export default function NumberAmountInput({
     min,
     max,
     paysMana,
+    bidding = false,
     disabled,
     onSubmit,
 }: {
     min: number;
     max: number;
     paysMana: boolean;
+    bidding?: boolean;
     disabled: boolean;
     onSubmit: (amount: number) => void;
 }) {
@@ -126,12 +133,21 @@ export default function NumberAmountInput({
                 keycap={isDecline ? HOTKEYS.skip : undefined}
                 onClick={submit}
             >
-                {paysMana
-                    ? amount === 0
-                        ? "Decline"
-                        : `Pay ${amount}`
-                    : `Choose ${amount}`}
+                {confirmLabel(amount, min, paysMana, bidding)}
             </Button>
         </div>
     );
+}
+
+/** The confirm button's words for `amount`: a decline or a payment for a
+ *  paying nomination, a stand or a top for a bid, a plain choice otherwise. */
+function confirmLabel(
+    amount: number,
+    min: number,
+    paysMana: boolean,
+    bidding: boolean
+): string {
+    if (paysMana) return amount === 0 ? "Decline" : `Pay ${amount}`;
+    if (bidding) return amount === min ? `Let ${min} stand` : `Bid ${amount}`;
+    return `Choose ${amount}`;
 }

@@ -8688,6 +8688,9 @@ export interface SpellContext {
         /** The answer is hidden from the other players (CR 101.1 over
          *  101.4b): it never crosses the wire to them. */
         secret?: true;
+        /** A bid in a life bidding (`bidLife`): answering `min` lets the high
+         *  bid stand. Stamped on the entry as `bidding`. */
+        bidding?: true;
         /** Spend the nominated amount as generic mana (CR 107.3f). Omit for a
          *  bare nomination that spends nothing. */
         payMana?: true;
@@ -25691,6 +25694,44 @@ export type EffectOp =
           max?: EffectValue;
           /** REQUIRED — the NUMERIC binding name (`"$n"`), the nominated
            *  amount. */
+          bind: string;
+      }
+    /** A LIFE BIDDING between the resolving controller and `rival` (Mages'
+     *  Contest: "You and target spell's controller bid life. You start the
+     *  bidding with a bid of 1. In turn order, each player may top the high
+     *  bid. The bidding ends if the high bid stands. The high bidder loses
+     *  life equal to the high bid."). The Comprehensive Rules define no
+     *  bidding; the card's own text is the whole procedure, built on CR 107.1
+     *  (an integer answer) and CR 119.3 (life loss).
+     *
+     *  The controller opens with `openingBid` — no choice. Then the bidders
+     *  alternate, the rival first, each raising a `number-pick` Pending Choice
+     *  flagged `bidding` whose floor is the current high bid: answering
+     *  exactly the high bid lets it stand and ends the bidding, anything
+     *  higher tops it and passes the turn to the other bidder. Each round
+     *  suspends once and replays its stored answer under `${bind}#<round>`, so
+     *  a resumed execution walks the earlier rounds again without asking.
+     *  `numberChoiceRange` (and its `MAX_CHOSEN_NUMBER` cap) is the only
+     *  authority on the range; every top strictly raises the bid, so the
+     *  bidding ends in at most that many rounds. When `rival` is the
+     *  controller, or is gone, nobody can top the opening bid.
+     *
+     *  Once the bidding ends the high bidder loses life equal to the high bid
+     *  (`SpellContext.loseLife`). `bind` (REQUIRED) is a BOOLEAN binding, true
+     *  iff the controller won — the "If you win the bidding, …" an `if` reads.
+     *
+     *  Not here: "each player may bid life" among every player, and a
+     *  chosen opening bid ("a bid of any number", Illicit Auction, Pain's
+     *  Reward) — those cards also need the winner as a player binding, an
+     *  axis of variation no shipped card shows yet. */
+    | {
+          op: "bidLife";
+          /** The other bidder (Mages' Contest: the target spell's
+           *  controller, `{ controllerOf: { target: 0 } }`). */
+          rival: EffectPlayerRef;
+          /** The controller's opening bid, a positive literal. */
+          openingBid: number;
+          /** REQUIRED — the boolean binding, true iff the controller won. */
           bind: string;
       }
     /** CR 701.6a — counter the announced target spell (remove it from the

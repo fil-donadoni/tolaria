@@ -8492,6 +8492,19 @@ const OP_SCHEMAS: OpSchemaTable = {
             return [];
         },
     },
+    // A life bidding (issue #15477): the controller opens with a positive
+    // literal bid, the rival and the controller then top it in turns. `bind`
+    // is REQUIRED — the boolean "If you win the bidding" read; a bidding whose
+    // winner nothing reads is only a life loss. The opening bid stays a
+    // literal: no shipped card computes it, and a chosen one ("a bid of any
+    // number") is a different shape (`EffectOp` doc comment).
+    bidLife: {
+        required: {
+            rival: isPlayerRef,
+            openingBid: isPositiveInt,
+            bind: bindingDeclaration("boolean"),
+        },
+    },
     // if — the `if` structural construct (ADR 0045, issue #806). `predicate`
     // shape is checked here; branch Op validity and predicate binding
     // references are checked by the recursive branch / ordered ref passes.

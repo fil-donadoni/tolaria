@@ -110,6 +110,9 @@ export const RAISES_RESOLUTION_CHOICE: Record<EffectOp["op"], boolean> = {
     // CR 107.1c (issue #1421) — the bare nomination raises the SAME
     // `number-pick` choice, minus the payment, and suspends identically.
     chooseNumber: true,
+    // A life bidding raises one `bidding` number-pick per round and suspends
+    // on each (issue #15477).
+    bidLife: true,
     optionChoice: true,
     putBack: true,
     rangedTopdeck: true,
