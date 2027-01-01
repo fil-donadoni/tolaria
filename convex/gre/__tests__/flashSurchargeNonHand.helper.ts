@@ -98,6 +98,13 @@ export const MECHANISMS: Mechanism[] = [
         surcharge: 2,
     },
     {
+        name: "an exile grant at the printed cost",
+        zone: "exile",
+        card: { castableFromExileBy: "p1" },
+        base: 5,
+        surcharge: 2,
+    },
+    {
         name: "madness (CR 702.35a)",
         zone: "exile",
         variant: { madness: { W: 1 } },
