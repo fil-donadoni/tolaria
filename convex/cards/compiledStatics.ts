@@ -334,6 +334,11 @@ export type CompiledStaticCondition =
      *  `counterType`. Read off the source alone, so it can gate a predicate
      *  that is never handed the board (`ability-loss`). */
     | { readonly kind: "source-has-counter"; readonly counterType: string }
+    /** CR 303.4b + CR 611.3a — "As long as enchanted permanent is red or
+     *  green, …": the SOURCE's host (the permanent it is attached to) matches
+     *  `filter`, its colours read live (layer 5, CR 613.1e). An unattached
+     *  source has no host, and the condition is false. */
+    | { readonly kind: "host-matches"; readonly filter: PermanentFilter }
     /** CR 702.178a — "Max speed — <static ability>": the object has the
      *  ability only as long as its controller's speed is 4 (CR 702.179e). */
     | { readonly kind: "you-have-max-speed" }
@@ -685,6 +690,9 @@ export type CompiledStaticEffect =
     | ({
           readonly kind: "triggered-grant";
           readonly abilityId: string;
+          /** CR 611.3a — "As long as enchanted permanent is red or green,
+           *  it has '…'". */
+          readonly condition?: CompiledStaticCondition;
       } & CompiledStaticScope)
     /**
      * CR 508.1c — "Enchanted creature can't attack." / CR 509.1b — "…can't
@@ -1076,6 +1084,13 @@ function staticConditionHolds(
     if (condition.kind === "source-has-counter") {
         return sourceHasCounter(source, condition.counterType);
     }
+    if (condition.kind === "host-matches") {
+        const host = hostOf(source, state);
+        return (
+            host !== undefined &&
+            filterMatches(condition.filter, host, source, ctx, state)
+        );
+    }
     if (condition.kind === "you-have-max-speed") {
         const controller = state.players.find(
             (p) => p.id === source.controllerId
@@ -1341,6 +1356,22 @@ function conditionOf(condition: CompiledStaticCondition | undefined): {
         condition: (source, state, ctx) =>
             staticConditionHolds(condition, source, state, ctx),
     };
+}
+
+/** CR 303.4b — the permanent `source` is attached to, if it is on the
+ *  battlefield. */
+function hostOf(
+    source: PermanentView,
+    state: StaticEffectStateView
+): PermanentView | undefined {
+    const hostId = source.attachedTo;
+    if (hostId === undefined) return undefined;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const found = playerList[i].battlefield.find((c) => c.id === hostId);
+        if (found !== undefined) return found;
+    }
+    return undefined;
 }
 
 /** CR 122.1 — whether `source` carries a counter of `counterType`. */
@@ -1812,6 +1843,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 applies: scopePredicate(descriptor),
                 abilityId: descriptor.abilityId,
                 ...counterGate(descriptor),
+                ...conditionOf(descriptor.condition),
             };
         case "attack-restriction":
             return {

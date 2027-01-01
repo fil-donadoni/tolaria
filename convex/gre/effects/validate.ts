@@ -4220,8 +4220,10 @@ function isDynamicMayPayManaCost(value: unknown): boolean {
     // already forces it to be the only other key).
     if ("manaCostOf" in obj) {
         // A bare picks ref, or an `$event` ref (issue #4335 — a SPELL_CAST
-        // trigger's `$event.spell`, "pay that spell's mana cost"); the ordered
-        // ref pass checks the `$event` field is a stack object.
+        // trigger's `$event.spell`, "pay that spell's mana cost"), or
+        // `$source` ("pay its mana cost", the ability's own source — a bare
+        // `$word`, so `isBarePicksRef` admits its shape); the ordered ref
+        // pass checks each family.
         if (!isBarePicksRef(obj.manaCostOf) && !isEventRefValue(obj.manaCostOf))
             return false;
     } else if ("mana" in obj) {
@@ -9285,7 +9287,8 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
                         // earlier `choice` Op selected. Its `$event` form is
                         // a stack object (issue #4335), routed below.
                         (keyHint === "manaCostOf" &&
-                            !obj.ref.startsWith("$event.")) ||
+                            !obj.ref.startsWith("$event.") &&
+                            obj.ref !== "$source") ||
                         // `grantCastFromExile`'s `card` field (issue #1156)
                         // — a bare picks ref naming a `choice` Op's bind or
                         // an exile's `bindAll`; the grant reaches every card.
@@ -9331,9 +9334,14 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
                               // `mayPay.cost.manaCostOf` as `$event.spell`
                               // (issue #4335) — read off the spell ON THE
                               // STACK by `resolveStackObjectRef`.
-                              keyHint === "manaCostOf"
+                              (keyHint === "manaCostOf" &&
+                                  obj.ref !== "$source")
                             ? "stack-object"
                             : keyHint === "target" ||
+                                // `mayPay.cost.manaCostOf` as `$source` —
+                                // "pay ITS mana cost", the ability's own
+                                // source on the battlefield.
+                                keyHint === "manaCostOf" ||
                                 keyHint === "to" ||
                                 keyHint === "of" ||
                                 // `moveCounters.onto` (issue #11428) — the

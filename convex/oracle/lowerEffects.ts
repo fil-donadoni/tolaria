@@ -11691,14 +11691,25 @@ function lowerSacrificeFrame(
         if (frame.unless === undefined)
             return lowered([{ op: "sacrifice", target: target.value }]);
         const bind = walk.nextBind("may");
+        const payment = frame.unless;
         return lowered([
-            {
-                op: "mayPay",
-                player: "controller",
-                cost: lowerUnlessPayment(frame.unless),
-                prompt: unlessPaymentPrompt(frame.unless, site.selfName),
-                bind,
-            },
+            payment.kind === "own-mana-cost"
+                ? {
+                      // CR 202.1a / 118.6 — the source's own printed cost,
+                      // unreduced; read as the ability resolves.
+                      op: "mayPay",
+                      player: "controller",
+                      cost: { manaCostOf: { ref: "$source" }, reducedBy: 0 },
+                      prompt: "Pay its mana cost, or sacrifice it?",
+                      bind,
+                  }
+                : {
+                      op: "mayPay",
+                      player: "controller",
+                      cost: lowerUnlessPayment(payment),
+                      prompt: unlessPaymentPrompt(payment, site.selfName),
+                      bind,
+                  },
             {
                 op: "if",
                 predicate: { not: { binding: bind } },

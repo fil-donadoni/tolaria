@@ -396,6 +396,13 @@ export type PairFateIR =
           readonly count: number;
       };
 
+/** CR 202.1a + CR 118.12a — "sacrifice this permanent unless you pay its mana
+ *  cost": the payment is the SOURCE's own printed mana cost, read as the
+ *  ability resolves. One with no mana cost is unpayable (CR 118.6). */
+export interface OwnManaCostPaymentIR {
+    readonly kind: "own-mana-cost";
+}
+
 /**
  * CR 608.2c — one sentence reading a card just exiled: what happens when it was
  * a creature card, or (`creature: false`, "a noncreature card") when it was not.
@@ -524,7 +531,7 @@ export type FrameIR =
            *  instead, and the sacrifice happens only when they do not. Read
            *  on the source (or the pronoun for it) only: the payer and the
            *  owner of the loss are the same player. */
-          readonly unless?: UnlessPaymentIR;
+          readonly unless?: UnlessPaymentIR | OwnManaCostPaymentIR;
       }
     | {
           /**
@@ -3522,6 +3529,8 @@ function isAnnouncedGraveyardCard(object: MoveObjectIR): boolean {
 
 /** CR 118.12a — where the sacrifice frame's payment rider begins. */
 const UNLESS = " unless ";
+/** CR 202.1a — the rider naming the sacrificed object's own mana cost. */
+const OWN_MANA_COST_RIDER = "you pay its mana cost";
 /** CR 101.4 — "of their choice" names the chooser the edict already has
  *  (the rule's own example, "Each player sacrifices a creature", has each
  *  player choose). Read behind a player head only: the imperative has no
@@ -3718,7 +3727,7 @@ function readSacrificeMember(
         player = ref.value;
         rest = head[3]!;
     }
-    let unless: UnlessPaymentIR | undefined;
+    let unless: UnlessPaymentIR | OwnManaCostPaymentIR | undefined;
     const unlessAt = rest.indexOf(UNLESS);
     if (unlessAt !== -1) {
         const rider = rest.slice(unlessAt + UNLESS.length);
@@ -3731,22 +3740,27 @@ function readSacrificeMember(
                 `"unless ${rider}" — only "unless you <payment>" is a rider the sacrifice frame reads`,
                 rider
             );
-        const payment = readUnlessPayment(
-            rider.slice("you ".length),
-            ctx as RuleContext
-        );
-        if (!payment.ok) return payment;
-        // A typed discard ("unless you discard a land card") has no fixture
-        // on this frame: it is the `discard` frame's payment (issue #8589).
-        if (
-            payment.value.kind === "discard-card" &&
-            Object.keys(payment.value.filter).length > 0
-        )
-            return fail(
-                `"unless ${rider}" — a typed discard is not a payment the sacrifice frame reads`,
-                rider
+        if (rider === OWN_MANA_COST_RIDER) {
+            unless = { kind: "own-mana-cost" as const };
+        } else {
+            const payment = readUnlessPayment(
+                rider.slice("you ".length),
+                ctx as RuleContext
             );
-        unless = payment.value;
+            if (!payment.ok) return payment;
+            // A typed discard ("unless you discard a land card") has no
+            // fixture on this frame: it is the `discard` frame's payment
+            // (issue #8589).
+            if (
+                payment.value.kind === "discard-card" &&
+                Object.keys(payment.value.filter).length > 0
+            )
+                return fail(
+                    `"unless ${rider}" — a typed discard is not a payment the sacrifice frame reads`,
+                    rider
+                );
+            unless = payment.value;
+        }
         rest = rest.slice(0, unlessAt);
     }
     if (!imperative && rest.endsWith(OF_THEIR_CHOICE))
@@ -3757,6 +3771,18 @@ function readSacrificeMember(
     // "sacrifice a creature unless …" is not a printed form.
     if (unless !== undefined && object.value.kind !== "named")
         return fail("only the source is sacrificed unless paid for", rest);
+    // CR 202.1a — "its mana cost" is the sacrificed object's, read only when
+    // that object is the source itself ("this creature"): the pronoun in
+    // "sacrifice it unless you pay its mana cost" names an object the
+    // payment cannot bind.
+    if (
+        unless?.kind === "own-mana-cost" &&
+        (object.value.kind !== "named" || object.value.subject.kind !== "self")
+    )
+        return fail(
+            `"${rest}" — only the source's own mana cost is a payment the sacrifice frame reads`,
+            rest
+        );
     // CR 701.21a — a named permanent is the controller's to sacrifice; the
     // player reference belongs to the edict ("target player sacrifices a
     // creature"), never to "target player sacrifices it".

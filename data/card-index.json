@@ -33653,6 +33653,16 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Disruption Aura",
+        "scryfallId": "864b6f7e-4e08-465d-b9c7-d1a167850cf9",
+        "oracleId": "af8fba92-f7e5-485d-a1da-a30c46a3992e",
+        "firstSet": "5dn",
+        "firstPrintId": "864b6f7e-4e08-465d-b9c7-d1a167850cf9",
+        "firstPrintSet": "5dn",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Disruptive Pitmage",
         "scryfallId": "5b0d9c2f-356c-4f27-8560-8ffceadac31c",
         "oracleId": "c7a60f81-f7cb-4fd7-b422-963290964069",
@@ -41550,6 +41560,16 @@
         "firstPrintId": "71a48d0c-1e5b-43f2-8974-e2e5bb06310d",
         "firstPrintSet": "stx",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Essence Leak",
+        "scryfallId": "9099b2e6-9ed8-4a9c-97ca-77cc47678228",
+        "oracleId": "cb02daf6-9013-4ccc-bf1f-773b757ac468",
+        "firstSet": "inv",
+        "firstPrintId": "9099b2e6-9ed8-4a9c-97ca-77cc47678228",
+        "firstPrintSet": "inv",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -94297,6 +94317,16 @@
         "oracleId": "8d8981df-4cdc-4fd4-acd8-095fa3281281",
         "firstSet": "usg",
         "firstPrintId": "986b6708-5ed4-4085-b9b7-d359b2d5b26f",
+        "firstPrintSet": "usg",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Pendrell Flux",
+        "scryfallId": "34847e03-c529-415e-9d49-fd4647ca8892",
+        "oracleId": "fe902db2-3b1d-4266-88eb-307f878fc317",
+        "firstSet": "usg",
+        "firstPrintId": "34847e03-c529-415e-9d49-fd4647ca8892",
         "firstPrintSet": "usg",
         "rarity": "common",
         "source": "compiled"
