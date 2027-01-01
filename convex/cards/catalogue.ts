@@ -706,6 +706,28 @@ export const resolveCardName = (id: string): string | null =>
     tryGetDefinition(id)?.name ??
     null;
 
+/** The id a banlist or deck row's NAME places — exactly
+ *  `tryGetPlaceableCardByName(name)?.id`, read from the name index alone, so
+ *  a list of names is resolved with no packed block opened. */
+export const placeableCatalogueIdByName = (
+    name: string
+): { id: string } | null => {
+    const id = catalogueIdByName(name);
+    if (id === null) return null;
+    const placeable = isTwinDefinitionId(id) ? modalBackFaceParentId(id) : id;
+    return placeable === undefined ? null : { id: placeable };
+};
+
+/** Whether `id` is a catalogue card whose definition THIS graph can serve,
+ *  read from the Definition Index: no definition is built to answer. False
+ *  for a Print ID, a derived face, a token and a card not yet resident. */
+export const isResidentCatalogueId = (id: string): boolean => {
+    const entry = handWrittenEntryById.get(id);
+    return entry === undefined
+        ? isCompiledRowResident(id)
+        : setModuleSource.resident(entry[2]) !== undefined;
+};
+
 /** CR 716.4 / 716.2c — `tryGetCardByName` restricted to names that can be
  *  PLACED as a card: a printed catalogue card, never an inset spell's twin.
  *
@@ -898,7 +920,40 @@ export const hasAnyNumberOfCopies = (
     def: Pick<CardDefinition, "deckConstructionAbility">
 ): boolean => def.deckConstructionAbility === "any-number-of-copies";
 
+/** The names of the cards with the Basic supertype (CR 205.4c). A card's
+ *  Basic flag is asked of every deck entry, so it is answered from the name
+ *  the index already holds; `deckLegalityReads.test.ts` proves the set equal
+ *  to the catalogue's own supertypes. */
+const BASIC_CARD_NAMES: ReadonlySet<string> = new Set([
+    ...["Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"].flatMap(
+        (name) => [name, `Snow-Covered ${name}`]
+    ),
+    "Barry's Land",
+]);
+
+/** A deck entry's construction metadata. For a catalogue card the id, name,
+ *  Set and Basic flag come from the Definition Index; `rarity` and
+ *  `anyNumberOfCopies` live on the definition and are read only when a rule
+ *  asks. Judging a list of decks therefore opens no packed block, which is
+ *  what keeps `decks.list` inside a query's one second of CPU. */
 export const resolveDeckCardMeta = (cardId: string): DeckCardMeta | null => {
+    if (isResidentCatalogueId(cardId)) {
+        const name = resolveCardName(cardId)!;
+        return {
+            cardId,
+            name,
+            setCode: setCodeOf(cardId) ?? "",
+            isBasic: BASIC_CARD_NAMES.has(name),
+            get rarity() {
+                return tryGetDefinition(cardId)!.rarity;
+            },
+            get anyNumberOfCopies() {
+                return hasAnyNumberOfCopies(tryGetDefinition(cardId)!)
+                    ? (true as const)
+                    : undefined;
+            },
+        };
+    }
     const def = tryGetDefinition(cardId);
     if (!def) return null;
     const isBasic = def.supertypes?.includes("Basic") ?? false;
