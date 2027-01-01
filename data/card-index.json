@@ -9038,6 +9038,16 @@
         "source": "compiled"
     },
     {
+        "name": "Balustrade Spy",
+        "scryfallId": "df8a3f05-864d-401d-a2f1-5f58358fe089",
+        "oracleId": "39b4a47a-df51-4bd9-9a20-43ac80a5d352",
+        "firstSet": "gtc",
+        "firstPrintId": "df8a3f05-864d-401d-a2f1-5f58358fe089",
+        "firstPrintSet": "gtc",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bamboo Grove Archer",
         "scryfallId": "8b43bb9f-1b84-41cc-a4f9-5875ae6d207c",
         "oracleId": "657f6318-aa09-46f1-ab69-896b17a48950",
@@ -24872,6 +24882,16 @@
         "source": "compiled"
     },
     {
+        "name": "Consuming Aberration",
+        "scryfallId": "6354de66-f7f8-4e33-98d0-52624d3d7828",
+        "oracleId": "9b55fb72-237d-4935-b645-8ebc6eb4140e",
+        "firstSet": "gtc",
+        "firstPrintId": "6354de66-f7f8-4e33-98d0-52624d3d7828",
+        "firstPrintSet": "gtc",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Consuming Aetherborn",
         "scryfallId": "7311ade8-eb75-40f8-b018-668762aa3b77",
         "oracleId": "4d472308-5bc7-4a3c-81b5-0a757f00d9e2",
@@ -32243,6 +32263,16 @@
         "firstSet": "dmu",
         "firstPrintId": "4f7862ef-2c8d-4d28-9e50-7cc41861f245",
         "firstPrintSet": "dmu",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Destroy the Evidence",
+        "scryfallId": "bca53097-108d-457e-831c-e3d6cb499a41",
+        "oracleId": "79aa86f5-bee4-498c-a0cd-719c05b136b2",
+        "firstSet": "rtr",
+        "firstPrintId": "bca53097-108d-457e-831c-e3d6cb499a41",
+        "firstPrintSet": "rtr",
         "rarity": "common",
         "source": "compiled"
     },
@@ -82927,6 +82957,16 @@
         "firstPrintId": "0ae0c536-612d-4916-a8da-5aaaf14218b1",
         "firstPrintSet": "thb",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Mirko Vosk, Mind Drinker",
+        "scryfallId": "d37cdd3e-4303-4391-aff4-4a543e65a836",
+        "oracleId": "469da932-8186-4e54-a858-cfc72c4ded96",
+        "firstSet": "dgm",
+        "firstPrintId": "d37cdd3e-4303-4391-aff4-4a543e65a836",
+        "firstPrintSet": "dgm",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -139030,6 +139070,16 @@
         "source": "compiled"
     },
     {
+        "name": "Treasure Hunt",
+        "scryfallId": "ce73b174-2448-4914-bca3-70564191da16",
+        "oracleId": "05079479-86a6-4041-a395-83d325b6ddb7",
+        "firstSet": "wwk",
+        "firstPrintId": "ce73b174-2448-4914-bca3-70564191da16",
+        "firstPrintSet": "wwk",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Treasure Hunter",
         "scryfallId": "06452630-621b-498e-8f25-ecfe544d4213",
         "oracleId": "71ae3bc0-28da-4e91-bffd-a49fe545b7a9",
@@ -141422,6 +141472,16 @@
         "firstSet": "mkm",
         "firstPrintId": "a67a4c5e-215b-4f03-87f7-c1af4f9f0a63",
         "firstPrintSet": "mkm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Undercity Informer",
+        "scryfallId": "822d0f73-cfb0-41d9-b4eb-09c605112a13",
+        "oracleId": "ccf5a0d4-69e8-4607-a76c-cfca336899e4",
+        "firstSet": "gtc",
+        "firstPrintId": "822d0f73-cfb0-41d9-b4eb-09c605112a13",
+        "firstPrintSet": "gtc",
         "rarity": "uncommon",
         "source": "compiled"
     },
