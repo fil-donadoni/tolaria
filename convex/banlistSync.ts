@@ -193,6 +193,8 @@ const SCRYFALL_QUERIES: Record<
     standard: [{ status: "banned", query: "banned:standard" }],
     // Legacy too: Banned list only (no Restricted list).
     legacy: [{ status: "banned", query: "banned:legacy" }],
+    // Pauper: Banned list only (no Restricted list).
+    pauper: [{ status: "banned", query: "banned:pauper" }],
     // Vintage has both lists: banned (101) and restricted (52).
     vintage: [
         { status: "banned", query: "banned:vintage" },

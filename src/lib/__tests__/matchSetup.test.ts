@@ -206,6 +206,7 @@ describe("matchFormatOptions — step 3", () => {
             ["standard", 0],
             ["legacy", 0],
             ["vintage", 0],
+            ["pauper", 0],
         ]);
         expect(options[0].hint).toBe("Admits every Arena deck · 3 decks");
         expect(options[2].hint).toBe("1 deck");

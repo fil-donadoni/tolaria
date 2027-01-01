@@ -61,6 +61,7 @@ const formatValidator = v.union(
     v.literal("standard"),
     v.literal("legacy"),
     v.literal("vintage"),
+    v.literal("pauper"),
     v.literal("limited"),
     v.literal("manual")
 );
