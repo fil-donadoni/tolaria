@@ -466,6 +466,52 @@ describe("spell slot — flashback (CR 702.34a)", () => {
         });
     });
 
+    it('reads a counted "Sacrifice three creatures" (CR 118.8)', () => {
+        const def = compiled(
+            spellCard({
+                typeLine: "Sorcery",
+                oracleText:
+                    "Draw a card.\nFlashback—Sacrifice three creatures.",
+            })
+        );
+        expect(def.flashback).toEqual({
+            sacrifice: { types: ["Creature"] },
+            sacrificeCount: 3,
+        });
+    });
+
+    it('reads a "Tap N untapped <filter> you control" leg, colour included (CR 118.8)', () => {
+        const white = compiled(
+            spellCard({
+                typeLine: "Sorcery",
+                oracleText:
+                    "Draw a card.\nFlashback—Tap three untapped white creatures you control.",
+            })
+        );
+        expect(white.flashback).toEqual({
+            tap: {
+                filter: {
+                    types: ["Creature"],
+                    colors: ["W"],
+                    controllerRelation: "you",
+                },
+                count: 3,
+            },
+        });
+        const single = compiled(
+            spellCard({
+                oracleText:
+                    "Draw a card.\nFlashback—Tap an untapped creature you control.",
+            })
+        );
+        expect(single.flashback).toEqual({
+            tap: {
+                filter: { types: ["Creature"], controllerRelation: "you" },
+                count: 1,
+            },
+        });
+    });
+
     it('reads the em-dash form\'s "Pay N life" leg beside the mana (CR 119.4)', () => {
         const def = compiled(
             spellCard({

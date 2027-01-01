@@ -26,18 +26,24 @@ import type { Color, FlashbackCost, ManaCost } from "../cards/types";
 import { tryGetDefinition } from "../cards";
 import { isExileCostEligible } from "../cards/exileCostEligibility";
 import type { CardInstanceState, PlayerState } from "./state/declarations";
+import type { SacrificeRequirement } from "./sacrificeChoice";
 
 /** The flashback-only NON-mana additional cost (sacrifice a permanent and/or
  *  exile a card from hand), independent of the mana portion (CR 702.34a). */
 export type FlashbackAdditionalCost = Pick<
     FlashbackCost,
-    "sacrifice" | "exileFromHand" | "life" | "discard"
+    | "sacrifice"
+    | "sacrificeCount"
+    | "tap"
+    | "exileFromHand"
+    | "life"
+    | "discard"
 >;
 
 /** A raw `flashback` value may be a bare {@link ManaCost} (mana-only flashback,
  *  Faithless Looting) or the generalized {@link FlashbackCost} shape carrying a
  *  non-mana component (Lava Dart). This discriminant is exact: a `FlashbackCost`
- *  is the only shape with a `mana`/`sacrifice`/`exileFromHand`/`life`/`discard` key, and a
+ *  is the only shape with a `mana`/`sacrifice`/`tap`/`exileFromHand`/`life`/`discard` key, and a
  *  `ManaCost` never has one (its keys are colour/generic/X pips). */
 function isFlashbackCostShape(
     raw: ManaCost | FlashbackCost
@@ -45,6 +51,7 @@ function isFlashbackCostShape(
     return (
         "mana" in raw ||
         "sacrifice" in raw ||
+        "tap" in raw ||
         "exileFromHand" in raw ||
         "life" in raw ||
         "discard" in raw
@@ -102,6 +109,7 @@ export function getFlashbackAdditionalCost(
     if (!fb) return undefined;
     if (
         fb.sacrifice === undefined &&
+        fb.tap === undefined &&
         fb.exileFromHand === undefined &&
         fb.life === undefined &&
         fb.discard === undefined
@@ -110,6 +118,11 @@ export function getFlashbackAdditionalCost(
     }
     return {
         ...(fb.sacrifice !== undefined ? { sacrifice: fb.sacrifice } : {}),
+        ...(fb.sacrificeCount !== undefined
+            ? { sacrificeCount: fb.sacrificeCount }
+            : {}),
+        // CR 702.34a / 118.8 — "Tap N untapped <filter>" (Battle Screech).
+        ...(fb.tap !== undefined ? { tap: fb.tap } : {}),
         ...(fb.exileFromHand !== undefined
             ? { exileFromHand: fb.exileFromHand }
             : {}),
@@ -118,6 +131,31 @@ export function getFlashbackAdditionalCost(
         // CR 702.34a flashback, CR 701.9a discard — "Discard a card" (Twinned Vision).
         ...(fb.discard !== undefined ? { discard: fb.discard } : {}),
     };
+}
+
+/** CR 702.34a / 118.8 — the flashback cost's permanent legs as requirements of
+ *  the cast's one permanent-cost selection: the sacrifice ("Sacrifice three
+ *  creatures") and the tap ("Tap three untapped white creatures you control").
+ *  The tap requirement only ever takes an UNTAPPED permanent, whatever its
+ *  filter says. The ONE builder the announcement (`game.ts`), the Bot's cast
+ *  picks (`castCostPicks.ts`) and the castability gate (`rules.ts`) share, so
+ *  the three can never charge different legs. Not snapshot-flagged: no
+ *  flashback resolution reads a sacrificed permanent. */
+export function flashbackPermanentRequirements(
+    add: FlashbackAdditionalCost | undefined
+): SacrificeRequirement[] {
+    const out: SacrificeRequirement[] = [];
+    if (add?.sacrifice) {
+        out.push({ filter: add.sacrifice, count: add.sacrificeCount ?? 1 });
+    }
+    if (add?.tap) {
+        out.push({
+            filter: { ...add.tap.filter, tapped: false },
+            count: add.tap.count,
+            action: "tap",
+        });
+    }
+    return out;
 }
 
 /** True iff `card` currently has a Flashback cost of any shape — mana-only,

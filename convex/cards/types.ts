@@ -325,8 +325,19 @@ export interface FlashbackCost {
     /** CR 702.34a / 118.5 — "Sacrifice a <filter>" flashback-only additional
      *  cost (Lava Dart: "Sacrifice a Mountain"). The caster picks WHICH matching
      *  permanent to sacrifice through the unified sacrificeChoice layer — never
-     *  auto-picked. Exactly one permanent is sacrificed per flashback cast. */
+     *  auto-picked. {@link sacrificeCount} permanents are sacrificed per
+     *  flashback cast (one when absent). */
     sacrifice?: PermanentFilter;
+    /** CR 702.34a / 118.8 — how many permanents the {@link sacrifice} leg
+     *  takes ("Sacrifice three creatures", Dread Return). Absent = 1. */
+    sacrificeCount?: number;
+    /** CR 702.34a / 118.8 — "Tap N untapped <filter> you control" (Battle
+     *  Screech, Group Project). The caster picks WHICH permanents through the
+     *  same permanent-cost selection as {@link sacrifice}, as a `"tap"`
+     *  requirement; they stay on the battlefield, tapped. The cost has no {T}
+     *  symbol, so a summoning-sick creature may pay it (CR 302.6). The
+     *  untapped clause is the engine's to add, never the filter's. */
+    tap?: { filter: PermanentFilter; count: number };
     /** CR 702.34a / 118.5 — "Exile a <colour> card from your hand" flashback-only
      *  additional cost. The caster exiles exactly one matching card from their
      *  own hand via the flashback exile-cost picker. `color` filters the

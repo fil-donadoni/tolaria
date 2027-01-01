@@ -504,6 +504,7 @@ export function lowerFlashback(
     // row reading like the cards beside it.
     if (
         cost.sacrifice === undefined &&
+        cost.tap === undefined &&
         cost.life === undefined &&
         cost.discard === undefined
     ) {
@@ -514,6 +515,10 @@ export function lowerFlashback(
     const full: FlashbackCost = {};
     if (cost.mana !== undefined) full.mana = cost.mana;
     if (cost.sacrifice !== undefined) full.sacrifice = cost.sacrifice;
+    if (cost.sacrificeCount !== undefined)
+        full.sacrificeCount = cost.sacrificeCount;
+    if (cost.tap !== undefined)
+        full.tap = { filter: cost.tap.filter, count: cost.tap.count };
     if (cost.life !== undefined) full.life = cost.life;
     if (cost.discard !== undefined)
         full.discard = { count: cost.discard.count };

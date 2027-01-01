@@ -661,6 +661,8 @@ const flashbackLine: Rule<SlotIR> = rule<SlotIR>("flashback", (span, ctx) => {
     const out: {
         mana?: ManaCost;
         sacrifice?: PermanentFilter;
+        sacrificeCount?: number;
+        tap?: { filter: PermanentFilter; count: number };
         life?: number;
         exileXFromGraveyard?: { color?: Color };
         discard?: { count: number };
@@ -670,13 +672,14 @@ const flashbackLine: Rule<SlotIR> = rule<SlotIR>("flashback", (span, ctx) => {
             out.mana = atom.mana;
             continue;
         }
-        // CR 702.34a flashback — of `FlashbackCost`'s two non-mana components, a CR 701.21a
-        // sacrifice filter is the one this grammar can reach: the shared cost
+        // CR 702.34a flashback — a CR 701.21a sacrifice of any count ("Sacrifice
+        // a Mountain", "Sacrifice three creatures"): the cast's permanent-cost
+        // selection takes `sacrificeCount` of them. The shared cost
         // sub-grammar has no exile-from-HAND atom, so `exileFromHand` has no
-        // atom that could lower into it. Every other atom the shared cost
-        // grammar can read has nowhere to go on the flashback cast path, and
-        // an unpaid cost is an unbounded bug (see `shared/cost.ts`).
-        if (atom.kind === "sacrifice-other" && atom.count === 1) {
+        // atom that could lower into it. Every atom not read below has nowhere
+        // to go on the flashback cast path, and an unpaid cost is an unbounded
+        // bug (see `shared/cost.ts`).
+        if (atom.kind === "sacrifice-other") {
             // `excludeSource` is resolved on activation costs only: refuse it.
             if (atom.filter.excludeSource === true)
                 return fail(
@@ -684,6 +687,15 @@ const flashbackLine: Rule<SlotIR> = rule<SlotIR>("flashback", (span, ctx) => {
                     span
                 );
             out.sacrifice = atom.filter;
+            if (atom.count !== 1) out.sacrificeCount = atom.count;
+            continue;
+        }
+        // CR 702.34a / 118.8 — "Tap three untapped white creatures you
+        // control" (Battle Screech): a `"tap"` requirement of the same
+        // selection. No {T} symbol, so summoning sickness does not bind the
+        // creatures tapped (CR 302.6).
+        if (atom.kind === "tap-other") {
+            out.tap = { filter: atom.filter, count: atom.count };
             continue;
         }
         // CR 702.34a / 119.4 — "Pay N life" (Deep Analysis): the flashback
