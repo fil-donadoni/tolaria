@@ -1139,7 +1139,9 @@ function pronounAntecedent(head: TriggerHeadIR): {
                       ? { ref: "$event.soleAttacker" }
                       : referent === "entering-creature"
                         ? { ref: "$event.instanceId" }
-                        : { ref: "$event.combatant" },
+                        : referent === "tapped-permanent"
+                          ? { ref: "$event.permanentId" }
+                          : { ref: "$event.combatant" },
     };
 }
 

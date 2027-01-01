@@ -1886,6 +1886,8 @@ export function matchSelfHead(span: string): TriggerHeadIR | null {
  *    battlefield (CR 603.6a) and names it, which is not the source.
  *  - `"damage-source"` — the head fires per creature dealing the damage and
  *    names that creature (CR 510.2), which is not the source either.
+ *  - `"tapped-permanent"` — the head fires per permanent becoming tapped
+ *    (CR 701.26a) and names it, which is not the source.
  */
 export function headPronounReferent(
     head: TriggerHeadIR
@@ -1896,6 +1898,7 @@ export function headPronounReferent(
     | "host"
     | "damage-source"
     | "entering-creature"
+    | "tapped-permanent"
     | null {
     // CR 603.2c — a "one or more" head names a set, never one object.
     if ("oneOrMore" in head && head.oneOrMore === true) return null;
@@ -2004,16 +2007,16 @@ export function headPronounReferent(
                 : head.scope === "host"
                   ? "host"
                   : null;
-        // CR 701.26a — the tapped permanent: the source itself, or the
-        // Aura's host (CR 303.4b).
-        // A subject-scoped head names a permanent the event picks, which
-        // "it" never does.
+        // CR 701.26a — the tapped permanent: the source itself, the Aura's
+        // host (CR 303.4b), or behind a subject ("whenever a creature or land
+        // becomes tapped, put a counter on it") the one permanent the firing
+        // names.
         case "becomes-tapped":
             return head.scope === "host"
                 ? "host"
                 : head.scope === "self"
                   ? "source"
-                  : null;
+                  : "tapped-permanent";
         // CR 701.43a — the exerted permanent: the source itself; behind any
         // other subject a permanent the event picks, which "it" never names.
         case "exerted":

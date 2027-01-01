@@ -94,6 +94,9 @@ const WISHING_WELL_TEXT =
 const LEMBAS_TEXT =
     "When this artifact enters, scry 1, then draw a card.\n{2}, {T}, Sacrifice this artifact: You gain 3 life.\nWhen this artifact is put into a graveyard from the battlefield, its owner shuffles it into their library.";
 
+const TEMPORAL_DISTORTION_TEXT =
+    "Whenever a creature or land becomes tapped, put an hourglass counter on it.\nEach permanent with an hourglass counter on it doesn't untap during its controller's untap step.\nAt the beginning of each player's upkeep, remove all hourglass counters from permanents that player controls.";
+
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
 const BESEECH_THE_MIRROR_TEXT =
@@ -32774,6 +32777,88 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 },
             ],
             targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // CR 122.1 + CR 109.5 — "remove all <kind> counters from permanents that
+    // player controls": a sweep of the upkeep's active player's permanents,
+    // each stripped of the kind by its own live tally — a set and a count
+    // the canned smoke scenario cannot seed.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "b0a16783-31c2-4b2a-835d-774dc385f99a",
+            name: "Temporal Distortion",
+            manaCost: "{3}{U}{U}",
+            typeLine: "Enchantment",
+            oracleText: TEMPORAL_DISTORTION_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Temporal Distortion",
+            types: ["Enchantment"],
+            manaCost: { X: 3, U: 2 },
+            oracleText: TEMPORAL_DISTORTION_TEXT,
+            triggerDescriptors: [
+                {
+                    id: "temporal-distortion-trigger",
+                    oracleText:
+                        "Whenever a creature or land becomes tapped, put an hourglass counter on it.",
+                    head: {
+                        kind: "tapped",
+                        scope: "any",
+                        filter: { types: ["Creature", "Land"] },
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "hourglass",
+                            target: { ref: "$event.permanentId" },
+                            count: 1,
+                        },
+                    ],
+                },
+                {
+                    id: "temporal-distortion-trigger-2",
+                    oracleText:
+                        "At the beginning of each player's upkeep, remove all hourglass counters from permanents that player controls.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: { ref: "$event.activePlayerId" },
+                            },
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "remove",
+                                    counter: "hourglass",
+                                    target: { ref: "$each" },
+                                    count: {
+                                        counters: {
+                                            of: { ref: "$each" },
+                                            type: "hourglass",
+                                        },
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "untap-restriction",
+                    id: "temporal-distortion-untap-lock",
+                    oracleText:
+                        "Each permanent with an hourglass counter on it doesn't untap during its controller's untap step.",
+                    filter: { hasCounter: { type: "hourglass" } },
+                    maxUntap: 0,
+                },
+            ],
         },
     },
 ]);

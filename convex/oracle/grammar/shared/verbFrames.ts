@@ -1011,6 +1011,13 @@ export type FrameIR =
           readonly frame: "removeCounters";
           readonly counter: string;
           readonly subject: SubjectIR;
+          /**
+           * CR 122.1 — "remove ALL <kind> counters from <object>": every
+           * counter of the kind, from the source or from each permanent of a
+           * swept set ("all permanents", "permanents that player controls").
+           * An announced target is another form.
+           */
+          readonly all?: true;
       }
     | {
           /**
@@ -2451,6 +2458,29 @@ function singleOrMassSubject(
         : mass;
 }
 
+/**
+ * CR 122.1 — what "remove all <kind> counters from" names: a sweep ("all
+ * permanents"), the permanents of the player the head named ("permanents that
+ * player controls", CR 109.5), or one subject — which the lowering holds to
+ * the source.
+ */
+function removeAllCountersObject(
+    text: string,
+    ctx: Parameters<typeof subjectRule.run>[1]
+): RuleResult<SubjectIR> {
+    const theirs = text.match(THAT_PLAYER_CONTROLS);
+    if (theirs === null) return singleOrMassSubject(text, ctx);
+    const mass = massSubjectRule.run(`all ${theirs[1]!}`, ctx);
+    if (!mass.ok) return mass;
+    if (mass.value.select.controller !== undefined)
+        return fail("two controller clauses", text);
+    return ok({
+        kind: "mass" as const,
+        ...mass.value,
+        thatPlayerControls: true as const,
+    } as SubjectIR);
+}
+
 /** CR 701.10e — one named counter kind, then the object it is doubled on. */
 const DOUBLE_COUNTERS = /^double the number of (\S+) counters on (.+)$/;
 /** CR 701.10a — "double <object>'s <stats> <duration>". */
@@ -2466,6 +2496,10 @@ const DOUBLE_PT_OF =
 const DOUBLE_LIFE_TOTAL = /^double (your|target player's) life total$/;
 /** CR 122.1 — one counter of one named kind, then the object it leaves. */
 const REMOVE_COUNTER = /^remove an? (\S+) counter from (.+)$/;
+/** CR 122.1 — every counter of one named kind, then what it leaves. */
+const REMOVE_ALL_COUNTERS = /^remove all ([a-z]+) counters from (.+)$/;
+/** CR 109.5 — the swept permanents of the player the head named. */
+const THAT_PLAYER_CONTROLS = /^(\S+) that player controls$/;
 /** CR 122.1 — one counter of no printed kind, then the object it leaves. */
 const REMOVE_ANY_COUNTER = /^remove a counter from (.+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
@@ -4848,6 +4882,23 @@ function readMember(
         };
     }
     if (opensFrame("removeCounters", lower)) {
+        const all = lower.match(REMOVE_ALL_COUNTERS);
+        if (all !== null) {
+            const subject = removeAllCountersObject(all[2]!, ctx);
+            if (!subject.ok)
+                return { refused: subject.reason, failure: subject };
+            return {
+                frames: [
+                    {
+                        frame: "removeCounters",
+                        counter: all[1]!,
+                        subject: subject.value,
+                        all: true,
+                    },
+                ],
+                referent,
+            };
+        }
         const read = lower.match(REMOVE_COUNTER);
         if (read === null)
             return { refused: `"${member}" — one counter of one kind is read` };

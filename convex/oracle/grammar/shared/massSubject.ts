@@ -115,6 +115,14 @@ export interface MassSubjectIR {
      * tap sweep that reads the phrase (`effectClause.ts`).
      */
     readonly landControllerControls?: true;
+    /**
+     * CR 109.5 — "permanents THAT PLAYER controls": the swept battlefield is
+     * that of the player the trigger head named ("At the beginning of each
+     * player's upkeep"); the LOWERING writes the head's player as the
+     * selector's `controller`. Set only by the counter removal that reads the
+     * phrase (`verbFrames.ts`).
+     */
+    readonly thatPlayerControls?: true;
 }
 
 /** " with mana value X or less" — the bound announced with the spell. */

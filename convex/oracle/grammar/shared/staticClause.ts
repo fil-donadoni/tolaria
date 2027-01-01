@@ -216,6 +216,7 @@ import { BASIC_LAND_TYPES } from "../../typeLine";
 import type {
     CompiledAttackCondition,
     CompiledCdaTerm,
+    CompiledPtBuffCount,
     CompiledSpellFilter,
 } from "../../../cards/compiledStatics";
 import { isOwnName } from "./ownName";
@@ -268,6 +269,9 @@ export type StaticClauseIR =
           /** CR 702.179f — "+X/+0, where X is your speed": `power` and
            *  `toughness` are the amount PER point of the controller's speed. */
           readonly perYourSpeed?: true;
+          /** CR 122.1 — "+N/+N for each <kind> counter on <this permanent>":
+           *  the amount PER counter of the kind on the source. */
+          readonly perSourceCounter?: SourceCountersCount;
       }
     /** CR 613.1f layer 6 — keywords granted to a matching set. */
     | {
@@ -1038,7 +1042,7 @@ export type StaticClauseIR =
           readonly kind: "self-pt-buff-counted";
           readonly power: number;
           readonly toughness: number;
-          readonly count: CompiledCdaTerm;
+          readonly count: CompiledCdaTerm | SourceCountersCount;
       }
     /**
      * CR 613.4c — "This creature gets +N/+N for each [other] <descriptor> you
@@ -1155,7 +1159,7 @@ export type HostEffectIR =
           readonly kind: "pt-buff";
           readonly power: number;
           readonly toughness: number;
-          readonly count?: CompiledCdaTerm;
+          readonly count?: CompiledCdaTerm | SourceCountersCount;
       }
     /** CR 613.1f layer 6. */
     | { readonly kind: "keyword-grant"; readonly keyword: KeywordIR }
@@ -1428,9 +1432,50 @@ function uniqueSplit<T>(
     );
 }
 
+// ── Count: the counters of a named kind on the source (CR 122.1) ──────────
+
+/** The pump count "for each <kind> counter on <this permanent>" lowers to. */
+type SourceCountersCount = Extract<
+    CompiledPtBuffCount,
+    { readonly kind: "source-counters" }
+>;
+
+const PER_NAMED_COUNTER = /^for each ([a-z]+) counter on (.+)$/;
+
+/**
+ * CR 122.1 + CR 613.4c — "for each <kind> counter on <referent>": the counters
+ * of one named kind, counted on the SOURCE. The referent is the source's own
+ * phrase ("this Equipment", its name) or, where the sentence's subject IS the
+ * source, the pronoun ("This creature gets … on it": `selfPronoun`). Any other
+ * referent is refused: "on it" beside a set and "on them" count the counters
+ * on each AFFECTED permanent, another form. `undefined` when the phrase counts
+ * no named counter kind, so the caller's other readings still run.
+ */
+function readSourceCounterCount(
+    phrase: string,
+    ctx: unknown,
+    selfPronoun: boolean
+): RuleResult<SourceCountersCount> | undefined {
+    const match = phrase.match(PER_NAMED_COUNTER);
+    if (match === null) return undefined;
+    const referent = match[2]!;
+    if (
+        !isSelfPhrase(referent) &&
+        !isOwnName(referent, ctx) &&
+        !(selfPronoun && referent === "it")
+    )
+        return fail(
+            `"${phrase}" counts the counters on "${referent}", not on the source`,
+            phrase
+        );
+    return ok({ kind: "source-counters" as const, counterType: match[1]! });
+}
+
 // ── Frame: anthem / lord P/T (CR 613.4c) ───────────────────────────────────
 
 const PT_MODIFIER = /^([+-]\d+)\/([+-]\d+)$/;
+/** CR 122.1 — "+N/+N for each <kind> counter on <this permanent>". */
+const PT_PER_COUNTER_MODIFIER = /^([+-]\d+)\/([+-]\d+) (for each .+)$/;
 /** CR 107.3 + CR 702.179f — "+X/+0, where X is your speed": each side is X
  *  (one per point of speed) or a printed 0. */
 const PT_SPEED_MODIFIER = new RegExp(
@@ -1444,9 +1489,18 @@ function perSpeedSide(sign: string, value: string): number {
 
 export const anthemRule: Rule<StaticClauseIR> = rule(
     "anthem",
-    (span): RuleResult<StaticClauseIR> =>
+    (span, ctx): RuleResult<StaticClauseIR> =>
         uniqueSplit("anthem", span, " get ", (subject, modifier) => {
-            const pt = modifier.match(PT_MODIFIER);
+            const perCounterMatch = modifier.match(PT_PER_COUNTER_MODIFIER);
+            const perCounter =
+                perCounterMatch === null
+                    ? undefined
+                    : readSourceCounterCount(perCounterMatch[3]!, ctx, false);
+            if (perCounter !== undefined && !perCounter.ok) return perCounter;
+            const pt =
+                perCounter !== undefined
+                    ? perCounterMatch
+                    : modifier.match(PT_MODIFIER);
             const perSpeed =
                 pt === null ? modifier.match(PT_SPEED_MODIFIER) : null;
             if (pt === null && perSpeed === null) return null;
@@ -1488,6 +1542,9 @@ export const anthemRule: Rule<StaticClauseIR> = rule(
                 filter: filter.value,
                 power: signedModifier(pt![1]!),
                 toughness: signedModifier(pt![2]!),
+                ...(perCounter !== undefined
+                    ? { perSourceCounter: perCounter.value }
+                    : {}),
             });
         })
 );
@@ -1872,7 +1929,9 @@ const selfPumpPerCountedSetRule: Rule<StaticClauseIR> = rule(
         const subject = match[1]!;
         if (!isSelfPhrase(uncapitalise(subject)) && !isOwnName(subject, ctx))
             return fail(`"${subject}" is not the permanent itself`, span);
-        const count = readForEachTerm(match[4]!, ctx);
+        const count =
+            readSourceCounterCount(match[4]!, ctx, true) ??
+            readForEachTerm(match[4]!, ctx);
         if (!count.ok) return count;
         return ok({
             kind: "self-pt-buff-counted" as const,
@@ -4305,6 +4364,28 @@ const nonManaAbilityLandLockRule: Rule<StaticClauseIR> = pattern(
         })
 );
 
+const COUNTER_MARKED_LOCK =
+    /^Each permanent with an? ([a-z]+) counter on it doesn't untap during its controller's untap step$/;
+
+/**
+ * "Each permanent with an hourglass counter on it doesn't untap during its
+ * controller's untap step" (Temporal Distortion). CR 502.3: the lock removes
+ * from each active player's untap the permanents carrying a counter of the
+ * named kind (CR 122.1), whoever controls them — read off the permanent's
+ * live counters as the untap step runs, so it follows the marks. A kindless
+ * "with a counter on it" is another form.
+ */
+const counterMarkedLockRule: Rule<StaticClauseIR> = pattern(
+    "counter-marked untap lock",
+    COUNTER_MARKED_LOCK,
+    (match): RuleResult<StaticClauseIR> =>
+        ok({
+            kind: "untap-lock" as const,
+            filter: { hasCounter: { type: match[1]! } },
+            maxUntap: 0,
+        })
+);
+
 const SKIP_UNTAP_STEPS = /^Players skip their untap steps$/;
 
 /**
@@ -5335,6 +5416,11 @@ function readCountedPump(
 ): RuleResult<readonly HostEffectIR[]> | undefined {
     const match = predicate.match(COUNTED_PUMP);
     if (match === null) return undefined;
+    // CR 122.1 — "for each charge counter on this Equipment": the Aura's or
+    // Equipment's own tally; "on it" would name the host, refused.
+    const onSource = readSourceCounterCount(match[3]!, ctx, false);
+    if (onSource !== undefined)
+        return onSource.ok ? hostPumpEffects(match, onSource.value) : onSource;
     const count = readForEachTerm(match[3]!, ctx);
     if (!count.ok) return count;
     // "Other" names the object the sentence sets apart. On a host bonus that
@@ -5352,12 +5438,20 @@ function readCountedPump(
             `"${match[3]}" — "other" beside a creature sets apart the host, not the source`,
             predicate
         );
+    return hostPumpEffects(match, count.value);
+}
+
+/** The counted host bonus, then at most one keyword list after "and has". */
+function hostPumpEffects(
+    match: RegExpMatchArray,
+    count: CompiledCdaTerm | SourceCountersCount
+): RuleResult<readonly HostEffectIR[]> {
     const effects: HostEffectIR[] = [
         {
             kind: "pt-buff",
             power: signedModifier(match[1]!),
             toughness: signedModifier(match[2]!),
-            count: count.value,
+            count,
         },
     ];
     if (match[4] !== undefined) {
@@ -7101,6 +7195,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         setDoesNotUntapRule,
         landUntapCapRule,
         nonManaAbilityLandLockRule,
+        counterMarkedLockRule,
         skipUntapStepsRule,
         setEntersTappedRule,
         landsEnterUntappedRule,
