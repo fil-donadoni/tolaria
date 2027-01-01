@@ -94,7 +94,26 @@ const lobbyPresetValidator = v.object({
     reasons: v.array(reasonValidator),
 });
 
-// The shape `list` returns to the lobby. Kept identical to the old in-code
+// A row of `list` (issue #15505): what a tile shows, never the card lists —
+// a surface that opens or plays a deck reads it by slug (`getPreset`). `cards`
+// is a retired field kept as `[]` so a client still open on the previous
+// version during a deploy reads an empty deck instead of crashing; the
+// counts replace it.
+const presetListRowValidator = v.object({
+    presetId: v.string(),
+    name: v.string(),
+    format: formatValidator,
+    description: v.string(),
+    colors: v.array(v.string()),
+    cards: v.array(storedDeckCardValidator),
+    cardCount: v.number(),
+    sideboardCount: v.number(),
+    featuredCardId: v.union(v.string(), v.null()),
+    isLegal: v.boolean(),
+    reasons: v.array(reasonValidator),
+});
+
+// The shape `getPreset` returns to the lobby. Kept identical to the old in-code
 // `DeckPreset` (notably the public id field is `presetId` === the slug), so
 // the wire format and every frontend consumer are unchanged.
 /** A Maindeck/Sideboard entry as STORED on a `userDecks` / `presetDecks` row
@@ -118,6 +137,17 @@ export interface LobbyPreset {
     // Derived legality (ADR 0036), recomputed on every read — never stored.
     isLegal: boolean;
     reasons: Reason[];
+}
+
+/** One `list` row: the wire shape of `LobbyPreset` minus its card lists. */
+export interface PresetListRow extends Omit<
+    LobbyPreset,
+    "cards" | "sideboard"
+> {
+    /** Retired, always `[]`: see `presetListRowValidator`. */
+    cards: StoredDeckCard[];
+    cardCount: number;
+    sideboardCount: number;
 }
 
 // Re-export the pure Featured Card resolver (PRD #589, issue #593) so existing
@@ -181,6 +211,25 @@ export function presetRowToLobby(
     };
 }
 
+/** A `presetDecks` row as `list` sends it: `presetRowToLobby` without cards. */
+export function presetRowToListRow(
+    row: Doc<"presetDecks">,
+    banlist?: BanlistOverride,
+    resolve?: ResolveCard
+): PresetListRow {
+    const { cards, sideboard, ...rest } = presetRowToLobby(
+        row,
+        banlist,
+        resolve
+    );
+    return {
+        ...rest,
+        cards: [],
+        cardCount: cards.length,
+        sideboardCount: sideboard?.length ?? 0,
+    };
+}
+
 /** A `presetDecks` row, minus the Convex system fields, ready to insert. */
 export type PresetInsert = Omit<Doc<"presetDecks">, "_id" | "_creationTime">;
 
@@ -219,7 +268,9 @@ export function presetsToSeed(
 }
 
 /** Sort lobby presets by slug for a stable, reactive ordering. */
-export function sortLobbyPresets(presets: LobbyPreset[]): LobbyPreset[] {
+export function sortLobbyPresets<P extends { presetId: string }>(
+    presets: P[]
+): P[] {
     return [...presets].sort((a, b) => a.presetId.localeCompare(b.presetId));
 }
 
@@ -250,7 +301,7 @@ export async function loadBanlistOverridesByFormat(
 // banned in `formatBanlists` flips to illegal on the next read, no redeploy.
 export const list = query({
     args: {},
-    returns: v.array(lobbyPresetValidator),
+    returns: v.array(presetListRowValidator),
     handler: async (ctx) => {
         const rows = await ctx.db.query("presetDecks").collect();
         const overridesByFormat = await loadBanlistOverridesByFormat(ctx);
@@ -269,7 +320,7 @@ export const list = query({
         );
         return sortLobbyPresets(
             rows.map((row) =>
-                presetRowToLobby(row, overridesByFormat[row.format], resolve)
+                presetRowToListRow(row, overridesByFormat[row.format], resolve)
             )
         );
     },

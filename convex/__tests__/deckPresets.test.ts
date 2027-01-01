@@ -4,6 +4,7 @@ import {
     presetToInsert,
     presetsToSeed,
     presetRowToLobby,
+    presetRowToListRow,
     sortLobbyPresets,
 } from "../decks";
 import { getDefinition } from "../cards";
@@ -54,6 +55,23 @@ function seededRows(): Doc<"presetDecks">[] {
         _creationTime: i,
     }));
 }
+
+describe("api.decks.list row shape (issue #15505)", () => {
+    it("carries counts and no card list, and the rest of the full preset", () => {
+        for (const row of seededRows()) {
+            const full = presetRowToLobby(row);
+            const slim = presetRowToListRow(row);
+            expect(slim.cards).toEqual([]);
+            expect("sideboard" in slim).toBe(false);
+            expect(slim.cardCount).toBe(row.cards.length);
+            expect(slim.sideboardCount).toBe(row.sideboard?.length ?? 0);
+            const { cards, sideboard, ...rest } = full;
+            void cards;
+            void sideboard;
+            expect(slim).toMatchObject(rest);
+        }
+    });
+});
 
 describe("DB-backed api.decks.list", () => {
     it("lists every seeded preset", () => {
