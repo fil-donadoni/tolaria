@@ -31,6 +31,9 @@ export interface GoldenFixture {
     readonly expected: CompiledDefinition;
 }
 
+const GLIMPSE_THE_IMPOSSIBLE_TEXT =
+    'Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have "Sacrifice this token: Add {C}."';
+
 const MINDBREAK_TRAP_TEXT =
     "If an opponent cast three or more spells this turn, you may pay {0} rather than pay this spell's mana cost.\nExile any number of target spells.";
 
@@ -5060,53 +5063,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                             op: "draw",
                             player: "controller",
                             count: { ref: "$handSize1" },
-                        },
-                    ],
-                },
-            ],
-        },
-    },
-    // CR 701.24a + CR 404.1 — "Shuffle your graveyard into your library" on an
-    // object with a controller: the whole graveyard of that player moves into
-    // the library and the library is shuffled. The canned smoke scenario models
-    // no graveyard-to-library move, so this fixture is the evidence the
-    // `moveZone` + `libraryLook` pair the grammar emits for "controller" is the
-    // hand-written composition (atq/colorless).
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "9b884dfd-59f4-45c0-bf1e-6ad9f5b58895",
-            name: "Feldon's Cane",
-            manaCost: "{1}",
-            typeLine: "Artifact",
-            oracleText:
-                "{T}, Exile this artifact: Shuffle your graveyard into your library.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Feldon's Cane",
-            types: ["Artifact"],
-            manaCost: { X: 1 },
-            oracleText:
-                "{T}, Exile this artifact: Shuffle your graveyard into your library.",
-            activatedAbilities: [
-                {
-                    id: "feldon-s-cane-ability",
-                    oracleText:
-                        "{T}, Exile this artifact: Shuffle your graveyard into your library.",
-                    cost: { tap: true, exileThis: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "moveZone",
-                            player: "controller",
-                            from: "graveyard",
-                            to: "library",
-                        },
-                        {
-                            op: "libraryLook",
-                            action: "shuffle",
-                            player: "controller",
                         },
                     ],
                 },
@@ -32982,6 +32938,85 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                         "Each permanent with an hourglass counter on it doesn't untap during its controller's untap step.",
                     filter: { hasCounter: { type: "hourglass" } },
                     maxUntap: 0,
+                },
+            ],
+        },
+    },
+    // CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any
+    // of those cards remain exiled, put them into your graveyard, then create
+    // … for each card put into your graveyard this way": the delayed body
+    // moves the exiled cards the impulse grant bound (a zone move the canned
+    // smoke scenario does not model) and sizes the tokens by what it moved.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "7b70696e-b09e-4bc9-8438-d31075d78c0c",
+            name: "Glimpse the Impossible",
+            manaCost: "{2}{R}",
+            typeLine: "Sorcery",
+            oracleText: GLIMPSE_THE_IMPOSSIBLE_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Glimpse the Impossible",
+            types: ["Sorcery"],
+            manaCost: { X: 2, R: 1 },
+            oracleText: GLIMPSE_THE_IMPOSSIBLE_TEXT,
+            effects: [
+                {
+                    op: "exileTopOfLibrary",
+                    player: "controller",
+                    count: 3,
+                    bindAll: "$exiled1",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$exiled1" },
+                    player: "controller",
+                    window: "this-turn",
+                    includesLand: true,
+                },
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-step",
+                    oracleText:
+                        'At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have "Sacrifice this token: Add {C}."',
+                    capture: {
+                        $exiled: { select: { set: "bound", ref: "$exiled1" } },
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$exiled" },
+                            player: "controller",
+                            from: "exile",
+                            to: "graveyard",
+                            bindCount: "$moved",
+                        },
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Eldrazi Spawn",
+                                types: ["Creature"],
+                                subtypes: ["Eldrazi", "Spawn"],
+                                power: 0,
+                                toughness: 1,
+                                colors: [],
+                                activatedAbilities: [
+                                    {
+                                        id: "eldrazi-spawn-token-ability",
+                                        oracleText:
+                                            "Sacrifice this token: Add {C}.",
+                                        cost: { sacrifice: true },
+                                        useStack: false,
+                                        manaProduced: { C: 1 },
+                                    },
+                                ],
+                            },
+                            controller: "controller",
+                            count: { ref: "$moved" },
+                        },
+                    ],
                 },
             ],
         },

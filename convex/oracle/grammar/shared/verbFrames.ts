@@ -147,6 +147,7 @@ import type { TopCardIR } from "./topCardSentence";
 import { readNumberWord } from "./quantity";
 import { readManaCost } from "../../manaCost";
 import type { ImpulsePlayIR } from "./impulsePlay";
+import type { RemainExiledIR } from "./remainExiled";
 import type { ExiledCardOfferIR } from "./exiledCardOffer";
 import type { CompiledSpellFilter } from "../../../cards/compiledStatics";
 import { PERMANENT_TYPES } from "../../../cards/types";
@@ -1739,6 +1740,13 @@ export interface FrameChainIR {
      * it with no `play` behind it chooses for nothing and is refused.
      */
     readonly chooseOneExiled?: true;
+    /**
+     * CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any
+     * of those cards remain exiled, …": the delayed trigger behind a `play`
+     * of several cards this turn, folded in by `assembleSentences`
+     * (`remainExiled.ts`).
+     */
+    readonly remainExiled?: RemainExiledIR;
     /**
      * CR 608.2g — "[If this spell was bargained, ]you may cast the exiled card
      * without paying its mana cost …" and "Put the exiled card into your hand

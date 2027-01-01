@@ -8797,6 +8797,42 @@ describe("validateEffectScript — moveZone bindCount (whole-zone number binding
         );
     });
 
+    it("accepts `bindCount` on the `cards` shape to a plain zone, refuses it onto the battlefield (CR 608.2c)", () => {
+        const picked = (to: string) =>
+            validateEffectScript(
+                host({
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "choose-exile-card",
+                            player: "controller",
+                            zone: "exile",
+                            count: 1,
+                            prompt: "Choose.",
+                            bind: "$c",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$c" },
+                            player: "controller",
+                            from: "exile",
+                            to,
+                            bindCount: "$n",
+                        },
+                        {
+                            op: "draw",
+                            player: "controller",
+                            count: { ref: "$n" },
+                        },
+                    ],
+                } as never)
+            );
+        expect(picked("graveyard")).toEqual([]);
+        expect(picked("battlefield").join("\n")).toMatch(
+            /"bindCount" is only valid for the whole-zone bulk mode/
+        );
+    });
+
     it("declares a NUMBER binding: an object position that names it is rejected", () => {
         const errors = validateEffectScript(
             host({

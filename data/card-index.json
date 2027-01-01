@@ -53653,6 +53653,16 @@
         "source": "compiled"
     },
     {
+        "name": "Glimpse the Impossible",
+        "scryfallId": "133ad0dd-5b61-4c38-9264-0b0e75b95d95",
+        "oracleId": "7b70696e-b09e-4bc9-8438-d31075d78c0c",
+        "firstSet": "mh3",
+        "firstPrintId": "133ad0dd-5b61-4c38-9264-0b0e75b95d95",
+        "firstPrintSet": "mh3",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Glimpse the Sun God",
         "scryfallId": "f241e5f7-3168-4bd2-b586-185aad3ae9d9",
         "oracleId": "87cc3a67-b4f0-41f0-9e34-745ef23aa479",
@@ -72575,6 +72585,16 @@
         "firstSet": "ddj",
         "firstPrintId": "dc863140-221c-4f57-b0a1-933fadadd427",
         "firstPrintSet": "ddj",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Korvold and the Noble Thief",
+        "scryfallId": "a811b2cb-ffc7-4100-ac3e-bc4125842bb2",
+        "oracleId": "bcae7f20-b601-4669-b3a7-c32ed0c6b9d3",
+        "firstSet": "woe",
+        "firstPrintId": "a811b2cb-ffc7-4100-ac3e-bc4125842bb2",
+        "firstPrintSet": "woe",
         "rarity": "uncommon",
         "source": "compiled"
     },
