@@ -220,6 +220,32 @@ describe("a P/T bonus per counter of a kind on the source (CR 613.4c, CR 122.1)"
             },
         ]);
     });
+
+    it("anthem per +1/+1 counter: Joraga Warcaller's other Elves (CR 122.1a)", () => {
+        expect(
+            compiled(
+                line(
+                    "Joraga Warcaller",
+                    "Creature — Elf Warrior",
+                    "Other Elf creatures you control get +1/+1 for each +1/+1 counter on this creature.",
+                    true
+                )
+            ).definition.compiledStaticEffects
+        ).toEqual([
+            {
+                kind: "pt-buff",
+                filter: {
+                    types: ["Creature"],
+                    subtypes: ["Elf"],
+                    controllerRelation: "you",
+                    excludeSource: true,
+                },
+                power: 1,
+                toughness: 1,
+                count: { kind: "source-counters", counterType: "+1/+1" },
+            },
+        ]);
+    });
 });
 
 describe("named counters — Temporal Distortion compiles whole (CR 502.3, CR 122.1)", () => {
