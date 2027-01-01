@@ -167,7 +167,7 @@ function board(): GameState {
                         id: "tim",
                         controllerId: "p1",
                         ownerId: "p1",
-                        summoningSick: false,
+                        isSummoningSick: false,
                     }),
                     bird("mine", "p1"),
                 ],

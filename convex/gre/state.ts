@@ -11229,6 +11229,9 @@ export type TargetChoice = {
  *  skipped — they are neither a player nor a permanent under anyone's control.
  *  No-op for an absent/empty target list (a non-targeted spell or ability).
  *
+ *  Before them, ONE `TARGETS_CHOSEN` for the whole call, whatever the targets
+ *  are — unless `choice` says the change raises none.
+ *
  *  One event per DISTINCT target: a spell printing "target" twice may name one
  *  object or player for both (CR 115.3), and it becomes the target of that
  *  spell once, so an ability watching it triggers once (CR 603.2c).
