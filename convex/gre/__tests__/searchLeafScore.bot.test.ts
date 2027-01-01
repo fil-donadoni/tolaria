@@ -134,7 +134,7 @@ const recorder = pinRecorder(
 );
 
 describe("search leaf scoring is byte-identical (issue #4459)", () => {
-    // Record mode (`bun run bot:refit`, issue #6690): writes, asserts nothing.
+    // Record mode (`bun run bot:refit`, issue #6690): writes, compares nothing.
     afterAll(() => {
         if (RECORDING_BOT_PINS) recorder.flush(POSITIONS);
     });
@@ -143,6 +143,7 @@ describe("search leaf scoring is byte-identical (issue #4459)", () => {
         it(`${position}: root, terminal and rollout leaves and search means unchanged`, () => {
             const actual = record(position);
             if (RECORDING_BOT_PINS) {
+                expect(Object.keys(actual)).not.toHaveLength(0);
                 recorder.set(position, actual);
                 return;
             }

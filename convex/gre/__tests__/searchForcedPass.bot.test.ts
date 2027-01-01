@@ -120,6 +120,7 @@ describe("forced-pass fast path: decisions are byte-identical (issue #4460)", ()
                 .digest("hex")
                 .slice(0, 16);
             if (RECORDING_BOT_PINS) {
+                expect(rootDigest).not.toBe("");
                 recorder.set(fixture.name, rootDigest);
                 return;
             }
