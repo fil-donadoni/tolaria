@@ -1062,6 +1062,22 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.20a + CR 400.7 — "<player> reveals cards from the top of
+           * their library until they reveal <stop>, then puts those cards
+           * into their graveyard" (and the controller's own "Reveal … until
+           * you reveal …, then put all cards revealed this way into your
+           * hand"): the walk and ONE destination for every revealed card,
+           * the card that ended it included. `count` is how many matching
+           * cards end the walk ("four land cards").
+           */
+          readonly frame: "revealUntilToZone";
+          readonly player: PlayerRefIR;
+          readonly filter: EffectCardFilter;
+          readonly count: number;
+          readonly to: "graveyard" | "hand";
+      }
+    | {
+          /**
            * CR 701.9a — "Discard your hand": the controller discards every
            * card in their hand, no choice made (the `discard` Op's whole-hand
            * shape, `cards` omitted).
@@ -2075,6 +2091,27 @@ const EXTRA_LAND_DROPS_THIS_TURN =
  * matching none is not a frame; a member matching one and failing inside is
  * that frame's gap.
  */
+/** CR 701.20a — what ends a reveal-until walk, the card noun as printed
+ *  singular ("a land card"); a plural stop ("four land cards") is read
+ *  against the same row. */
+export const REVEAL_UNTIL_FILTERS: ReadonlyMap<string, EffectCardFilter> =
+    new Map<string, EffectCardFilter>([
+        ["a basic land card", { type: "Land", supertype: "Basic" }],
+        ["a land card", { type: "Land" }],
+        ["a creature card", { type: "Creature" }],
+        ["a white card", { color: "W" }],
+        ["a nonland card", { excludeType: "Land" }],
+    ]);
+/** CR 701.20a + CR 400.7 — the `revealUntilToZone` frame, a named player's
+ *  walk: subject, stop, destination. */
+const REVEAL_UNTIL_TO_ZONE_PLAYER =
+    /^(.+?) reveals cards from the top of their library until they reveal (.+), then puts (?:those cards|all cards revealed this way) into their (graveyard|hand)$/;
+/** The same walk, the controller's own ("you"). */
+const REVEAL_UNTIL_TO_ZONE_YOU =
+    /^reveal cards from the top of your library until you reveal (.+), then put (?:those cards|all cards revealed this way) into your (graveyard|hand)$/;
+/** A plural stop: "four land cards". */
+const REVEAL_UNTIL_PLURAL_STOP = /^(\S+) (.+) cards$/;
+
 export const VERB_FRAMES: readonly {
     readonly name: FrameName;
     readonly opens: RegExp;
@@ -2191,6 +2228,12 @@ export const VERB_FRAMES: readonly {
     { name: "doubleLifeTotal", opens: /^double .+ life total$/i },
     { name: "removeCounters", opens: /^remove \S+ \S+ counters? from /i },
     { name: "removeAnyCounter", opens: /^remove a counter from /i },
+    {
+        name: "revealUntilToZone",
+        // The whole sentence: its ", then" is the walk's own destination,
+        // never a join of two members.
+        opens: /^(?:reveal|.+? reveals) cards from the top of (?:your|their) library until .+, then puts? (?:those cards|all cards revealed this way) into /i,
+    },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
     {
@@ -4354,6 +4397,62 @@ function playerAndPermanentsKeywords(
  * last search (`reveal`), or the reason it is refused. `null` when the member
  * opens no frame at all — the caller decides whether that fails the chain.
  */
+/**
+ * CR 701.20a + CR 400.7 — the `revealUntilToZone` frame: the subject (a
+ * player reference, or the imperative's "you"), the stop (a card of the
+ * `REVEAL_UNTIL_FILTERS` table, one or a printed count of them) and the
+ * zone every revealed card goes to. The pronouns agree with the subject: a
+ * named player's walk says "their … they … puts", the controller's "your …
+ * you … put".
+ */
+function readRevealUntilToZone(
+    member: string,
+    ctx: unknown
+):
+    | Extract<FrameIR, { frame: "revealUntilToZone" }>
+    | { readonly refused: string; readonly failure?: RuleResult<never> } {
+    const named = member.match(REVEAL_UNTIL_TO_ZONE_PLAYER);
+    const own = named === null ? member.match(REVEAL_UNTIL_TO_ZONE_YOU) : null;
+    if (named === null && own === null)
+        return {
+            refused: `"${member}" — the walk's pronouns do not agree with its player, or its destination is not a graveyard or a hand`,
+        };
+    let player: PlayerRefIR = { kind: "you" };
+    if (named !== null && named[1] === "its controller")
+        // CR 109.4 + CR 608.2h — the controller of the object the sentence
+        // before acted on; the lowering reads it off that sentence.
+        player = { kind: "acted-on-controller", noun: "it" };
+    else if (named !== null) {
+        const read = playerRefRule.run(named[1]!, ctx);
+        if (!read.ok) return { refused: read.reason, failure: read };
+        if (read.value.kind === "you")
+            return { refused: `"${member}" — "you" takes "your", not "their"` };
+        player = read.value;
+    }
+    const stop = named !== null ? named[2]! : own![1]!;
+    const to = (named !== null ? named[3]! : own![2]!) as "graveyard" | "hand";
+    const single = REVEAL_UNTIL_FILTERS.get(stop);
+    if (single !== undefined)
+        return {
+            frame: "revealUntilToZone",
+            player,
+            filter: single,
+            count: 1,
+            to,
+        };
+    const plural = stop.match(REVEAL_UNTIL_PLURAL_STOP);
+    const count = plural === null ? null : readNumberWord(plural[1]!);
+    const filter =
+        plural === null
+            ? undefined
+            : REVEAL_UNTIL_FILTERS.get(`a ${plural[2]} card`);
+    if (count === null || count < 2 || filter === undefined)
+        return {
+            refused: `"${stop}" is not a stop this walk reads (a card of the filter table, one or a printed count)`,
+        };
+    return { frame: "revealUntilToZone", player, filter, count, to };
+}
+
 function readMember(
     member: string,
     ctx: unknown,
@@ -4973,6 +5072,10 @@ function readMember(
             };
         return { frames: [{ frame: "surveil", count }], referent };
     }
+    if (opensFrame("revealUntilToZone", lower)) {
+        const read = readRevealUntilToZone(lower, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
     if (opensFrame("discardHand", lower))
         return { frames: [{ frame: "discardHand" }], referent };
     if (opensFrame("revealHandDiscardSacrificedColors", lower)) {
@@ -5516,6 +5619,9 @@ function splitMembers(body: string): string[] {
     // CR 712.11a — the exile and its transformed return are ONE member: the
     // ", then" inside it is the clause's own, never a join of two instructions.
     if (frameOf(body) === "exileReturnTransformed") return [body];
+    // CR 400.7 — the reveal-until walk's ", then puts those cards" names the
+    // walk's destination: one member.
+    if (frameOf(body) === "revealUntilToZone") return [body];
     // CR 113.1a — a quoted ability is the granted ability's own text: its
     // commas and "and"s join nothing of this sentence.
     if (frameOf(body) === "becomeSubtypes") return [body];

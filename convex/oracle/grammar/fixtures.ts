@@ -9249,6 +9249,40 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
+    // CR 608.2h + CR 701.20a — "Destroy target land. Its controller reveals
+    // cards from the top of their library until they reveal a land card, then
+    // puts those cards into their graveyard": the walker is the controller the
+    // destroy's snapshot read, a `ref` the canned smoke scenario cannot size.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "79aa86f5-bee4-498c-a0cd-719c05b136b2",
+            name: "Destroy the Evidence",
+            manaCost: "{4}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Destroy target land. Its controller reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Destroy the Evidence",
+            types: ["Sorcery"],
+            manaCost: { X: 4, B: 1 },
+            oracleText:
+                "Destroy target land. Its controller reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard.",
+            effects: [
+                { op: "destroy", target: { target: 0 }, bind: "$that1" },
+                {
+                    op: "revealUntilMatch",
+                    player: { ref: "$that1.controller" },
+                    filter: { type: "Land" },
+                    match: "graveyard",
+                    rest: "graveyard",
+                },
+            ],
+            targetRequirement: { type: "Land", count: 1 },
+        },
+    },
     // CR 608.2h — "Return target creature to its owner's hand. Its controller
     // loses 1 life": the loser is the controller the bounce's snapshot read.
     // The canned smoke scenario never models that recipient off a `moveZone`
