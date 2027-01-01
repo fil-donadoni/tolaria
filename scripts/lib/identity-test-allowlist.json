@@ -1132,6 +1132,6 @@
     {
         "file": "convex/gre/ai/blade/__tests__/mechanismBoards.bot.test.ts",
         "test": "mechanism boards > share no label with the registry",
-        "reason": "Partition check: the mechanism boards and the blade registry are two independently built lists that must stay disjoint by label (issue #13714)."
+        "reason": "Partition check: MECHANISM_BOARDS labels and BLADE_SCENARIOS labels are disjoint (issue #13714)."
     }
 ]
