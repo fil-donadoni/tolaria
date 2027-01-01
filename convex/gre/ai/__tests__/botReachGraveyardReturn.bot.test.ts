@@ -32,3 +32,28 @@ describe("playBotReach on a graveyard return", () => {
         expect(verdict.outcome).toBe("played");
     });
 });
+
+// A return from EVERY graveyard (no controller) is stocked on the holder's
+// side, and a pile split of the holder's graveyard returns a pile the same way.
+describe("graveyardReturnPose — every player's graveyard and a pile split", () => {
+    it("stocks the holder's graveyard for a return from every graveyard", () => {
+        expect(
+            graveyardReturnPose(getCardByName("Twilight's Call")!)
+        ).toMatchObject([
+            { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
+        ]);
+    });
+
+    it("stocks the holder's graveyard for a split that returns a pile", () => {
+        expect(
+            graveyardReturnPose(getCardByName("Death or Glory")!)
+        ).toMatchObject([
+            { name: "Grizzly Bears", owner: "me", zone: "graveyard" },
+        ]);
+    });
+
+    it("plays Twilight's Call once the holder's graveyard holds more", () => {
+        const verdict = playBotReach(getCardByName("Twilight's Call")!);
+        expect(verdict.outcome).toBe("played");
+    });
+});

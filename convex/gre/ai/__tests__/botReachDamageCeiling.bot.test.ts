@@ -107,3 +107,14 @@ describe("playBotReach — anti-prevention burn at a creature (CR 615.12)", () =
         });
     });
 });
+
+// An `if` / `else` deals ONE branch's damage: "1 damage, 4 if the creature is
+// white or blue" is sure of 1, so the pose seats a body 1 damage kills. Read
+// as the sum of both branches, the pose seated a 2/2 behind the Castle boost
+// that the cast never kills.
+describe("playBotReach — damage that depends on the target's colour", () => {
+    it("plays Lightning Dart once the position holds a body its sure damage kills", () => {
+        const verdict = playBotReach(getCardByName("Lightning Dart")!);
+        expect(verdict.outcome).toBe("played");
+    });
+});
