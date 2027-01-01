@@ -42,8 +42,10 @@ import {
 import {
     contextFreeGrounding,
     withGraveyardSource,
+    withHostPlayer,
     withLatentLens,
     type GroundingContext,
+    type HostPlayer,
     type LatentLens,
     type StepGate,
 } from "./grounding";
@@ -67,6 +69,7 @@ import {
     tappedOnNextStepOf,
 } from "./latentBoard";
 import { activationCostPrice } from "./activationCostPrice";
+import { withAnnouncedOpponents, type TargetAnnouncement } from "./targetSlots";
 import type { CardInstanceState } from "../state";
 import type { OpValue, ValueTag } from "./featureBasis";
 import {
@@ -395,7 +398,8 @@ export function dslSpellScriptOpValue(
     ctx: GroundingContext = contextFreeGrounding()
 ): OpValue | undefined {
     const script = effectiveScript(def);
-    if (script) return valueEffectScript(script, ctx);
+    if (script)
+        return valueEffectScript(script, withAnnouncedOpponents(ctx, def));
     return modesScriptOpValue(def, ctx);
 }
 
@@ -430,11 +434,11 @@ const CONTEXT_FREE_MODE_FACTS = NO_MODE_FACTS;
  *  fully-imperative modal card. */
 function bestModeCombinationOpValue(
     modes:
-        | readonly {
+        | readonly (TargetAnnouncement & {
               id: string;
               effects?: EffectOp[];
               aiEffects?: EffectOp[];
-          }[]
+          })[]
         | undefined,
     selection: ModeSelection | undefined,
     ctx: GroundingContext
@@ -444,7 +448,12 @@ function bestModeCombinationOpValue(
     for (let i = 0; i < modes.length; i++) {
         const mode = modes[i];
         const script = effectiveScript(mode);
-        if (script) valueById.set(mode.id, valueEffectScript(script, ctx));
+        // CR 700.2c — a mode announces its own targets.
+        if (script)
+            valueById.set(
+                mode.id,
+                valueEffectScript(script, withAnnouncedOpponents(ctx, mode))
+            );
     }
     if (valueById.size === 0) return undefined;
     let best: OpValue | undefined;
@@ -476,11 +485,11 @@ function bestModeCombinationOpValue(
  *  "choose three" must offer the lists worth most rather than the ones whose
  *  modes happen to be printed first. */
 export function rankModeListsByScriptValue(
-    modes: readonly {
+    modes: readonly (TargetAnnouncement & {
         id: string;
         effects?: EffectOp[];
         aiEffects?: EffectOp[];
-    }[],
+    })[],
     lists: readonly string[][],
     ctx: GroundingContext = contextFreeGrounding()
 ): string[][] {
@@ -489,7 +498,12 @@ export function rankModeListsByScriptValue(
             const script = effectiveScript(mode);
             return [
                 mode.id,
-                script ? valueEffectScript(script, ctx).points : 0,
+                script
+                    ? valueEffectScript(
+                          script,
+                          withAnnouncedOpponents(ctx, mode)
+                      ).points
+                    : 0,
             ] as const;
         })
     );
@@ -674,9 +688,30 @@ function optionalToController(ability: ActivatedAbility): boolean {
  *  other event. The latent reader sums the two at different discounts. */
 type AbilitySelection = "realized" | "etb" | "standing";
 
+/** CR 303.4 / 702.5d — the player an Aura enchanting a player names as its
+ *  `$host` ({@link HostPlayer}), read off the enchant restriction its
+ *  `targetRequirement` declares; `undefined` for every other card, whose
+ *  `$host` is a permanent. */
+function hostPlayerOf(def: CardDefinition): HostPlayer | undefined {
+    const req = def.targetRequirement;
+    if (!req || !(def.subtypes ?? []).includes("Aura")) return undefined;
+    const types = Array.isArray(req.type) ? req.type : [req.type];
+    if (!types.includes("player")) return undefined;
+    return req.controller === "opponent" ? "opponent" : "announced";
+}
+
+/** `ctx` with `def`'s player-ref `$host` read as {@link hostPlayerOf} says. */
+function hostGrounding(
+    def: CardDefinition,
+    ctx: GroundingContext
+): GroundingContext {
+    const host = hostPlayerOf(def);
+    return host === undefined ? ctx : withHostPlayer(ctx, host);
+}
+
 function abilityScriptOpValue(
     def: ExpandedCardDefinition,
-    ctx: GroundingContext,
+    givenCtx: GroundingContext,
     self: PermanentView | undefined,
     selection: AbilitySelection,
     /** Issue #5164 — the board a standing each-step ENGINE is read against
@@ -684,6 +719,7 @@ function abilityScriptOpValue(
      *  other ability keeps `ctx`. */
     engineLens?: LatentLens
 ): OpValue | undefined {
+    const ctx = hostGrounding(def, givenCtx);
     let acc: OpValue | undefined;
     const abilities: {
         effects?: EffectOp[];
@@ -704,6 +740,7 @@ function abilityScriptOpValue(
         head?: TriggeredAbility["head"];
         factoryHead?: TriggeredAbility["factoryHead"];
         targetRequirement?: TargetRequirement;
+        additionalTargetRequirements?: readonly TargetRequirement[];
         cost?: Partial<ActivatedAbility["cost"]>;
         /** CR 605.1a / 605.1b — a mana ability, on either shape: an activated
          *  one classified by the engine's one predicate
@@ -789,13 +826,14 @@ function abilityScriptOpValue(
         // ("whenever a creature you control dies"), whose source still stands.
         // Every other ability (the overwhelming majority of both shapes)
         // keeps the outer `ctx` unchanged.
+        const targetCtx = withAnnouncedOpponents(ctx, ability);
         const sourceCtx =
             ability.zone === "graveyard" ||
             ability.zone === "exile" ||
             ability.activateFromGraveyard === true ||
             (ability.head !== undefined && firesOnOwnDeparture(ability.head))
-                ? withGraveyardSource(ctx)
-                : ctx;
+                ? withGraveyardSource(targetCtx)
+                : targetCtx;
         const abilityCtx =
             selection === "etb" ? etbGrounding(sourceCtx, ability) : sourceCtx;
         const script = effectiveScript(ability);
@@ -1082,7 +1120,10 @@ export function dslEtbAbilityInFlightValue(
     );
     if (ability === undefined || !firesOnOwnEntryAtAll(ability)) return 0;
     const script = effectiveScript(ability);
-    const etbCtx = etbGrounding(ctx, ability);
+    const etbCtx = etbGrounding(
+        withAnnouncedOpponents(hostGrounding(def, ctx), ability),
+        ability
+    );
     const raw = script
         ? valueEffectScript(script, etbCtx)
         : bestModeCombinationOpValue(ability.modes, undefined, etbCtx);
@@ -1499,7 +1540,7 @@ function selfConsumingNet(
             ? board && boardGrounding(ctx, ability, board)
             : { ctx, consulted: () => true };
     if (!grounded) return undefined;
-    const abilityCtx = grounded.ctx;
+    const abilityCtx = withAnnouncedOpponents(grounded.ctx, ability);
     const price = activationCostPrice(ability.cost, ctx.latent.weights);
     if (price === undefined) return undefined;
     const script = effectiveScript(ability);
@@ -1977,11 +2018,12 @@ function readsEventPlayer(node: unknown): boolean {
 }
 
 /** A `forEach` selector that ranges over every player alike: the players
- *  themselves, or permanents with no `controller` narrowing. */
+ *  themselves, or permanents with no `controller` or `owner` narrowing. */
 function isSymmetricSelector(select: unknown): boolean {
     const sel = select as {
         set?: unknown;
         controller?: unknown;
+        owner?: unknown;
         damagedBySourceThisGame?: unknown;
         excludeTargets?: unknown;
     };
@@ -1989,6 +2031,8 @@ function isSymmetricSelector(select: unknown): boolean {
         sel.set === "players" ||
         (sel.set === "permanents" &&
             sel.controller === undefined &&
+            // CR 108.3 — one player's cards, wherever they are.
+            sel.owner === undefined &&
             // CR 120.1 — the source's damage history is one-sided.
             sel.damagedBySourceThisGame !== true &&
             // CR 115.1 — the sweep spares what its caster chose.

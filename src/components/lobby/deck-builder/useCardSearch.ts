@@ -7,6 +7,7 @@ import { foldAccents } from "@convex/cards/textNormalize";
 import {
     FORMAT_RULES,
     ORACLE_LEGAL_NAMES,
+    type LegalNamePool,
     isOracleLegalityFormatId,
     type FormatId,
 } from "@convex/formats";
@@ -273,7 +274,7 @@ export function matchesFormatSets(
     prints: readonly CardPrinting[],
     supertypes: readonly string[],
     allowedSets: string[] | null,
-    nameLegality?: { name: string; legalNames: ReadonlySet<string> }
+    nameLegality?: { name: string; legalNames: LegalNamePool }
 ): boolean {
     if (supertypes.includes(BASIC_SUPERTYPE)) return true; // basics always legal.
     if (nameLegality) {

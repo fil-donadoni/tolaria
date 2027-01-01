@@ -4226,6 +4226,47 @@ describe("$event player fields — the player a trigger's firing event names (AD
             castHost,
             OPPONENT_ID,
         ],
+        // CR 111.2 — "that player creates a token": the token enters under
+        // the caster's control, not the trigger controller's.
+        [
+            "the caster creates a token",
+            [
+                {
+                    op: "createToken",
+                    controller: caster,
+                    token: {
+                        name: "Reflection",
+                        types: ["Creature"],
+                        subtypes: ["Reflection"],
+                        power: 1,
+                        toughness: 1,
+                    },
+                },
+            ],
+            castHost,
+            OPPONENT_ID,
+        ],
+        // CR 202.3 — one seeded cast event names the caster AND carries the
+        // spell's mana value, so a body reading both runs on it.
+        [
+            "the caster creates tokens counted by the spell's mana value",
+            [
+                {
+                    op: "createToken",
+                    controller: caster,
+                    count: { ref: "$event.spellManaValue" },
+                    token: {
+                        name: "Reflection",
+                        types: ["Creature"],
+                        subtypes: ["Reflection"],
+                        power: 1,
+                        toughness: 1,
+                    },
+                },
+            ],
+            castHost,
+            OPPONENT_ID,
+        ],
         [
             "the damaged player gets poison counters",
             [

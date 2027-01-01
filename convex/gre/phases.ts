@@ -4200,13 +4200,37 @@ function tickAllDurations(state: GameState): void {
             tickColorOverrideLedger(card, (d) => tickDuration(d, view));
         }
     }
+    // CR 611.2a / 613.1c — a timed text change ("until end of turn", Crystal
+    // Spray) ends at its own boundary; the indefinite rows (no `duration`)
+    // stay until the object leaves (CR 400.7).
+    const cardsList9 = permanentsForDurationTick(state);
+    for (let i = 0; i < cardsList9.length; i++) {
+        const cards = cardsList9[i];
+        for (let j = 0; j < cards.length; j++) {
+            const card = cards[j];
+            const holds = card.textChangeHolds;
+            if (!holds?.some((h) => h.duration)) continue;
+            const kept: typeof holds = [];
+            for (let k = 0; k < holds.length; k++) {
+                const hold = holds[k];
+                if (!hold.duration) {
+                    kept.push(hold);
+                    continue;
+                }
+                const next = tickDuration(hold.duration, view);
+                if (next !== null) kept.push({ ...hold, duration: next });
+            }
+            card.textChangeHolds = kept.length > 0 ? kept : undefined;
+        }
+    }
     // CR 613.1b-e (PRD #2064 S4) — recompose layers 2-5 now that the expired
     // rows are gone, the twin of the layer-6 recompose above and owed for the
     // same reason: the boundary's effect must be visible before the next read,
-    // not at the next SBA pass. It covers all four purges that just ran — the
+    // not at the next SBA pass. It covers all five purges that just ran — the
     // duration-scoped control change (CR 611.2a), the animation (CR 613.1d), the
-    // timed subtype replacement (CR 305.7) and the timed colour set (CR 105.3)
-    // — each of which is a LEDGER row the derivation reads.
+    // timed subtype replacement (CR 305.7), the timed colour set (CR 105.3) and
+    // the timed text change (CR 613.1c) — each a LEDGER row the derivation
+    // reads.
     syncLayers2to5(state);
 
     // CR 514.2 — the turn-scoped GLOBAL flags. One gated loop, not one `if`
@@ -4388,6 +4412,8 @@ function advanceTurn(state: GameState): void {
         p.leftGraveyardThisTurn = undefined;
         // Its arrival twin: "put into their graveyard this turn".
         p.cardsPutIntoGraveyardThisTurn = undefined;
+        // CR 701.9a — "you've discarded this turn" looks back one turn.
+        p.cardsDiscardedThisTurn = undefined;
     }
     // Issue #7209 — "put there this turn" is a look-back within one turn, so
     // its per-card stamp ends at the same boundary.
@@ -4542,6 +4568,8 @@ function advanceTurn(state: GameState): void {
     // turn" mechanics (prowess/magecraft/Aetherflux-style) read this same
     // field and reset at the same boundary.
     state.spellsCastThisTurn = undefined;
+    // CR 601.2i — and the last spell cast this turn: none yet.
+    state.lastSpellCastThisTurn = undefined;
     // CR 506.3 / 508.1 — "no creatures attacked this turn" must read true again
     // the instant a new turn begins (Keldon Twilight's CR 603.4 intervening-if).
     state.creatureAttackedThisTurn = undefined;
@@ -4652,6 +4680,8 @@ function endCombatStep(state: GameState): void {
     state.blocksPredeterminedThisCombat = undefined;
     // Melee's attacker-chooses-blocks flag is likewise combat-scoped (#669).
     state.blocksDeclaredByAttacker = undefined;
+    // CR 511.3 — "creatures can't attack this combat" ends with the phase.
+    state.cantAttackThisCombat = undefined;
     // CR 511.2 / 500.5a — "until end of combat" effects expire at the end
     // of the combat phase (not merely as the step begins); this call sits at
     // the END_OF_COMBAT step's exit, which is also the combat phase's exit.

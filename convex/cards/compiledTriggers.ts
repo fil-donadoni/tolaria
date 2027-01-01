@@ -32,6 +32,7 @@
 import {
     castProvenanceHolds,
     castRecordOfEntry,
+    enteredFromYourGraveyard,
     type CastProvenanceTest,
 } from "./castProvenance";
 import { isStrictlyMostCommonColor } from "./colorPlurality";
@@ -86,6 +87,7 @@ import {
 import { getEventFieldRow } from "./eventFields";
 import type { Phase } from "../gre/types";
 import type { CastFromZone } from "../gre/state/declarations";
+import { COLORED_MANA_COLORS } from "../gre/manaColors";
 import { hasMaxSpeed } from "../gre/speed";
 import { manaAddedByAbilityThisTurn } from "../gre/manaAddedByAbility";
 import { attackerUnblockedTrigger } from "./abilities/triggers/attackerUnblockedTrigger";
@@ -133,6 +135,7 @@ import {
 import { expendTrigger } from "./abilities/triggers/expendTrigger";
 import { foragedTrigger } from "./abilities/triggers/foragedTrigger";
 import { crimeCommittedTrigger } from "./abilities/triggers/crimeCommittedTrigger";
+import { targetsChosenTrigger } from "./abilities/triggers/targetsChosenTrigger";
 import {
     spellKickedTrigger,
     type SpellKickedScope,
@@ -690,8 +693,13 @@ export type TriggerCondition =
      * the SPELL_CAST event (`manaSpentToCast`), which fixes it as the spell is
      * cast, so the resolution re-check reads the same answer. An event that
      * does not carry the count fails closed.
+     *
+     * `colored` — "if no colored mana was spent to cast it" (CR 105.1): mana of
+     * any of the five colours shuts it, colourless mana does not. Read off the
+     * event's per-colour record (`manaSpentToCastByColor`), under the same
+     * contract.
      */
-    | { readonly kind: "no-mana-spent-to-cast" }
+    | { readonly kind: "no-mana-spent-to-cast"; readonly colored?: true }
     /**
      * CR 603.4 + CR 400.7d — "if you cast it", "if it was cast", "if it wasn't
      * cast", "if you didn't cast it from your hand": the question
@@ -709,8 +717,18 @@ export type TriggerCondition =
      * (`enteredFromGraveyard`), which fixes it as the permanent enters, so the
      * resolution re-check reads the same answer. Any other firing event fails
      * closed.
+     *
+     * `graveyard: "yours"` is "if it entered from your graveyard or you cast
+     * it from your graveyard": put onto the battlefield, the card was in its
+     * owner's graveyard (CR 400.3), so its owner is the ability controller;
+     * cast, the ability controller cast it, and the card is theirs. The owner
+     * is read off the event too (`ownerId`), so the re-check does not need
+     * the permanent to still be there.
      */
-    | { readonly kind: "entered-or-cast-from-graveyard" }
+    | {
+          readonly kind: "entered-or-cast-from-graveyard";
+          readonly graveyard?: "yours";
+      }
     /**
      * CR 603.4 + CR 601.2i — "if you've cast another spell this turn": the
      * ability controller has cast at least `atLeast` spells this turn, read off
@@ -1015,6 +1033,10 @@ export type TriggerHead =
     | { readonly kind: "foraged"; readonly scope: "you" }
     /** CR 700.13 — "whenever you commit a crime" (`crimeCommittedTrigger`). */
     | { readonly kind: "crime-committed"; readonly scope: "you" }
+    /** CR 601.2c + CR 602.2b + CR 603.3d — "whenever a player chooses one or
+     *  more targets" (`targetsChosenTrigger`): any player, any target. Hand-
+     *  written only: no grammar rule emits it. */
+    | { readonly kind: "targets-chosen" }
     /** CR 606.2 + CR 606.3 — "whenever you activate a loyalty ability"
      *  (`abilityActivatedTrigger`): only a permanent's controller activates
      *  its loyalty abilities, so "you" is the controller of the permanent. */
@@ -1639,11 +1661,28 @@ type TriggerDescriptorBody =
  * Gap issue for the missing vocabulary item, on the comment run directly
  * above it (`triggerEscapes.test.ts`).
  */
-/** CR 700.2b — the head kinds whose trigger factories take `modes`: the one
- *  authority the expansion's check and the compiler's modal gate share. */
+/** CR 700.2b — the head kinds whose trigger factories take `modes` as an
+ *  argument of their own. Every other head carries them through
+ *  {@link withAnnouncedModes}. */
 export const MODAL_TRIGGER_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
     TriggerHead["kind"]
 >(["entered", "attacks", "enters-or-attacks", "tapped", "damage-dealt"]);
+
+/** CR 603.3c — the heads whose ability can skip the announcement sweep that
+ *  asks for a mode: a tapped-for-mana trigger that could add mana is a mana
+ *  ability, which never goes on the stack (CR 605.4a), and a state trigger
+ *  (`state`, and `power-reached`, which `stateTrigger` builds) is pushed with
+ *  no announcement at all (`applyStateTriggers`). A mode list behind them
+ *  could go unchosen, so it is refused. */
+const UNANNOUNCED_HEADS: ReadonlySet<TriggerHead["kind"]> = new Set<
+    TriggerHead["kind"]
+>(["tapped-for-mana", "state", "power-reached"]);
+
+/** CR 700.2b — whether a modal triggered ability may stand behind `kind`: the
+ *  one authority the expansion's check and the compiler's modal gate share. */
+export function headTakesModes(kind: TriggerHead["kind"]): boolean {
+    return !UNANNOUNCED_HEADS.has(kind);
+}
 
 /** CR 603.3d + CR 601.2c — the head kinds whose trigger factories take
  *  `additionalTargetRequirements`, a second instance of the word "target": the
@@ -1850,7 +1889,9 @@ function conditionHolds(
     if (condition.kind === "entered-or-cast-from-graveyard")
         return (
             event?.type === "PERMANENT_ENTERED" &&
-            event.enteredFromGraveyard === true
+            event.enteredFromGraveyard === true &&
+            (condition.graveyard !== "yours" ||
+                enteredFromYourGraveyard(event, abilityControllerOf(self)))
         );
     if (condition.kind === "departed-had-type") {
         const types =
@@ -1917,8 +1958,15 @@ function conditionHolds(
             graveyardKindCount(state, abilityControllerOf(self), condition) >=
             condition.atLeast
         );
-    if (condition.kind === "no-mana-spent-to-cast")
-        return event?.type === "SPELL_CAST" && event.manaSpentToCast === 0;
+    if (condition.kind === "no-mana-spent-to-cast") {
+        if (event?.type !== "SPELL_CAST") return false;
+        if (condition.colored !== true) return event.manaSpentToCast === 0;
+        const spent = event.manaSpentToCastByColor;
+        return (
+            spent !== undefined &&
+            COLORED_MANA_COLORS.every((color) => (spent[color] ?? 0) === 0)
+        );
+    }
     if (condition.kind === "spells-cast-this-turn") {
         const caster = state.players.find(
             (p) => p.id === abilityControllerOf(self)
@@ -2621,11 +2669,58 @@ function conditionGating(
         : { condition: gate, interveningIf: gate };
 }
 
+/**
+ * CR 700.2b / 603.3c — a mode list behind a head whose factory takes no
+ * `modes`. The modes are chosen as the ability is put on the stack and the
+ * chosen ones resolve (`resolveChosenModes`), whatever the trigger event, so
+ * the head's factory builds the ability around an empty script and the modes
+ * replace that script. A factory that wraps or extends its script would leave
+ * part of its body outside the modes: it is refused, never half-applied.
+ */
+function withAnnouncedModes(
+    descriptor: TriggerDescriptor & { modes: readonly AbilityMode[] },
+    body: KeywordTriggerBody | undefined
+): TriggeredAbility {
+    const kind = descriptor.head.kind;
+    if (!headTakesModes(kind))
+        throw new Error(
+            `compiled trigger ${descriptor.id}: a ${kind} head's ability is never announced, so no mode can be chosen (CR 603.3c)`
+        );
+    if (body !== undefined)
+        throw new Error(
+            `compiled trigger ${descriptor.id}: a keyword body is no mode list`
+        );
+    const script: EffectOp[] = [];
+    const built = resolveTriggerHead({
+        ...descriptor,
+        modes: undefined,
+        modeSelection: undefined,
+        effects: script,
+    });
+    if (
+        built.effects !== script ||
+        built.resolve !== undefined ||
+        built.resolveSteps !== undefined
+    )
+        throw new Error(
+            `compiled trigger ${descriptor.id}: the ${kind} factory wraps its script, so a mode list has nowhere to ride (CR 700.2b)`
+        );
+    const { effects: _script, ...ability } = built;
+    return { ...ability, modes: descriptor.modes.slice() };
+}
+
 function resolveTriggerHead(
     descriptor: TriggerDescriptor,
     body?: KeywordTriggerBody
 ): TriggeredAbility {
     const head = descriptor.head;
+    if (descriptor.modes !== undefined && !MODAL_TRIGGER_HEADS.has(head.kind))
+        return withAnnouncedModes(
+            descriptor as TriggerDescriptor & {
+                modes: readonly AbilityMode[];
+            },
+            body
+        );
     // A keyword's own body in the factory's shape stands in for the script.
     const imperative =
         body?.resolve !== undefined || body?.resolveSteps !== undefined;
@@ -2673,10 +2768,6 @@ function resolveTriggerHead(
     if (descriptor.resolvesIfTargetsIllegal && head.kind !== "entered")
         throw new Error(
             `compiled trigger ${descriptor.id}: resolvesIfTargetsIllegal needs an entered head`
-        );
-    if (descriptor.modes !== undefined && !MODAL_TRIGGER_HEADS.has(head.kind))
-        throw new Error(
-            `compiled trigger ${descriptor.id}: modes need an entered, attacks, enters-or-attacks, tapped or damage-dealt head`
         );
     // CR 700.2 — a mode count counts the modes beside it.
     if (
@@ -2881,6 +2972,8 @@ function resolveTriggerHead(
                     ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
                     : {}),
             });
+        case "targets-chosen":
+            return targetsChosenTrigger(common);
         case "loyalty-ability-activated":
             // CR 606.3 — the activator of a loyalty ability controls the
             // permanent, so "you activate" is a permanent of yours.

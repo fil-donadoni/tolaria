@@ -144,7 +144,7 @@ describe("sacrificed head — an artifact", () => {
         ).toBe(false);
     });
 
-    it("keeps 'an artifact or creature' refused", () => {
+    it("reads 'an artifact or creature' through the shared subject: either type", () => {
         const outcome = compileCard(
             oracleCard({
                 name: "Probe",
@@ -156,6 +156,12 @@ describe("sacrificed head — an artifact", () => {
                 toughness: undefined,
             })
         );
-        expect(outcome.state).toBe("unparsed");
+        expect(outcome.state).toBe("ready");
+        if (outcome.state !== "unparsed")
+            expect(outcome.definition.triggerDescriptors?.[0]?.head).toEqual({
+                kind: "sacrificed",
+                scope: "yours",
+                filter: { types: ["Artifact", "Creature"] },
+            });
     });
 });

@@ -15,6 +15,7 @@
 // to until `chooseFirstPlayer` builds the Game (issue #4907); and navigating
 // before the spec lands would show one frame of the dealt opening hand before
 // the scenario replaced it.
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useState } from "react";
 import { useConvex, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -23,7 +24,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { normalizeScenarioSpec } from "@convex/debugScenarioSpec";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
-import { deckPayload, toPresetLobbyDeck } from "@/lib/deckTypes";
+import { deckPayload } from "@/lib/deckTypes";
+import { useFullPreset } from "~/hooks/useHydratedDecks";
 import { getStoredDeckPresetId, storeSession } from "@/lib/session";
 import { activeGameExit } from "@/lib/activeGameExit";
 
@@ -102,6 +104,13 @@ export function useScenarioTestGame(): ScenarioTestGame {
     const user = useCurrentUser();
     const navigate = useNavigate();
     const presetDecks = useQuery(api.decks.list, {});
+    // The list rows carry no cards (issue #15505): the deck a scenario game
+    // plays is read by slug — the remembered one, else the first preset.
+    const scenarioSlug = presetDecks
+        ? (presetDecks.find((d) => d.presetId === getStoredDeckPresetId())
+              ?.presetId ?? presetDecks[0]?.presetId)
+        : undefined;
+    const scenarioDeck = useFullPreset(scenarioSlug) ?? null;
     const activeGame = useQuery(api.gameReads.myActiveGame);
     const convex = useConvex();
     const createSoloGame = useMutation(api.game.createSoloGame);
@@ -139,12 +148,7 @@ export function useScenarioTestGame(): ScenarioTestGame {
         row: ScenarioLaunch,
         opts: { isRetry?: boolean } = {}
     ) => {
-        // Point-free `.map(toPresetLobbyDeck)` would pass the array index
-        // into the helper's optional banlist-override parameter.
-        const decks = (presetDecks ?? []).map((d) => toPresetLobbyDeck(d));
-        const storedId = getStoredDeckPresetId();
-        const deck =
-            decks.find((d) => d.presetId === storedId) ?? decks[0] ?? null;
+        const deck = scenarioDeck;
         if (!deck || !user) {
             setError("No deck available to start a scenario game with.");
             return;
@@ -188,6 +192,7 @@ export function useScenarioTestGame(): ScenarioTestGame {
             });
             void navigate({ to: "/game" });
         } catch (e) {
+            reportHandledError(e, "scenario-game");
             setError(
                 e instanceof Error ? e.message : "Failed to start the game."
             );

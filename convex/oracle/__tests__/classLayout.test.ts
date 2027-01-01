@@ -284,10 +284,10 @@ describe("Whenever you cast an instant or sorcery spell (CR 205.2a)", () => {
         });
     });
 
-    it("refuses the neighbour no row spells", () => {
+    it("refuses the neighbour no reader spells", () => {
         expect(
             creature(
-                "Whenever you cast an instant or creature spell, draw a card."
+                "Whenever you cast an instant or creature or sorcery spell, draw a card."
             ).state
         ).toBe("unparsed");
     });

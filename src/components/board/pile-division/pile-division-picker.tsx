@@ -117,6 +117,8 @@ export default function PileDivisionPicker({
 
     const onPointerDown = useCallback(
         (e: React.PointerEvent, id: string) => {
+            // Only the primary button drags: the right button is the preview.
+            if (e.button !== 0) return;
             if (isPick || busy) return; // pick mode: cards are read-only
             const stage = stageRef.current;
             if (!stage) return;

@@ -26,6 +26,7 @@ import {
     modePawprintCost,
     modePickerConstraint,
     modePickerHeading,
+    offeredModeConstraint,
     modePickerShortfallNote,
     viewerModeSelectionFacts,
 } from "../mode-picker-constraint";
@@ -125,6 +126,16 @@ describe("mode picker constraint — declared count (CR 700.2a / 700.2d)", () =>
         expect(canAddModePick(c, { draw: 1 }, "draw")).toBe(false);
         expect(canAddModePick(c, { draw: 1 }, "gain")).toBe(true);
         expect(canConfirmModePicks(c, { draw: 1 })).toBe(true);
+    });
+
+    it("'choose up to one' reads 'Choose up to one' and confirms with no pick (CR 700.2b)", () => {
+        const c = offeredModeConstraint({
+            options: [{ id: "draw" }, { id: "gain" }],
+            count: { min: 0, max: 1 },
+        });
+        expect(modePickerHeading(c)).toBe("Choose up to one");
+        expect(canConfirmModePicks(c, {})).toBe(true);
+        expect(canAddModePick(c, { draw: 1 }, "gain")).toBe(false);
     });
 
     it("the announced ids come out in printed order, repeats consecutive (CR 700.2d)", () => {

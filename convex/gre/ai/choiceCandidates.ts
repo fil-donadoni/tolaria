@@ -151,6 +151,7 @@ import {
 } from "./candidateValue";
 import {
     choiceFindDestination,
+    choiceFindDestinationWhenPaid,
     choicePicksADiscard,
     choicePicksAnImposedExile,
     choicePicksOnlyMoved,
@@ -729,6 +730,7 @@ function manaWindowSources(
 }
 
 const numberPickCandidates: ChoiceCandidateGenerator = (state, choice) => {
+    if (choice.bidding) return biddingCandidates(choice);
     const truePayer = state.players.find((p) => p.id === choice.playerId);
     // CR 608.2g / 106.6 (issue #3569) — a PAYING nomination may be preceded by
     // mana abilities, so its ceiling is the pool plus what the untapped
@@ -809,6 +811,29 @@ const numberPickCandidates: ChoiceCandidateGenerator = (state, choice) => {
     }
     return out;
 };
+
+/** A bid in a life bidding (`bidLife`, issue #15477): let the high bid stand
+ *  (the floor) or top it by one. A bid above that is only more life at stake
+ *  for the same outcome — the rival answers one top as well as the next, so a
+ *  larger one decides nothing a one-point top does not. Both stay inside
+ *  `numberChoiceRange`, the authority the submit re-validates against. */
+function biddingCandidates(
+    choice: PendingChoice
+): Omit<ChoiceCandidate, "prior">[] {
+    const { min, max } = numberChoiceRange(choice, undefined);
+    const out: Omit<ChoiceCandidate, "prior">[] = [
+        {
+            key: `number-pick:${min}`,
+            move: { kind: "number-choice", amount: min },
+        },
+    ];
+    if (min + 1 <= max)
+        out.push({
+            key: `number-pick:${min + 1}`,
+            move: { kind: "number-choice", amount: min + 1 },
+        });
+    return out;
+}
 
 /** `land-entry-tapped` (CR 614.12 / ADR 0051, shock lands): pay to enter
  *  untapped, or decline and enter tapped. Both answers are always legal; the
@@ -1486,11 +1511,15 @@ function searchFailToFindIsDominated(
  *
  *  Dominated when ALL of these hold, each a reason finding could hurt:
  *  - the find goes to the searcher's HAND or BATTLEFIELD — an exile, graveyard
- *    or library-top find is a trade the searcher may decline;
+ *    or library-top find is a trade the searcher may decline. A move on the
+ *    unpaid arm of the searcher's own `mayPay` is set aside
+ *    ({@link choiceFindDestinationWhenPaid}): paying puts the find where the
+ *    other moves do, so declining is the searcher's trade to make;
  *  - out of the searcher's OWN library — a find out of an opponent's library
  *    moves their card, not a gain of the searcher's;
  *  - the script only MOVES the picks ({@link choicePicksOnlyMoved}) — no later
- *    Op charges, deals or counts by what was found;
+ *    Op charges, deals or counts by what was found, beyond branching on its
+ *    mana value into arms that move it or price it with an optional payment;
  *  - the library keeps at least `deckingHorizon` cards after the find — below
  *    it the evaluator charges for every card the library loses (CR 104.3c), so
  *    a find has a price the empty answer does not pay;
@@ -1514,7 +1543,9 @@ function failToFindIsDominated(
         bestFindWorth: number;
     }
 ): boolean {
-    if (read.destination !== "hand" && read.destination !== "battlefield") {
+    const destination =
+        read.destination ?? choiceFindDestinationWhenPaid(state, choice);
+    if (destination !== "hand" && destination !== "battlefield") {
         return false;
     }
     if (!read.zoneOwnerIsSearcher) return false;

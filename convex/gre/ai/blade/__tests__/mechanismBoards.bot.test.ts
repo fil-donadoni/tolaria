@@ -22,6 +22,8 @@ describe("mechanism boards", () => {
         "source shield: never aims Falling Timber at its own creature",
         "sacrificed-snapshot ceiling: Eldritch Evolution sacrifices the 2-drop, not the 0-drop",
         "merged entry head: keeps Sun Titan to Mind Rot, discarding an off-colour Inkwell Leviathan",
+        "ritual chain: casts a ritual when two of them pay for the six-drop in hand (issue #14515)",
+        "sacrifice-and-search: casts Transmute Artifact to swap an artifact for a better one of the same cost",
     ])("%s", (label) => {
         const result = runBladeScenario(positionNamed(label));
         expect(result.failureMessage).toBe("");

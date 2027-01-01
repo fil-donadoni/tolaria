@@ -36,6 +36,7 @@ import type { EntersOrUpkeepTriggerArgs } from "./abilities/triggers/entersOrUpk
 import type { ExertedTriggerArgs } from "./abilities/triggers/exertedTrigger";
 import type { ExpendTriggerArgs } from "./abilities/triggers/expendTrigger";
 import type { ForagedTriggerArgs } from "./abilities/triggers/foragedTrigger";
+import type { TargetsChosenTriggerArgs } from "./abilities/triggers/targetsChosenTrigger";
 import type { CrimeCommittedTriggerArgs } from "./abilities/triggers/crimeCommittedTrigger";
 import type { GiftGivenTriggerArgs } from "./abilities/triggers/giftGivenTrigger";
 import type { SpellKickedTriggerArgs } from "./abilities/triggers/spellKickedTrigger";
@@ -538,6 +539,18 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             condition: CONDITION,
             interveningIf: CONDITION,
             maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
+        }
+    ),
+    // Only a hand-written descriptor carries this head: no grammar rule emits
+    // "whenever a player chooses one or more targets" yet.
+    "triggers/targetsChosenTrigger.ts": row<TargetsChosenTriggerArgs>(
+        "targetsChosenTrigger",
+        ["targets-chosen"],
+        {
+            id: ID,
+            oracleText: ORACLE,
+            effects: EFFECTS,
+            condition: CONDITION,
         }
     ),
     "triggers/giftGivenTrigger.ts": row<GiftGivenTriggerArgs>(

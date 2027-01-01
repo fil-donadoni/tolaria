@@ -73,6 +73,7 @@ import {
     ARTIFACT_SUBTYPES,
     CREATURE_SUBTYPES,
     ENCHANTMENT_SUBTYPES,
+    OUTLAW_SUBTYPES,
     isPermanentSubtype,
     singularOfPermanentSubtype,
     LAND_SUBTYPES,
@@ -490,6 +491,12 @@ function readAdjective(
         // subtype (CR 205.3).
         if (token.startsWith("non-")) {
             const subtype = token.slice(4);
+            // CR 700.12 — "non-outlaw": none of the five creature types the
+            // word groups, so each of them is excluded.
+            if (subtype === "outlaw") {
+                into.excludeSubtypes.push(...OUTLAW_SUBTYPES);
+                return null;
+            }
             // CR 205.3h — an enchantment type may be negated too ("non-Aura
             // enchantments"). Only the NEGATIVE reads the enchantment table:
             // a bare positive "Aura" noun stays unread (it implies no card
@@ -2471,6 +2478,20 @@ export function opensTargetPhrase(span: string): boolean {
     return false;
 }
 
+/**
+ * CR 115.3 — does this span open with "up to N OTHER target …"? The word sits
+ * between the count and "target", so the subject reader asks here rather than
+ * spelling the heads again. The requirement this file builds for it carries
+ * `excludeSource`, the reading of a FIRST group on a permanent's ability; a
+ * later group means other than the earlier picks, which only the lowering's
+ * walk can tell apart.
+ */
+export function opensOtherTargetPhrase(span: string): boolean {
+    for (const head of COUNT_HEADS.keys())
+        if (span.startsWith(otherHead(head))) return true;
+    return false;
+}
+
 /** CR 601.2c — each of the group may be of either type. */
 const EITHER_TYPE_NOUN = /^(\w+s) and\/or (\w+s)$/;
 /** CR 601.2c — "creature cards EACH with mana value 2 or less": the bound is
@@ -2783,6 +2804,15 @@ export const targetFilterRule: Rule<TargetRequirement> = subGrammar(
         // cannot express, and each stays refused under its own gap key.
         if (span === "target spell")
             return ok({ type: "spell", count: 1 } as TargetRequirement);
+        // CR 112.2 — a spell's controller is the player who put it on the
+        // stack; CR 102.2 — in a two-player game (ADR 0010) the one who
+        // isn't you is your opponent.
+        if (span === "target spell you don't control")
+            return ok({
+                type: "spell",
+                count: 1,
+                controller: "opponent",
+            } as TargetRequirement);
         if (span === ANY_NUMBER_OF_TARGET_SPELLS)
             return ok({
                 type: "spell",

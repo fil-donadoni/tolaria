@@ -2,7 +2,7 @@
 // opens on Your deck with the last setup restored; a deck page's Play applies
 // the deck and its Format to the last setup and opens on Your deck.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, screen } from "@testing-library/react";
 import MatchSetupFlow from "../match-setup-flow";
 import { MATCH_SETUP_STORAGE_KEY } from "~/lib/matchSetup";
 
@@ -56,8 +56,11 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 vi.mock("convex/react", () => ({
-    useQuery: (fn: { path: string }, args: unknown) =>
-        args === "skip" ? undefined : queries[fn.path],
+    useQuery: (fn: { path: string }, args: unknown) => {
+        if (args === "skip") return undefined;
+        const answer = queries[fn.path];
+        return typeof answer === "function" ? answer(args) : answer;
+    },
     useMutation: (fn: { path: string }) =>
         mutations[fn.path] ?? vi.fn().mockResolvedValue(null),
     usePaginatedQuery: () => ({
@@ -120,5 +123,36 @@ describe("MatchSetupFlow entry parameters (issue #12080)", () => {
         expect(
             document.querySelector('[data-setup-step="myDeck"]')?.textContent
         ).toContain("White Weenie");
+    });
+});
+
+describe("MatchSetupFlow with card-less list rows (issue #15505)", () => {
+    const rows = PRESET_DECKS.map((d) => ({
+        ...d,
+        cards: [],
+        cardCount: d.cards.length,
+        sideboardCount: 0,
+    }));
+    const readBySlug = (loaded: Set<string>) => (args: { slug: string }) =>
+        loaded.has(args.slug)
+            ? PRESET_DECKS.find((d) => d.presetId === args.slug)
+            : undefined;
+    const start = () =>
+        screen.getByRole("button", {
+            name: "Start match",
+        }) as HTMLButtonElement;
+
+    it("keeps Start off until the chosen decks' cards are read by slug", () => {
+        queries["decks.list"] = rows;
+        queries["decks.getPreset"] = readBySlug(new Set(["mono-red-burn"]));
+        const { unmount } = render(<MatchSetupFlow entryStep="myDeck" />);
+        // The opponent's deck is still loading.
+        expect(start().disabled).toBe(true);
+        unmount();
+        queries["decks.getPreset"] = readBySlug(
+            new Set(["mono-red-burn", "white-weenie"])
+        );
+        render(<MatchSetupFlow entryStep="myDeck" />);
+        expect(start().disabled).toBe(false);
     });
 });

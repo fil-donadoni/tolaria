@@ -23,6 +23,7 @@
 //
 // A dynamic import, never a static one: the gate imports the catalogue glue,
 // and the shell must not (issue #4854).
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import type { ComponentType, ReactNode, ReactPromise } from "react";
 import type { CatalogueGateMode } from "~/lib/catalogueGateMode";
 
@@ -63,7 +64,7 @@ export function loadCatalogueGate(
 }
 
 /** Load the gate ahead of its first render (the Setup flow, at idle). A
- *  failure is swallowed and leaves nothing behind: the gate's own first render
+ *  failure is reported and leaves nothing behind: the gate's own first render
  *  loads it again. */
 export async function prefetchCatalogueGate(
     load: () => Promise<CatalogueGateComponent> = importGate
@@ -76,8 +77,9 @@ export async function prefetchCatalogueGate(
             Object.assign(loaded, { status: "fulfilled", value });
             gate = loaded;
         }
-    } catch {
+    } catch (cause: unknown) {
         // Not memoised: see above.
+        reportHandledError(cause, "catalogue-gate-prefetch");
     }
 }
 

@@ -324,7 +324,7 @@ const HURKYLS_RECALL_DEFINITION: CompiledDefinition = {
             select: {
                 set: "permanents",
                 zone: "battlefield",
-                controller: { target: 0 },
+                owner: { target: 0 },
                 filter: { type: "Artifact" },
             },
             effects: [{ op: "moveZone", target: { ref: "$each" }, to: "hand" }],

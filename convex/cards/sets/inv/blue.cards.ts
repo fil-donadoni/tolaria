@@ -31,24 +31,27 @@
 //   SHIPPED by #2765: Shoreline Raider — the CR 702.16a SUBTYPE protection
 //   quality (not CR 702.16k, a player quality that already shipped).
 //
-//   OWNED BY A CAPABILITY ISSUE:
-//     Crystal Spray      -> #2763  one-shot text-changing Op (CR 612)
-//     Breaking Wave      -> #3714  `EffectCardFilter.tapped` (its cast
-//                                  rider shipped with #2146)
+//   SHIPPED: Breaking Wave — its tapped/untapped split reads
+//   `EffectCardFilter.tapped`; see its active `CardDefinition` below.
 //
-//   SINGLE-CONSUMER GAPS, catalogue lines on #1332 (censused, not scheduled):
-//     Essence Leak, Mana Maze, Psychic Battle, Temporal Distortion
+//   SHIPPED: Crystal Spray — the `addTextChange` Op (CR 612.1); see its
+//   active `CardDefinition` below.
+//
+//   COMPILED: Essence Leak — its Oracle text compiles to a host-colour gated
+//   `triggered-grant` paying the host's own mana cost.
+//
+//   COMPILED: Mana Maze — its Oracle text compiles to the
+//   `cast-shared-color-lock` static.
 //
 //   SHIPPED by issue #2708: Teferi's Response is no longer a stub — both of
 //   its blockers landed as general pieces (`spellTargetsPermanentFilter`, the
 //   conjunctive form of Confound's old `spellTargetsTypeFilter`, and
 //   `counter`'s `bindSource`). See its active `CardDefinition` below.
 //
-// Two of those markers carried claims this audit disproved outright and
-// corrected in place: Essence Leak's (`MayPayCost` has had a dynamic form
-// since #1150/#1958) and Teferi's Response's (Stifle counters abilities
-// today). Each remaining stub is a stop-and-issue case — not an invented Op,
-// not a `resolve()` paper-over.
+// One of those markers carried a claim this audit disproved outright and
+// corrected in place: Teferi's Response's (Stifle counters abilities today).
+// Each remaining stub is a stop-and-issue case — not an invented Op, not a
+// `resolve()` paper-over.
 import type {
     Color,
     ManaCost,
@@ -702,47 +705,86 @@ export const blindSeer = defineCard(() => ({
     ],
 }));
 
-// Breaking Wave — "You may cast this spell as though it had flash if you pay
-// {2} more to cast it. Simultaneously untap all tapped creatures and tap all
-// untapped creatures." The card carried TWO independent gaps and only ONE of
-// them is now closed.
+// Breaking Wave — {2}{U}{U} Sorcery. The cast rider is the Invasion cycle's
+// `flashSurcharge` (CR 601.3c), exactly as on Rout.
 //
-// CLOSED (issue #2146): the CR 601.3c cast rider. `CardDefinition.
-// flashSurcharge` ships with the other four cards of the cycle (Rout,
-// Twilight's Call, Ghitu Fire, Saproling Symbiosis) and would apply verbatim
-// here — `flashSurcharge: { X: 2 }`, nothing card-specific about it.
-//
-// STILL OPEN, and why this card stays a stub: no `EffectCardFilter`
-// (`cards/types.ts`) field reads a permanent's own TAPPED state, so
-// `objectMatchesFilter` cannot express "all tapped creatures" / "all untapped
-// creatures", and the two clauses are SIMULTANEOUS (CR 608.2 — one event, on
-// one snapshot of the board), which rules out the sequential workaround of
-// untapping everything and then tapping what was untapped. Shipping the rider
-// alone would leave the card castable and inert, which is exactly the
-// partial-mechanic failure the divergence rules forbid; deliberately NOT
-// widened here either, since a new filter field is a catalogue-wide input to
-// every `isCardFilter` consumer and belongs to its own slice.
-// tracked-by: #3714
-// export const breakingWave: CardDefinition = {
-//     id: "1b39cd77-97aa-4099-8405-366f82079758",
-//     name: "Breaking Wave",
-//     rarity: "rare",
-//     manaCost: { X: 2, U: 2 },
-//     types: ["Sorcery"],
-// };
+// "Simultaneously untap all tapped creatures and tap all untapped creatures"
+// is ONE sweep over every creature, frozen when the `forEach` starts, whose
+// body branches on that member's own status: tapped → untap, else tap. No
+// member is read after a sibling changed, and changing one permanent's status
+// moves no other's (CR 701.26a / CR 701.26b), so the result is the
+// simultaneous one. Two sequential sweeps would be wrong: the creatures the
+// first one untapped would then be tapped by the second.
+// hand-tail: Simultaneously untap all tapped creatures and tap all untapped creatures. (#3714)
+export const breakingWave = defineCard(() => ({
+    id: "1b39cd77-97aa-4099-8405-366f82079758",
+    name: "Breaking Wave",
+    rarity: "rare",
+    oracleText:
+        "You may cast this spell as though it had flash if you pay {2} more to cast it. Simultaneously untap all tapped creatures and tap all untapped creatures.",
+    manaCost: { X: 2, U: 2 },
+    types: ["Sorcery"],
+    flashSurcharge: { X: 2 },
+    effects: [
+        {
+            op: "forEach",
+            select: {
+                set: "permanents",
+                zone: "battlefield",
+                filter: { type: "Creature" },
+            },
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { ref: "$each" },
+                        filter: { tapped: true },
+                    },
+                    then: [
+                        {
+                            op: "tapUntap",
+                            action: "untap",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "tapUntap",
+                            action: "tap",
+                            target: { ref: "$each" },
+                        },
+                    ],
+                },
+            ],
+        },
+    ],
+}));
 
 // Crystal Spray — "Change the text of target spell or permanent by replacing
 // all instances of one color word with another or one basic land type with
-// another until end of turn. Draw a card." No Op or sanctioned protocol wraps
-// a one-shot text-changing effect (CR 613.1c) on an arbitrary target.
-// tracked-by: #2763
-// export const crystalSpray: CardDefinition = {
-//     id: "8798a4f1-34bb-449d-a8cc-faf8bda8e0ab",
-//     name: "Crystal Spray",
-//     rarity: "rare",
-//     manaCost: { X: 2, U: 1 },
-//     types: ["Instant"],
-// };
+// another until end of turn. Draw a card." (CR 612.1 text-changing effect,
+// layer 3 per CR 613.1c; CR 611.2a duration.) The `addTextChange` Op over both
+// word families: the caster picks a word the target's text uses, then its
+// replacement of the same family; the change ends at cleanup.
+export const crystalSpray = defineCard(() => ({
+    id: "8798a4f1-34bb-449d-a8cc-faf8bda8e0ab",
+    name: "Crystal Spray",
+    rarity: "rare",
+    oracleText:
+        "Change the text of target spell or permanent by replacing all instances of one color word with another or one basic land type with another until end of turn.\nDraw a card.",
+    manaCost: { X: 2, U: 1 },
+    types: ["Instant"],
+    targetRequirement: { type: "spell-or-permanent", count: 1 },
+    effects: [
+        {
+            op: "addTextChange",
+            target: { target: 0 },
+            kinds: ["color-word", "land-type"],
+            duration: { phase: "end-of-turn" },
+        },
+        { op: "draw", player: "controller", count: 1 },
+    ],
+}));
 
 // Distorting Wake — {X}{U}{U}{U} Sorcery. "Return X target nonland
 // permanents to their owners' hands." (CR 601.2c variable-target-count
@@ -770,40 +812,6 @@ export const distortingWake = defineCard(() => ({
         },
     ],
 }));
-
-// Essence Leak — "Enchant permanent. As long as enchanted permanent is red or
-// green, it has 'At the beginning of your upkeep, sacrifice this permanent
-// unless you pay its mana cost.'"
-//
-// NARROWED 2026-08-25 (#1841 audit): the old marker said "`MayPayCost` is a
-// static literal with no such dynamic form". WRONG at HEAD —
-// `DynamicMayPayManaCost` (issue #1150, generalized #1958) is a second shape
-// on the `mayPay` Op's `cost` field, and its `manaCostOf` leg is exactly
-// "pay ITS mana cost" (Flash, MIR). What is still missing is narrower: the
-// conditional STATIC grant of a triggered ability gated on the enchanted
-// permanent's live colours, and a `manaCostOf` ref naming the granted
-// ability's own source rather than an earlier `choice` Op's picks.
-// tracked-by: #1332
-// export const essenceLeak: CardDefinition = {
-//     id: "9099b2e6-9ed8-4a9c-97ca-77cc47678228",
-//     name: "Essence Leak",
-//     rarity: "uncommon",
-//     manaCost: { U: 1 },
-//     types: ["Enchantment"],
-// };
-
-// Mana Maze — "Players can't cast spells that share a color with the spell
-// most recently cast this turn." No game-state field tracks the most
-// recently cast spell for a `StaticCastRestriction.forbids` predicate to
-// read (`StaticEffectStateView` has no such history).
-// tracked-by: #1332
-// export const manaMaze: CardDefinition = {
-//     id: "3323b377-4f9c-55b1-b969-7e3a271344a4",
-//     name: "Mana Maze",
-//     rarity: "rare",
-//     manaCost: { X: 1, U: 1 },
-//     types: ["Enchantment"],
-// };
 
 // Metathran Aerostat — {2}{U}{U} Creature — Metathran, 2/2. "Flying. {X}{U}:
 // You may put a creature card with mana value X from your hand onto the
@@ -920,19 +928,78 @@ export const metathranTransport = defineCard(() => ({
     ],
 }));
 
-// Psychic Battle — "Whenever a player chooses one or more targets, each
-// player reveals the top card of their library. The player who reveals the
-// card with the greatest mana value may change the target or targets. ..."
-// A full new continuous reveal-and-compare-mana-value retargeting protocol —
-// no existing primitive comes close.
-// tracked-by: #1332
-// export const psychicBattle: CardDefinition = {
-//     id: "8758ca24-e613-43bf-be58-4cf557f82d0c",
-//     name: "Psychic Battle",
-//     rarity: "rare",
-//     manaCost: { X: 3, U: 2 },
-//     types: ["Enchantment"],
-// };
+// Psychic Battle — {3}{U}{U} Enchantment. "Whenever a player chooses one or
+// more targets, each player reveals the top card of their library. The player
+// who reveals the card with the greatest mana value may change the target or
+// targets. If two or more cards are tied for greatest, the target or targets
+// remain unchanged. Changing targets this way doesn't trigger abilities of
+// permanents named Psychic Battle."
+// CR 601.2c + CR 602.2b + CR 603.3d: the `targets-chosen` head reads the event
+// the engine queues once per announcement. The body is a protocol: a reveal of
+// every player's top card, a comparison of their mana values (CR 202.3) and a
+// change of targets made by the player who won it, which no Op offers to a
+// player other than the controller.
+// protocol card: the chooser of the change is the winner of the comparison,
+// who may be the opponent; `retarget` always asks the controller.
+// hand-tail: Whenever a player chooses one or more targets (#14067)
+export const psychicBattle = defineCard(() => ({
+    id: "8758ca24-e613-43bf-be58-4cf557f82d0c",
+    name: "Psychic Battle",
+    rarity: "rare",
+    oracleText:
+        "Whenever a player chooses one or more targets, each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle.",
+    manaCost: { X: 3, U: 2 },
+    types: ["Enchantment"],
+    // aiValue — the trigger is symmetric and its winner is decided by two
+    // unknown library tops, so no Op sequence shadows it honestly: 58 is the
+    // blind `base + MV` worth (8 + 10 × MV 5), kept explicit.
+    aiValue: 58,
+    triggerDescriptors: [
+        {
+            id: "psychic-battle-reveal",
+            oracleText:
+                "Whenever a player chooses one or more targets, each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle.",
+            head: { kind: "targets-chosen" },
+            resolve: (ctx, event) => {
+                if (event.type !== "TARGETS_CHOSEN") return;
+                // CR 701.20a — each player reveals their top card; an empty
+                // library reveals nothing.
+                const revealed: { playerId: string; manaValue: number }[] = [];
+                for (const playerId of ctx.allPlayerIds) {
+                    const [topId] = ctx.peekLibraryTop(playerId, 1);
+                    if (topId === undefined) continue;
+                    const card = ctx
+                        .getLibraryCards(playerId)
+                        .find((c) => c.id === topId);
+                    if (card === undefined) continue;
+                    ctx.markKnownToAll(playerId, [topId]);
+                    ctx.notifyReveal(
+                        ctx.allPlayerIds.slice(),
+                        [topId],
+                        ctx.sourceCardId,
+                        "reveal"
+                    );
+                    revealed.push({ playerId, manaValue: card.manaValue });
+                }
+                if (revealed.length === 0) return;
+                const greatest = Math.max(...revealed.map((r) => r.manaValue));
+                const leaders = revealed.filter(
+                    (r) => r.manaValue === greatest
+                );
+                // A tie for greatest leaves the targets unchanged.
+                if (leaders.length !== 1) return;
+                // CR 115.7a — the winner may change the targets; the change
+                // queues no `TARGETS_CHOSEN` (it would trigger this again). The engine's
+                // quiet change suppresses it for every watcher, a wider set than
+                // the permanents named Psychic Battle the Oracle text names.
+                ctx.requestRetarget(event.sourceInstanceId, undefined, {
+                    withoutTargetsChosen: true,
+                    chooserId: leaders[0]!.playerId,
+                });
+            },
+        },
+    ],
+}));
 
 // Sway of Illusion — {1}{U} Instant. "Any number of target creatures become
 // the color of your choice until end of turn. Draw a card." (CR 601.2c a
@@ -1043,20 +1110,8 @@ export const teferisResponse = defineCard(() => ({
     ],
 }));
 
-// Temporal Distortion — "Whenever a creature or land becomes tapped, put an
-// hourglass counter on it. Each permanent with an hourglass counter on it
-// doesn't untap during its controller's untap step. At the beginning of each
-// player's upkeep, remove all hourglass counters from permanents that player
-// controls." A bespoke marker-counter-driven untap lock (CR 502.3) with no
-// existing primitive.
-// tracked-by: #1332
-// export const temporalDistortion: CardDefinition = {
-//     id: "74bd0d14-8d26-403f-9405-d0dcdecd1a49",
-//     name: "Temporal Distortion",
-//     rarity: "rare",
-//     manaCost: { X: 3, U: 2 },
-//     types: ["Enchantment"],
-// };
+// Temporal Distortion ships from the compiled lockfile (issue #14063): its
+// untap lock reads the hourglass counters through `PermanentFilter.hasCounter`.
 
 // Tidal Visionary — {U} Creature — Merfolk Wizard, 1/1. "{T}: Target
 // creature becomes the color of your choice until end of turn." (CR 613.1e

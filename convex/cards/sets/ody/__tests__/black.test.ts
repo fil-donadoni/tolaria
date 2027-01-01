@@ -13,7 +13,8 @@ import { refreshExpectedInput } from "../../../../gre/expectedInput";
 import { validateEffectScript } from "../../../../gre/effects/validate";
 import { projectPublicState } from "../../../../gameProjections";
 import { registerTokenDefinition } from "../../..";
-import { getDefinition } from "../../../index";
+import { getDefinition, withTemporaryDefinition } from "../../../index";
+import type { ExpandedCardDefinition } from "../../../types";
 
 const innocentBlood = getDefinition("d26af8f6-df64-4027-880c-f2fae2d8103f");
 const entomb = getDefinition("f60a2091-fb97-4f04-911b-fce9b6351044");
@@ -305,104 +306,188 @@ const inZone = (
 // basic land cards. For each card exiled this way, search that player's
 // library for all cards with the same name as that card and exile them. Then
 // that player shuffles." (CR 404 / 205.4a / 701.23a / 201.2 / 701.24a.)
-describe("Haunting Echoes (CR 404 / 205.4a / 201.2 / 701.23a / 701.24a, issue #2711)", () => {
-    /** p2's graveyard holds one basic land, one nonbasic land, two bears and
-     *  nothing else; p2's library holds a bear (name-matched by the graveyard
-     *  bears), a basic Swamp (name-matched by the graveyard Swamp, which is
-     *  NOT exiled — so it must survive) and a relic nothing names. */
-    const scenario = () => {
-        const gySwamp = inZone(SWAMP_ID, "gy-swamp", "graveyard");
-        const gyWaste = inZone(WASTE_ID, "gy-waste", "graveyard");
-        const gyBear = inZone(BEAR_ID, "gy-bear", "graveyard");
-        const libBear = inZone(BEAR_ID, "lib-bear", "library");
-        const libSwamp = inZone(SWAMP_ID, "lib-swamp", "library");
-        const libRelic = inZone(RELIC_ID, "lib-relic", "library");
-        const state = makeState({
+// CR 701.23h: the searches before the one shuffle are ONE search, over every
+// exiled name; CR 701.23b: the caster need not find the copies.
+describe("Haunting Echoes (CR 205.4a / 201.2a / 701.23a / 701.23b / 701.23h / 701.24a)", () => {
+    /** p2's graveyard holds a basic Swamp, a nonbasic land and a bear; p2's
+     *  library holds two bears and a nonbasic land (name-matched by exiled
+     *  cards), a Swamp (name-matched by the graveyard Swamp, which is NOT
+     *  exiled) and a relic nothing names. */
+    const scenario = (graveyard = ["gy-swamp", "gy-waste", "gy-bear"]) => {
+        const all = {
+            "gy-swamp": inZone(SWAMP_ID, "gy-swamp", "graveyard"),
+            "gy-waste": inZone(WASTE_ID, "gy-waste", "graveyard"),
+            "gy-bear": inZone(BEAR_ID, "gy-bear", "graveyard"),
+        } as Record<string, ReturnType<typeof inZone>>;
+        return makeState({
             players: [
                 makePlayer("p1"),
                 makePlayer("p2", {
-                    graveyard: [gySwamp, gyWaste, gyBear],
-                    library: [libBear, libSwamp, libRelic],
+                    graveyard: graveyard.map((id) => all[id]),
+                    library: [
+                        inZone(BEAR_ID, "lib-bear", "library"),
+                        inZone(SWAMP_ID, "lib-swamp", "library"),
+                        inZone(WASTE_ID, "lib-waste", "library"),
+                        inZone(RELIC_ID, "lib-relic", "library"),
+                        inZone(BEAR_ID, "lib-bear2", "library"),
+                    ],
                 }),
             ],
         });
-        return state;
     };
+
+    const cast = (state: ReturnType<typeof scenario>) => {
+        pushSpell(state, hauntingEchoes.id, "p1", [
+            { type: "player", id: "p2" },
+        ]);
+        resolveTopOfStack(state);
+        return state.pendingChoices ?? [];
+    };
+
+    const answer = (state: ReturnType<typeof scenario>, picks: string[]) => {
+        const head = state.pendingChoices![0];
+        applyPendingChoiceSubmit(state, {
+            playerId: head.playerId,
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: picks,
+        });
+    };
+
+    const ids = (cards: { id: string }[]) => cards.map((c) => c.id).sort();
 
     it("has a valid Effect Script", () => {
         expect(validateEffectScript(hauntingEchoes)).toEqual([]);
     });
 
-    it("exiles every non-basic-land graveyard card, leaves the basic land, and exiles only the library cards sharing an exiled card's name — then shuffles", () => {
+    it("exiles the graveyard, then raises ONE search of p2's library over every exiled name", () => {
         const state = scenario();
-        const before = state.rngCounter;
-        pushSpell(state, hauntingEchoes.id, "p1", [
-            { type: "player", id: "p2" },
-        ]);
-        expect(resolveTopOfStack(state)).not.toBeUndefined();
-
-        const p2 = state.players[1];
+        const choices = cast(state);
         // CR 205.4a — the basic land is the ONLY graveyard survivor.
-        expect(p2.graveyard.map((c) => c.id)).toEqual(["gy-swamp"]);
-        // CR 201.2 — the library bear shares a name with an EXILED card, so it
-        // goes; the library Swamp shares a name with a card that was NOT
-        // exiled, so it stays; the relic shares a name with nothing.
-        expect(p2.library.map((c) => c.id).sort()).toEqual([
+        expect(ids(state.players[1].graveyard)).toEqual(["gy-swamp"]);
+        expect(ids(state.players[1].exile)).toEqual(["gy-bear", "gy-waste"]);
+        // CR 701.23h — one search for both names, made by the caster.
+        expect(choices).toHaveLength(1);
+        const [search] = choices;
+        expect(search.kind).toBe("search-library");
+        expect(search.isSearch).toBe(true);
+        expect(search.playerId).toBe("p1");
+        expect(search.zoneOwnerId).toBe("p2");
+        // CR 201.2a — both bears and the nonbasic land share an exiled name;
+        // the Swamp's namesake stayed in the graveyard.
+        expect([...(search.candidateIds ?? [])].sort()).toEqual([
+            "lib-bear",
+            "lib-bear2",
+            "lib-waste",
+        ]);
+        // CR 701.23b — finding them is not required.
+        expect(search.count).toEqual({ min: 0, max: 3 });
+    });
+
+    it("exiles only the copies the caster finds, then shuffles (CR 701.23b / 701.24a)", () => {
+        const state = scenario();
+        cast(state);
+        const before = state.rngCounter;
+        answer(state, ["lib-bear", "lib-waste"]);
+        expect(ids(state.players[1].library)).toEqual([
+            "lib-bear2",
             "lib-relic",
             "lib-swamp",
         ]);
-        expect(p2.exile.map((c) => c.id).sort()).toEqual([
+        expect(ids(state.players[1].exile)).toEqual([
             "gy-bear",
             "gy-waste",
             "lib-bear",
+            "lib-waste",
         ]);
-        // CR 701.24a — "Then that player shuffles": the seeded PRNG advanced.
         expect(state.rngCounter).toBeGreaterThan(before);
+        expect(state.stack).toHaveLength(0);
     });
 
-    it("is a clean no-op on an empty graveyard but still shuffles (CR 608.2b / 701.24a)", () => {
-        // Three cards, not one: `seededShuffle` draws one random index per
-        // swap, so a single-card library advances the PRNG zero times and the
-        // shuffle assertion below would be vacuous.
-        const library = [
-            inZone(BEAR_ID, "lib-bear", "library"),
-            inZone(SWAMP_ID, "lib-swamp", "library"),
-            inZone(RELIC_ID, "lib-relic", "library"),
-        ];
-        const state = makeState({
-            players: [
-                makePlayer("p1"),
-                makePlayer("p2", { graveyard: [], library }),
-            ],
-        });
-        const before = state.rngCounter;
-        pushSpell(state, hauntingEchoes.id, "p1", [
-            { type: "player", id: "p2" },
-        ]);
-        resolveTopOfStack(state);
-        expect(state.players[1].library.map((c) => c.id).sort()).toEqual([
-            "lib-bear",
-            "lib-relic",
-            "lib-swamp",
-        ]);
-        expect(state.players[1].exile).toHaveLength(0);
-        expect(state.rngCounter).toBeGreaterThan(before);
+    it("may find nothing: every library copy stays", () => {
+        const state = scenario();
+        cast(state);
+        answer(state, []);
+        expect(state.players[1].library).toHaveLength(5);
+        expect(ids(state.players[1].exile)).toEqual(["gy-bear", "gy-waste"]);
     });
+
+    /** A permanent of p2's that triggers when a player searches p2's library
+     *  — a test-local watcher, since every shipped search trigger reads
+     *  "searches THEIR library" and a caster searching a target's library is
+     *  not that (CR 701.23a). */
+    const WATCHER: ExpandedCardDefinition = {
+        id: "test-odyb-search-watcher",
+        name: "test-odyb-search-watcher",
+        rarity: "common",
+        manaCost: { X: 1 },
+        types: ["Artifact"],
+        oracleText: "Whenever a player searches your library, you gain 1 life.",
+        triggeredAbilities: [
+            {
+                id: "test-odyb-search-watcher-trigger",
+                oracleText:
+                    "Whenever a player searches your library, you gain 1 life.",
+                event: "LIBRARY_SEARCHED",
+                matches: (event, self) =>
+                    event.type === "LIBRARY_SEARCHED" &&
+                    event.playerId === "p1" &&
+                    event.libraryOwnerId === self.controllerId,
+                effects: [{ op: "gainLife", player: "controller", amount: 1 }],
+            },
+        ],
+    };
+    const watched = (graveyard?: string[]) => {
+        const state = scenario(graveyard);
+        state.players[1].battlefield.push(
+            makeInstance(WATCHER.id, {
+                id: "watcher",
+                controllerId: "p2",
+                ownerId: "p2",
+            })
+        );
+        return state;
+    };
+    const watcherTriggers = (state: ReturnType<typeof scenario>) =>
+        state.stack.filter(
+            (i) => i.triggeredAbilityId === "test-odyb-search-watcher-trigger"
+        ).length;
+
+    it("one LIBRARY_SEARCHED per resolution, caster searching p2's library (CR 701.23f)", () =>
+        withTemporaryDefinition(WATCHER, () => {
+            const state = watched();
+            cast(state);
+            answer(state, ["lib-bear"]);
+            expect(watcherTriggers(state)).toBe(1);
+        }));
+
+    it("no search and no event when no card was exiled", () =>
+        withTemporaryDefinition(WATCHER, () => {
+            // Only the basic Swamp: nothing is exiled, so nothing is searched.
+            const state = watched(["gy-swamp"]);
+            const before = state.rngCounter;
+            expect(cast(state)).toHaveLength(0);
+            expect(state.players[1].exile).toHaveLength(0);
+            expect(state.players[1].library).toHaveLength(5);
+            expect(watcherTriggers(state)).toBe(0);
+            // CR 701.24a — "Then that player shuffles" still happens.
+            expect(state.rngCounter).toBeGreaterThan(before);
+        }));
 
     it("shows the exiled pile and the surviving zones through the wire projection", () => {
         const state = scenario();
-        pushSpell(state, hauntingEchoes.id, "p1", [
-            { type: "player", id: "p2" },
-        ]);
-        resolveTopOfStack(state);
+        cast(state);
+        answer(state, ["lib-bear", "lib-bear2"]);
         const view = projectPublicState(state, 1, "p1");
         const opp = view.players[1];
-        expect(opp.exile.map((c) => c.id).sort()).toEqual([
+        expect(ids(opp.exile)).toEqual([
             "gy-bear",
             "gy-waste",
             "lib-bear",
+            "lib-bear2",
         ]);
-        expect(opp.graveyard.map((c) => c.id)).toEqual(["gy-swamp"]);
-        expect(opp.library.count).toBe(2);
+        expect(ids(opp.graveyard)).toEqual(["gy-swamp"]);
+        expect(opp.library.count).toBe(3);
     });
 });

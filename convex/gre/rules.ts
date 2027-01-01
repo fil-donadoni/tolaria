@@ -148,6 +148,7 @@ import {
     type FlashbackAdditionalCost,
 } from "./flashback";
 import { getMadnessCost, isMadnessCastable } from "./madness";
+import { isReboundRecast } from "./rebound";
 import { getForetellCost } from "./foretell";
 import {
     countDistinctCardTypes,
@@ -182,6 +183,7 @@ import {
 } from "./payWith";
 import { spellHasAssist } from "./assist";
 import {
+    announceableModeCombinations,
     announcedModeFields,
     choosableModeLists,
     modeInstanceTargetGroups,
@@ -216,6 +218,7 @@ import {
     lowerPlayerFilters,
     checkCardTargetFilters,
     lowerCardFilters,
+    bindControlledCountBounds,
     bindLifeGainedBounds,
     bindSourceCounterBounds,
     siblingControllerIdFor,
@@ -2373,7 +2376,11 @@ export function getLegalActions(
         if (
             passesCastPhaseRestriction(state, card) &&
             anyCastAnnouncementLegal(state, caster, card, {
-                timingZone: "exile",
+                // CR 702.88a — a rebound recast runs no timing gate: it is
+                // made as its window resolves (CR 608.2g), like madness.
+                timingZone: isReboundRecast(card, caster.id)
+                    ? undefined
+                    : "exile",
                 // CR 118.6a — the mana cost is waived entirely, for either
                 // half. `{}` is the waived cost, never a short-circuit: cost
                 // increases still fold onto it inside `canPotentiallyPayCost`.
@@ -2987,6 +2994,63 @@ export function mvFilterUsesX(req: TargetRequirement): boolean {
     return !!f && (f.min === "X" || f.max === "X" || f.equals === "X");
 }
 
+/** CR 700.2a — a multi-choice mode list ("choose one or both", "choose two")
+ *  is castable when some mode list the announcement accepts holds only modes
+ *  with legal targets: a mode that would be illegal can't be chosen. The list
+ *  is the move enumerator's own ({@link announceableModeCombinations}, the
+ *  announcement's validator), so the gate and the cast agree. A list that may
+ *  announce no mode is always castable. The gate stays open where the mode
+ *  legality reads an announcement it does not model here: a kicker (its paid
+ *  legs can change the bounds and the groups, CR 702.33) or an X-dependent
+ *  requirement (CR 107.3). */
+function multiModeAnnounceable(
+    state: GameState,
+    player: PlayerState,
+    card: CardInstanceState,
+    def: CardDefinition,
+    modes: NonNullable<CardDefinition["modes"]>
+): boolean {
+    const groups = modes.flatMap((m) =>
+        (m.targetRequirement ? [m.targetRequirement] : []).concat(
+            m.additionalTargetRequirements ?? []
+        )
+    );
+    if (
+        (def.kickers ?? []).length > 0 ||
+        def.kickedTargetRequirement ||
+        groups.some((g) => mvFilterUsesX(g) || g.announcedOnlyIfKicked)
+    )
+        return true;
+    const facts = announcementModeFacts(state, player, {
+        def,
+        kickerPayments: undefined,
+    });
+    if (modeSelectionBounds(def.modeSelection, facts).min === 0) return true;
+    const source = targetingSourceFromCard(card, true);
+    const legal = new Map<string, boolean>();
+    const isModeLegal = (modeId: string): boolean => {
+        let known = legal.get(modeId);
+        if (known === undefined) {
+            known = modeHasLegalTargets(
+                state,
+                modes.find((m) => m.id === modeId)!,
+                source,
+                player.id,
+                undefined
+            );
+            legal.set(modeId, known);
+        }
+        return known;
+    };
+    return announceableModeCombinations({
+        modes,
+        selection: def.modeSelection,
+        facts,
+        isModeLegal,
+        ownerName: def.name,
+    }).some((ids) => ids.every(isModeLegal));
+}
+
 function hasEnoughLegalTargets(
     state: GameState,
     player: PlayerState,
@@ -2996,14 +3060,12 @@ function hasEnoughLegalTargets(
     if (!cardId) return true;
     const def = tryGetDefinition(cardId);
     if (!def) return true;
-    // CR 700.2d (ADR 0094) — a multi-instance mode list ("choose two") builds
-    // its groups per instance with no card-level fallback; that announcement is
-    // not modelled here, so the gate stays open for it.
     const modes =
         def.modes && def.modes.length > 0 && !declaresAsEntersMode(def)
             ? def.modes
             : undefined;
-    if (modes && def.modeSelection) return true;
+    if (modes && def.modeSelection)
+        return multiModeAnnounceable(state, player, card, def, modes);
     // CR 601.2c — the groups the announcement would open, per variant. A
     // single-choice modal spell announces ONE mode (CR 700.2a), so it is
     // castable when any mode's list can be filled; the mode's own primary
@@ -4722,6 +4784,24 @@ export function pendingTargetingSource(
     };
 }
 
+/** CR 115.7a — a change of targets makes each new target legal for the object
+ *  itself, so protection, hexproof and "you control" filters are read against
+ *  the stack object's controller, not the player who picks (Psychic Battle's
+ *  winner may be its opponent). Every other pending target is answered by the
+ *  controller, so the selecting player stands. */
+export function pendingTargetLegalityPlayer(
+    state: GameState,
+    pt: Pick<PendingTarget, "kind" | "cardInstanceId">,
+    selectingPlayerId: string
+): string {
+    if (resolvePendingTargetKind(pt.kind) !== "retarget")
+        return selectingPlayerId;
+    return (
+        state.stack.find((x) => x.id === pt.cardInstanceId)?.controllerId ??
+        selectingPlayerId
+    );
+}
+
 export function getLegalTargets(
     state: GameState,
     requirement: TargetRequirement,
@@ -5643,6 +5723,15 @@ export function triggerTargetLegality(
         effectiveReq,
         state.lifeGainedThisTurn?.[item.controllerId] ?? 0
     );
+    // CR 109.5 + CR 603.3d — "mana value X or less, where X is the number of
+    // Faeries you control": the controller's permanents as the target is
+    // chosen, the source among them; resolution counts them again.
+    effectiveReq = bindControlledCountBounds(
+        effectiveReq,
+        state,
+        item.controllerId,
+        item.triggerSourceId
+    );
     // CR 601.2c — "other than that creature" / "another target": the object
     // the firing event is about is no candidate either.
     const eventObject = req.excludeEventObject
@@ -5884,14 +5973,20 @@ function raiseTriggerModeAnnouncement(state: GameState): boolean {
             continue;
         }
         if (lists.length === 1) {
-            stampAnnouncedModes(item, lists[0]);
+            // CR 700.2b — "If no mode is chosen, the ability is removed
+            // from the stack": the sole list is the empty one when an "up
+            // to one" trigger has no choosable mode.
+            if (lists[0].length === 0) state.stack.splice(i, 1);
+            else stampAnnouncedModes(item, lists[0]);
             continue;
         }
         const bounds = modeSelectionBounds(selection, facts);
         const max = bounds.repeats
             ? bounds.max
             : Math.min(bounds.max, choosable.length);
-        const several = max > 1;
+        // CR 700.2b — "choose up to one" is a pick of one mode or none: the
+        // same multi-select surface, confirmed with nothing picked.
+        const several = max > 1 || bounds.min === 0;
 
         state.pendingChoices = [
             ...(state.pendingChoices ?? []),
@@ -5912,9 +6007,12 @@ function raiseTriggerModeAnnouncement(state: GameState): boolean {
                     // A multi-select row shows the whole bullet line.
                     ...(several ? { oracleText: m.oracleText } : {}),
                 })),
-                prompt: several
-                    ? "Choose the modes for this triggered ability."
-                    : "Choose a mode for this triggered ability.",
+                prompt:
+                    max > 1
+                        ? "Choose the modes for this triggered ability."
+                        : several
+                          ? "Choose up to one mode for this triggered ability."
+                          : "Choose a mode for this triggered ability.",
             },
         ];
         state.priorityPlayerId = state.pendingChoices[0].playerId;

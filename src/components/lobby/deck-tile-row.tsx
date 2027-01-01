@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { FORMAT_RULES } from "@convex/formats";
-import type { LobbyDeck } from "~/lib/deckTypes";
+import { deckCounts, type LobbyDeck } from "~/lib/deckTypes";
 import { cn } from "~/lib/utils";
 import { Badge } from "~/components/ui/badge";
 import ManaSymbol from "../cards/mana-symbol";
@@ -11,8 +11,8 @@ import type { DeckRowActivation } from "./deck-tile";
 export type DeckRowContext = "pick" | "archive";
 
 function cardCountLabel(deck: LobbyDeck): string {
-    const main = `${deck.cards.length} ${deck.cards.length === 1 ? "card" : "cards"}`;
-    const side = deck.sideboard?.length ?? 0;
+    const { main: n, side } = deckCounts(deck);
+    const main = `${n} ${n === 1 ? "card" : "cards"}`;
     return side > 0 ? `${main} + ${side} side` : main;
 }
 

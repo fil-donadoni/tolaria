@@ -46,6 +46,7 @@ import { requirementFromPendingTarget } from "./pendingTargetOrigin";
 import {
     getLegalTargets,
     pendingTargetingSource,
+    pendingTargetLegalityPlayer,
     type TargetingSource,
 } from "./rules";
 import { resolveTargetRequirementCount } from "./state";
@@ -254,7 +255,7 @@ function legalCandidatesForCurrentSlot(
         state,
         requirementFromPendingTarget(pt),
         pendingTargetingSource(state, pt.cardInstanceId, pt.kind),
-        chooserId,
+        pendingTargetLegalityPlayer(state, pt, chooserId),
         pt.chosenX,
         pt.selected
     );

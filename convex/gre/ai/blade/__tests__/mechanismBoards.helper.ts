@@ -3421,6 +3421,70 @@ export const MECHANISM_BOARDS: BladeScenario[] = [
         },
         note: 'Not a `must`: "forced discard" already teaches its lesson. Issue #15156. Sun Titan\'s "whenever this creature enters or attacks" is one merged own-entry head (ADR 0182): its entry is certain once the card resolves, so the latent reading prices it at full worth and the attack at the standing discount. Priced whole at the discount, Sun Titan in hand read below Inkwell Leviathan, and Mind Rot\'s discard (CR 701.9b, the player\'s choice) kept the {U}{U} Leviathan on six Plains while throwing away the Titan they cast next turn.',
     },
+    {
+        label: "ritual chain: casts a ritual when two of them pay for the six-drop in hand (issue #14515)",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a spell in hand one ritual alone cannot pay for",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Desperate Ritual", owner: "me", zone: "hand" },
+                { name: "Seething Song", owner: "me", zone: "hand" },
+                { name: "Shivan Dragon", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                { kind: "cast-spell", card: "Desperate Ritual" },
+                { kind: "cast-spell", card: "Seething Song" },
+            ],
+        },
+        note: "Not a `must`: the single ritual already teaches its lesson, and here either ritual may go first. Three Mountains reach the Shivan Dragon only through both rituals, in either order: the Desperate Ritual nets one, the Song two, six mana in all. One ritual alone leaves the Dragon a mana short, so either opening cast is right and holding is not.",
+    },
+    {
+        // The same sacrifice-and-search at equal cost: the find enters through
+        // the comparison's cheaper-or-equal arm, with no payment to make.
+        label: "sacrifice-and-search: casts Transmute Artifact to swap an artifact for a better one of the same cost",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Transmute Artifact", owner: "me", zone: "hand" },
+                { name: "Jade Monolith", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Juggernaut", owner: "me", zone: "library" },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 100 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Transmute Artifact" }] },
+        note: "Not a `must`: the dearer find already teaches its lesson. Issue #14453. The equal-cost half: the find enters through the comparison's cheaper-or-equal arm, so the same widened `failToFindIsDominated` read drops the empty answer. Proof-of-failure: without the widening the bot passes on seed 3 at this budget.",
+    },
 ];
 
 /** The position with this label: a mechanism's own board, else the registry's

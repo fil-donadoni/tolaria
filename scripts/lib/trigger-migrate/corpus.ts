@@ -604,6 +604,7 @@ const GENERATORS: Readonly<
                 values("attachmentsBeforeLeave", [["S"], ["Y"]]),
                 values("countersBeforeLeave", [{ "+1/+1": 1 }, { "-1/-1": 1 }]),
                 values("creatureOwnerId", [w.you, w.opp]),
+                values("creatureIsToken", [true]),
             ]
         ),
     PERMANENT_TAPPED: (w) =>
@@ -795,6 +796,19 @@ const GENERATORS: Readonly<
             ],
             [values("count", [1, 3]), values("subtypes", SUBTYPES)]
         ),
+    // CR 601.2c / 115.7 — a player chose targets for a spell or ability.
+    TARGETS_CHOSEN: (w) =>
+        grid(w, "TARGETS_CHOSEN", {}, [
+            players(w, "playerId"),
+            values("sourceInstanceId", [w.self.id, "c1"]),
+            values("sourceKind", [
+                "spell",
+                "activated-ability",
+                "triggered-ability",
+                "spell-new-target",
+                "ability-new-target",
+            ]),
+        ]),
     // CR 709.5h — a door of a split permanent was unlocked.
     PERMANENT_HALF_UNLOCKED: (w) =>
         grid(w, "PERMANENT_HALF_UNLOCKED", {}, [

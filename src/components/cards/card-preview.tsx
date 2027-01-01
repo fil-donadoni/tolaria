@@ -23,6 +23,7 @@ import {
 import { releasePreview, requestOpenPreview } from "./card-preview-singleton";
 import CardPreviewBody from "./card-preview-body";
 import CardPreviewDock from "./card-preview-dock";
+import { useInFocusedChoice } from "~/components/ui/focused-choice-context";
 import {
     chooseDockSide,
     dockWidth,
@@ -101,6 +102,9 @@ export default function CardPreview({
     // IDENTITY — the board builds it inline per render, and a re-bind inside
     // the close grace would drop the pending close (issue #5587).
     const onBoard = gameCtx != null;
+    // Inside a Focused Choice the pin docks left, always in the same place
+    // (issue #15422).
+    const inFocusedChoice = useInFocusedChoice();
     const tokenPrints = useTokenPrints();
     const [showAnchored, setShowAnchored] = useState(false);
     const [showHoverDock, setShowHoverDock] = useState(false);
@@ -191,7 +195,9 @@ export default function CardPreview({
             // it is never a DOM descendant of the card.
             if (
                 e.target instanceof Element &&
-                e.target.closest("[data-card-preview-anchored]")
+                e.target.closest(
+                    "[data-card-preview-anchored], [data-card-preview-dock]"
+                )
             )
                 return;
             const el = containerRef.current;
@@ -761,7 +767,21 @@ export default function CardPreview({
             )}
             {/* Desktop quick-click preview: anchored beside the card, board and
                 lobby alike, clamped fully inside the viewport. */}
-            {showAnchored && (
+            {showAnchored && inFocusedChoice && (
+                <CardPreviewDock
+                    {...currentBody}
+                    originalBody={originalBody}
+                    primaryFaceLabel={primaryFaceLabel}
+                    secondaryFaceLabel={secondaryFaceLabel}
+                    showCopyBadge={showCopyBadge}
+                    size="md"
+                    imageLoaded={imageSrc ? imgLoaded : true}
+                    onImageLoaded={() => setImgLoaded(true)}
+                    side="left"
+                    compactEngineView
+                />
+            )}
+            {showAnchored && !inFocusedChoice && (
                 <CardPreviewAnchored
                     {...currentBody}
                     originalBody={originalBody}

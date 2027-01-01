@@ -1426,6 +1426,12 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
     it.each([
         ["attacks", { kind: "attacks", scope: "self" }],
         ["tapped", { kind: "tapped", scope: "self" }],
+        ["died", { kind: "died", scope: "self" }],
+        ["spell-cast", { kind: "spell-cast", scope: "you" }],
+        [
+            "phase",
+            { kind: "phase", phase: "BEGINNING_OF_COMBAT", scope: "your" },
+        ],
     ] as const)(
         "%s: a modal trigger carries its modes (CR 700.2b)",
         (_name, head) => {
@@ -1437,8 +1443,19 @@ describe("Trigger Head widening — what the expanded ability announces (CR 603.
 
     it.each([
         [
-            "modes on a head whose factory takes none",
-            { head: { kind: "died", scope: "self" }, modes: [MODE] },
+            "modes on a head whose ability is never announced (CR 603.3c)",
+            { head: { kind: "state" }, modes: [MODE] },
+        ],
+        [
+            "modes on a power-reached head, a state trigger (CR 603.3c)",
+            { head: { kind: "power-reached", atLeast: 4 }, modes: [MODE] },
+        ],
+        [
+            "modes on a mana ability's head (CR 605.4a)",
+            {
+                head: { kind: "tapped-for-mana", scope: "self" },
+                modes: [MODE],
+            },
         ],
         [
             "further targets on a head whose factory takes none",

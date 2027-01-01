@@ -35,6 +35,7 @@
 // Client-side and never authoritative (ADR 0074): the path only steers which
 // statistics the Bot's own search starts from. One game at a time.
 
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import type { PublicGameState } from "@convex/gameProjections";
 import type { Move } from "@convex/gre";
 import { treeKeyOf } from "@convex/gre/search";
@@ -143,7 +144,8 @@ async function identify(
             window.calls
         );
         return move ? stepOf(window.state, window.seat, botId, move) : null;
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "consult-path");
         return null;
     }
 }
@@ -177,7 +179,8 @@ export function noteHumanView(
         }
         closeWindow(p);
         p.open = { state: view, seat, calls: [] };
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "consult-path");
         p.broken = true;
         return;
     }
@@ -185,8 +188,9 @@ export function noteHumanView(
     windowListeners.forEach((listener) => {
         try {
             listener(gameId, view.seq);
-        } catch {
+        } catch (cause: unknown) {
             // A lost ponder, never a lost path.
+            reportHandledError(cause, "consult-path");
         }
     });
 }
@@ -216,7 +220,8 @@ export function noteBotMove(
     try {
         closeWindow(p);
         p.steps.push(Promise.resolve(stepOf(view, p.botId, p.botId, move)));
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "consult-path");
         p.broken = true;
     }
 }
@@ -251,7 +256,8 @@ export async function peekConsultPath(
         return resolved.every((s): s is ConsultPathStep => s !== null)
             ? resolved
             : null;
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "consult-path");
         return null;
     }
 }
@@ -269,7 +275,8 @@ export async function takeConsultPath(
     if (!p) return null;
     try {
         closeWindow(p);
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "consult-path");
         p.broken = true;
     }
     const { steps, broken } = p;

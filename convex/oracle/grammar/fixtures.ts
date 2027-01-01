@@ -31,6 +31,9 @@ export interface GoldenFixture {
     readonly expected: CompiledDefinition;
 }
 
+const GLIMPSE_THE_IMPOSSIBLE_TEXT =
+    'Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have "Sacrifice this token: Add {C}."';
+
 const MINDBREAK_TRAP_TEXT =
     "If an opponent cast three or more spells this turn, you may pay {0} rather than pay this spell's mana cost.\nExile any number of target spells.";
 
@@ -63,6 +66,8 @@ const GORYOS_VENGEANCE_TEXT =
 
 const GREASEFANG_TEXT =
     "At the beginning of combat on your turn, return target Vehicle card from your graveyard to the battlefield. It gains haste. Return it to its owner's hand at the beginning of your next end step.";
+const CAULDRON_DANCE_TEXT =
+    "Cast this spell only during combat.\nReturn target creature card from your graveyard to the battlefield. That creature gains haste. Return it to your hand at the beginning of the next end step.\nYou may put a creature card from your hand onto the battlefield. That creature gains haste. Its controller sacrifices it at the beginning of the next end step.";
 const THROUGH_THE_BREACH_TEXT =
     "You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice that creature at the beginning of the next end step.\nSplice onto Arcane {2}{R}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)";
 
@@ -89,6 +94,12 @@ const THOUGHT_STALKER_WARLOCK_TEXT = `Menace (This creature can't be blocked exc
 const WISHING_WELL_TEXT =
     "{T}: Put a coin counter on this artifact. When you do, you may cast target instant or sorcery card with mana value equal to the number of coin counters on this artifact from your graveyard without paying its mana cost. If that spell would be put into your graveyard, exile it instead. Activate only as a sorcery.";
 
+const LEMBAS_TEXT =
+    "When this artifact enters, scry 1, then draw a card.\n{2}, {T}, Sacrifice this artifact: You gain 3 life.\nWhen this artifact is put into a graveyard from the battlefield, its owner shuffles it into their library.";
+
+const TEMPORAL_DISTORTION_TEXT =
+    "Whenever a creature or land becomes tapped, put an hourglass counter on it.\nEach permanent with an hourglass counter on it doesn't untap during its controller's untap step.\nAt the beginning of each player's upkeep, remove all hourglass counters from permanents that player controls.";
+
 // Frozen: `fixtureForms` caches by array identity, so the registry may never
 // change in place.
 const BESEECH_THE_MIRROR_TEXT =
@@ -112,6 +123,104 @@ const DEWDROP_CURE_TEXT =
 const ALLOSAURUS_SHEPHERD_ABILITY =
     "{4}{G}{G}: Until end of turn, each Elf creature you control has base power and toughness 5/5 and becomes a Dinosaur in addition to its other creature types.";
 const ALLOSAURUS_SHEPHERD_TEXT = `This spell can't be countered.\nGreen spells you control can't be countered.\n${ALLOSAURUS_SHEPHERD_ABILITY}`;
+
+const MOON_CIRCUIT_HACKER_TEXT =
+    "Ninjutsu {U} ({U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever this creature deals combat damage to a player, you may draw a card. If you do, discard a card unless this creature entered this turn.";
+
+const PRIZED_AMALGAM_TEXT =
+    "Whenever a creature enters, if it entered from your graveyard or you cast it from your graveyard, return this card from your graveyard to the battlefield tapped at the beginning of the next end step.";
+
+// CR 603.7a + CR 400.3 + CR 701.21a — Cauldron Dance: "Return it to your
+// hand …" after the targeted return (a card goes to its owner's hand),
+// and "Its controller sacrifices it …" after the 0..1 hand drop, whose
+// move binds the creature the delayed sacrifice captures. Exhibits the
+// captured-ref sacrifice of a choice binding the canned smoke scenario
+// cannot stage.
+const CAULDRON_DANCE_FIXTURE: GoldenFixture = {
+    rule: "effect clause",
+    card: {
+        oracleId: "e9784eb4-96f2-409e-a7b5-eb6478644943",
+        name: "Cauldron Dance",
+        manaCost: "{4}{B}{R}",
+        typeLine: "Instant",
+        oracleText: CAULDRON_DANCE_TEXT,
+        layout: "normal",
+    },
+    expected: {
+        name: "Cauldron Dance",
+        types: ["Instant"],
+        manaCost: { X: 4, B: 1, R: 1 },
+        oracleText: CAULDRON_DANCE_TEXT,
+        effects: [
+            {
+                op: "moveZone",
+                target: { target: 0 },
+                to: "battlefield",
+                bind: "$that1",
+            },
+            {
+                op: "grantAbility",
+                target: { ref: "$that1" },
+                ability: "haste",
+            },
+            {
+                op: "delayedTrigger",
+                timing: "next-end-step",
+                oracleText:
+                    "Return it to your hand at the beginning of the next end step.",
+                capture: { $c: { ref: "$that1" } },
+                effects: [
+                    { op: "moveZone", target: { ref: "$c" }, to: "hand" },
+                ],
+            },
+            {
+                op: "choice",
+                kind: "choose-hand-card",
+                player: "controller",
+                zone: "hand",
+                filter: { type: "Creature" },
+                count: { min: 0, max: 1 },
+                prompt: "You may put a creature card from your hand onto the battlefield.",
+                bind: "$picked",
+            },
+            {
+                op: "moveZone",
+                cards: { ref: "$picked" },
+                player: "controller",
+                from: "hand",
+                to: "battlefield",
+                bind: "$that2",
+            },
+            {
+                op: "grantAbility",
+                target: { ref: "$that2" },
+                ability: "haste",
+            },
+            {
+                op: "delayedTrigger",
+                timing: "next-end-step",
+                oracleText:
+                    "Its controller sacrifices it at the beginning of the next end step.",
+                capture: { $captured: { ref: "$that2" } },
+                effects: [{ op: "sacrifice", target: { ref: "$captured" } }],
+            },
+        ],
+        targetRequirement: {
+            type: "Creature",
+            count: 1,
+            zone: "graveyard",
+            controller: "you",
+        },
+        castPhaseRestriction: [
+            "BEGINNING_OF_COMBAT",
+            "DECLARE_ATTACKERS",
+            "DECLARE_BLOCKERS",
+            "FIRST_STRIKE_DAMAGE",
+            "COMBAT_DAMAGE",
+            "END_OF_COMBAT",
+        ],
+    },
+};
 
 export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
     // CR 702.6a — "Equip [cost]": the equip ability's `attach` targets a
@@ -4960,53 +5069,6 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 701.24a + CR 404.1 — "Shuffle your graveyard into your library" on an
-    // object with a controller: the whole graveyard of that player moves into
-    // the library and the library is shuffled. The canned smoke scenario models
-    // no graveyard-to-library move, so this fixture is the evidence the
-    // `moveZone` + `libraryLook` pair the grammar emits for "controller" is the
-    // hand-written composition (atq/colorless).
-    {
-        rule: "effect clause",
-        card: {
-            oracleId: "9b884dfd-59f4-45c0-bf1e-6ad9f5b58895",
-            name: "Feldon's Cane",
-            manaCost: "{1}",
-            typeLine: "Artifact",
-            oracleText:
-                "{T}, Exile this artifact: Shuffle your graveyard into your library.",
-            layout: "normal",
-        },
-        expected: {
-            name: "Feldon's Cane",
-            types: ["Artifact"],
-            manaCost: { X: 1 },
-            oracleText:
-                "{T}, Exile this artifact: Shuffle your graveyard into your library.",
-            activatedAbilities: [
-                {
-                    id: "feldon-s-cane-ability",
-                    oracleText:
-                        "{T}, Exile this artifact: Shuffle your graveyard into your library.",
-                    cost: { tap: true, exileThis: true },
-                    useStack: true,
-                    effects: [
-                        {
-                            op: "moveZone",
-                            player: "controller",
-                            from: "graveyard",
-                            to: "library",
-                        },
-                        {
-                            op: "libraryLook",
-                            action: "shuffle",
-                            player: "controller",
-                        },
-                    ],
-                },
-            ],
-        },
-    },
     // CR 701.24a + CR 404.1 — "When this card is put into your graveyard from
     // your library, shuffle your graveyard into your library": the same pair at
     // a library-to-graveyard head, where the source is a card with no
@@ -6347,6 +6409,97 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
             targetRequirement: { type: "player", count: 1 },
             additionalCosts: { sacrificeFilter: { types: ["Creature"] } },
+        },
+    },
+    // CR 107.1c + CR 202.3 — "Choose a number. Destroy all artifacts and
+    // creatures with mana value equal to that number. Then target player
+    // reveals their hand and discards all nonland cards with mana value equal
+    // to the number": exhibits the `chooseNumber` binding read back as a
+    // `manaValueEquals` ref by a battlefield sweep and a hand discard, a
+    // runtime binding the canned smoke scenario cannot build.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "fdb28fd3-70fb-43c3-b367-9cf0d2c46e06",
+            name: "Void",
+            manaCost: "{3}{B}{R}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Choose a number. Destroy all artifacts and creatures with mana value equal to that number. Then target player reveals their hand and discards all nonland cards with mana value equal to the number.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Void",
+            types: ["Sorcery"],
+            manaCost: { X: 3, B: 1, R: 1 },
+            oracleText:
+                "Choose a number. Destroy all artifacts and creatures with mana value equal to that number. Then target player reveals their hand and discards all nonland cards with mana value equal to the number.",
+            effects: [
+                {
+                    op: "chooseNumber",
+                    player: "controller",
+                    prompt: "Choose a number.",
+                    bind: "$n",
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: {
+                            type: ["Artifact", "Creature"],
+                            manaValueEquals: { ref: "$n" },
+                        },
+                    },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+                { op: "reveal", player: { target: 0 }, zone: "hand" },
+                {
+                    op: "discard",
+                    player: { target: 0 },
+                    filter: {
+                        excludeType: "Land",
+                        manaValueEquals: { ref: "$n" },
+                    },
+                },
+            ],
+            targetRequirement: { type: "player", count: 1 },
+        },
+    },
+    // A life bidding (issue #15477): "You and target spell's controller bid
+    // life. … If you win the bidding, counter that spell." — six sentences
+    // folded into one `bidLife` and the win-gated counter of the same target.
+    {
+        rule: "life bidding",
+        card: {
+            oracleId: "b0a6bf69-7e21-4d5c-ac72-5946d84fc2ca",
+            name: "Mages' Contest",
+            manaCost: "{1}{R}{R}",
+            typeLine: "Instant",
+            oracleText:
+                "You and target spell's controller bid life. You start the bidding with a bid of 1. In turn order, each player may top the high bid. The bidding ends if the high bid stands. The high bidder loses life equal to the high bid. If you win the bidding, counter that spell.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Mages' Contest",
+            types: ["Instant"],
+            manaCost: { X: 1, R: 2 },
+            oracleText:
+                "You and target spell's controller bid life. You start the bidding with a bid of 1. In turn order, each player may top the high bid. The bidding ends if the high bid stands. The high bidder loses life equal to the high bid. If you win the bidding, counter that spell.",
+            effects: [
+                {
+                    op: "bidLife",
+                    rival: { controllerOf: { target: 0 } },
+                    openingBid: 1,
+                    bind: "$won1",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$won1" },
+                    then: [{ op: "counter", target: { target: 0 } }],
+                },
+            ],
+            targetRequirement: { type: "spell", count: 1 },
         },
     },
     // CR 201.4 + CR 701.20a — "Choose a card name other than a basic land card
@@ -9052,6 +9205,40 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
+    // CR 608.2h + CR 701.20a — "Destroy target land. Its controller reveals
+    // cards from the top of their library until they reveal a land card, then
+    // puts those cards into their graveyard": the walker is the controller the
+    // destroy's snapshot read, a `ref` the canned smoke scenario cannot size.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "79aa86f5-bee4-498c-a0cd-719c05b136b2",
+            name: "Destroy the Evidence",
+            manaCost: "{4}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Destroy target land. Its controller reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Destroy the Evidence",
+            types: ["Sorcery"],
+            manaCost: { X: 4, B: 1 },
+            oracleText:
+                "Destroy target land. Its controller reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard.",
+            effects: [
+                { op: "destroy", target: { target: 0 }, bind: "$that1" },
+                {
+                    op: "revealUntilMatch",
+                    player: { ref: "$that1.controller" },
+                    filter: { type: "Land" },
+                    match: "graveyard",
+                    rest: "graveyard",
+                },
+            ],
+            targetRequirement: { type: "Land", count: 1 },
+        },
+    },
     // CR 608.2h — "Return target creature to its owner's hand. Its controller
     // loses 1 life": the loser is the controller the bounce's snapshot read.
     // The canned smoke scenario never models that recipient off a `moveZone`
@@ -10633,11 +10820,10 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 608.2c + CR 400.7 + CR 701.23a — "Exile all cards from target
-    // player's graveyard other than basic land cards. For each card exiled this
-    // way, search that player's library for all cards with the same name …":
-    // the three sentences fold into one `forEach` over the graveyard. Exhibits
-    // the `forEach` construct over a runtime-selected set and `moveZone` by
+    // CR 701.23h + CR 701.23b — "Exile all cards from target player's
+    // graveyard other than basic land cards. For each card exiled this way,
+    // search that player's library for all cards with the same name …": the
+    // sweep binds what it exiled, then ONE library search over every exiled
     // name, which the canned smoke scenario does not model.
     {
         rule: "effect clause",
@@ -10658,36 +10844,38 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 "Exile all cards from target player's graveyard other than basic land cards. For each card exiled this way, search that player's library for all cards with the same name as that card and exile them. Then that player shuffles.",
             effects: [
                 {
-                    op: "forEach",
-                    select: {
-                        set: "graveyard",
-                        controller: { target: 0 },
-                        filter: {
-                            any: [
-                                { excludeType: "Land" },
-                                { excludeSupertype: "Basic" },
-                            ],
-                        },
+                    op: "moveZone",
+                    player: { target: 0 },
+                    fromZones: ["graveyard"],
+                    filter: {
+                        any: [
+                            { excludeType: "Land" },
+                            { excludeSupertype: "Basic" },
+                        ],
                     },
-                    effects: [
+                    to: "exile",
+                    bindAll: "$exiled1",
+                },
+                {
+                    op: "if",
+                    predicate: { picksNonEmpty: { ref: "$exiled1" } },
+                    then: [
                         {
-                            op: "moveZone",
-                            player: { target: 0 },
-                            fromZones: ["graveyard"],
-                            filter: {
-                                name: { ref: "$each.name" },
-                                any: [
-                                    { excludeType: "Land" },
-                                    { excludeSupertype: "Basic" },
-                                ],
-                            },
-                            to: "exile",
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            zoneOwnerId: { target: 0 },
+                            filter: { name: { ref: "$exiled1" } },
+                            count: { min: 0, max: 999 },
+                            prompt: "Search that player's library for cards with the same name as a card exiled this way.",
+                            bind: "$found2",
                         },
                         {
                             op: "moveZone",
+                            cards: { ref: "$found2" },
                             player: { target: 0 },
-                            fromZones: ["library"],
-                            filter: { name: { ref: "$each.name" } },
+                            from: "library",
                             to: "exile",
                         },
                     ],
@@ -18114,6 +18302,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             },
         },
     },
+    CAULDRON_DANCE_FIXTURE,
     // CR 400.7j + CR 611.2a + CR 603.7a — "return target Vehicle card from your
     // graveyard to the battlefield. It gains haste. Return it to its owner's
     // hand at the beginning of your next end step." (issue #11596): the printed
@@ -32381,6 +32570,453 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                         kind: "opponent-cast-spells-this-turn",
                         min: 3,
                     },
+                },
+            ],
+        },
+    },
+    // CR 701.24a + CR 400.7 — "its owner shuffles it into their library"
+    // behind the source's own trip to a graveyard: the card moves from that
+    // graveyard by id (`moveZone` on `$source`, bound) and its owner, read
+    // off the bound card, shuffles. The canned smoke scenario models neither
+    // the graveyard-sourced library move nor the bound owner. The per-card
+    // proof is Worldspine Wurm's (`sets/rtr/__tests__/green.test.ts`), the
+    // same two Ops behind every way the card reaches a graveyard.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "f71fcdc3-5e96-416e-a49d-37019806e2e2",
+            name: "Lembas",
+            manaCost: "{2}",
+            typeLine: "Artifact — Food",
+            oracleText: LEMBAS_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Lembas",
+            types: ["Artifact"],
+            subtypes: ["Food"],
+            manaCost: { X: 2 },
+            oracleText: LEMBAS_TEXT,
+            activatedAbilities: [
+                {
+                    id: "lembas-ability",
+                    oracleText:
+                        "{2}, {T}, Sacrifice this artifact: You gain 3 life.",
+                    cost: { mana: { X: 2 }, tap: true, sacrifice: true },
+                    useStack: true,
+                    effects: [
+                        { op: "gainLife", player: "controller", amount: 3 },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "lembas-trigger",
+                    oracleText:
+                        "When this artifact enters, scry 1, then draw a card.",
+                    head: { kind: "entered", scope: "self" },
+                    effects: [
+                        {
+                            op: "scryReorder",
+                            player: "controller",
+                            count: 1,
+                            destination: "library-bottom",
+                        },
+                        { op: "draw", player: "controller", count: 1 },
+                    ],
+                },
+                {
+                    id: "lembas-trigger-2",
+                    oracleText:
+                        "When this artifact is put into a graveyard from the battlefield, its owner shuffles it into their library.",
+                    head: { kind: "left-to-graveyard", scope: "self" },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$source" },
+                            to: "library",
+                            bind: "$shuffled1",
+                        },
+                        {
+                            op: "libraryLook",
+                            action: "shuffle",
+                            player: { ref: "$shuffled1.owner" },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c + CR 608.2h — "If you do, discard a card unless this creature
+    // entered this turn": the discard is gated, inside the "if you do", on the
+    // source's own entry stamp as the ability resolves (last known once it
+    // has left). Exhibits the form the canned smoke scenario refuses — an
+    // `if` reading `$source`.
+    {
+        rule: "unless condition",
+        card: {
+            oracleId: "7cd8b017-8d59-4b55-bb9a-8d8e492ef1ac",
+            name: "Moon-Circuit Hacker",
+            manaCost: "{1}{U}",
+            typeLine: "Enchantment Creature — Human Ninja",
+            oracleText: MOON_CIRCUIT_HACKER_TEXT,
+            power: "2",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Moon-Circuit Hacker",
+            types: ["Enchantment", "Creature"],
+            subtypes: ["Human", "Ninja"],
+            manaCost: { X: 1, U: 1 },
+            power: 2,
+            toughness: 1,
+            oracleText: MOON_CIRCUIT_HACKER_TEXT,
+            activatedAbilities: [
+                {
+                    id: "ninjutsu",
+                    oracleText: MOON_CIRCUIT_HACKER_TEXT.split("\n")[0]!,
+                    cost: { mana: { U: 1 }, returnUnblockedAttacker: true },
+                    activateFromHand: true,
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { ref: "$source" },
+                            from: "hand",
+                            to: "battlefield",
+                            tapped: true,
+                            attacking: true,
+                        },
+                    ],
+                },
+            ],
+            triggerDescriptors: [
+                {
+                    id: "moon-circuit-hacker-trigger",
+                    oracleText: MOON_CIRCUIT_HACKER_TEXT.split("\n")[1]!,
+                    head: { kind: "combat-damage-to-player" },
+                    effects: [
+                        {
+                            op: "mayPay",
+                            player: "controller",
+                            prompt: "Draw a card?",
+                            bind: "$may1",
+                        },
+                        {
+                            op: "if",
+                            predicate: { binding: "$may1" },
+                            then: [
+                                { op: "draw", player: "controller", count: 1 },
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        objectMatchesFilter: { ref: "$source" },
+                                        filter: { enteredThisTurn: false },
+                                        lastKnown: true,
+                                    },
+                                    then: [
+                                        {
+                                            op: "choice",
+                                            kind: "choose-hand-card",
+                                            player: "controller",
+                                            zone: "hand",
+                                            count: 1,
+                                            prompt: "Discard a card.",
+                                            bind: "$discard2",
+                                        },
+                                        {
+                                            op: "discard",
+                                            player: "controller",
+                                            cards: { ref: "$discard2" },
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 603.7a + CR 603.7c — "return this card from your graveyard to the
+    // battlefield tapped at the beginning of the next end step": a delayed
+    // trigger capturing the source in the graveyard (CR 113.6m), behind the
+    // "it entered from your graveyard or you cast it from your graveyard"
+    // intervening if (CR 603.4). Exhibits the form the canned smoke scenario
+    // refuses — a `moveZone` out of the graveyard on a captured card.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "634cedb6-8b00-4f4b-8790-541188955295",
+            name: "Prized Amalgam",
+            manaCost: "{1}{U}{B}",
+            typeLine: "Creature — Zombie",
+            oracleText: PRIZED_AMALGAM_TEXT,
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Prized Amalgam",
+            types: ["Creature"],
+            subtypes: ["Zombie"],
+            manaCost: { X: 1, U: 1, B: 1 },
+            power: 3,
+            toughness: 3,
+            oracleText: PRIZED_AMALGAM_TEXT,
+            triggerDescriptors: [
+                {
+                    id: "prized-amalgam-trigger",
+                    oracleText: PRIZED_AMALGAM_TEXT,
+                    head: {
+                        kind: "entered",
+                        scope: "any",
+                        filter: { types: ["Creature"] },
+                    },
+                    condition: {
+                        kind: "entered-or-cast-from-graveyard",
+                        graveyard: "yours",
+                    },
+                    zone: "graveyard",
+                    effects: [
+                        {
+                            op: "delayedTrigger",
+                            timing: "next-end-step",
+                            oracleText:
+                                "Return this card from your graveyard to the battlefield tapped at the beginning of the next end step.",
+                            capture: { $self: { ref: "$source" } },
+                            effects: [
+                                {
+                                    op: "moveZone",
+                                    target: { ref: "$self" },
+                                    from: "graveyard",
+                                    to: "battlefield",
+                                    tapped: true,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 113.1a + CR 613.1f — "Until end of turn, target creature gains
+    // "<activated ability>"": the grant lands on the target's granted
+    // abilities, which the canned smoke scenario does not read back.
+    {
+        rule: "grantQuotedAbility",
+        card: {
+            oracleId: "2707f9f4-2b80-47ac-af0a-99fc53af94bf",
+            name: "Retraction Helix",
+            manaCost: "{U}",
+            typeLine: "Instant",
+            oracleText:
+                'Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner\'s hand."',
+            layout: "normal",
+        },
+        expected: {
+            name: "Retraction Helix",
+            types: ["Instant"],
+            manaCost: { U: 1 },
+            oracleText:
+                'Until end of turn, target creature gains "{T}: Return target nonland permanent to its owner\'s hand."',
+            grantTemplates: [
+                {
+                    id: "retraction-helix-grant",
+                    oracleText:
+                        "{T}: Return target nonland permanent to its owner's hand.",
+                    cost: { tap: true },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "moveZone",
+                            target: { target: 0 },
+                            to: "hand",
+                        },
+                    ],
+                    targetRequirement: {
+                        type: [
+                            "Artifact",
+                            "Battle",
+                            "Creature",
+                            "Enchantment",
+                            "Land",
+                            "Planeswalker",
+                        ],
+                        count: 1,
+                        excludeTypes: ["Land"],
+                    },
+                },
+            ],
+            effects: [
+                {
+                    op: "grantAbility",
+                    target: { target: 0 },
+                    grantedActivatedId: "retraction-helix-grant",
+                    duration: { phase: "end-of-turn" },
+                },
+            ],
+            targetRequirement: { type: "Creature", count: 1 },
+        },
+    },
+    // CR 122.1 + CR 110.2 — "remove all <kind> counters from permanents that
+    // player controls": a sweep of the upkeep's active player's permanents,
+    // each stripped of the kind by its own live tally — a set and a count
+    // the canned smoke scenario cannot seed.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "b0a16783-31c2-4b2a-835d-774dc385f99a",
+            name: "Temporal Distortion",
+            manaCost: "{3}{U}{U}",
+            typeLine: "Enchantment",
+            oracleText: TEMPORAL_DISTORTION_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Temporal Distortion",
+            types: ["Enchantment"],
+            manaCost: { X: 3, U: 2 },
+            oracleText: TEMPORAL_DISTORTION_TEXT,
+            triggerDescriptors: [
+                {
+                    id: "temporal-distortion-trigger",
+                    oracleText:
+                        "Whenever a creature or land becomes tapped, put an hourglass counter on it.",
+                    head: {
+                        kind: "tapped",
+                        scope: "any",
+                        filter: { types: ["Creature", "Land"] },
+                    },
+                    effects: [
+                        {
+                            op: "counters",
+                            action: "add",
+                            counter: "hourglass",
+                            target: { ref: "$event.permanentId" },
+                            count: 1,
+                        },
+                    ],
+                },
+                {
+                    id: "temporal-distortion-trigger-2",
+                    oracleText:
+                        "At the beginning of each player's upkeep, remove all hourglass counters from permanents that player controls.",
+                    head: { kind: "phase", phase: "UPKEEP", scope: "each" },
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "permanents",
+                                zone: "battlefield",
+                                controller: { ref: "$event.activePlayerId" },
+                            },
+                            effects: [
+                                {
+                                    op: "counters",
+                                    action: "remove",
+                                    counter: "hourglass",
+                                    target: { ref: "$each" },
+                                    count: {
+                                        counters: {
+                                            of: { ref: "$each" },
+                                            type: "hourglass",
+                                        },
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            compiledStaticEffects: [
+                {
+                    kind: "untap-restriction",
+                    id: "temporal-distortion-untap-lock",
+                    oracleText:
+                        "Each permanent with an hourglass counter on it doesn't untap during its controller's untap step.",
+                    filter: { hasCounter: { type: "hourglass" } },
+                    maxUntap: 0,
+                },
+            ],
+        },
+    },
+    // CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any
+    // of those cards remain exiled, put them into your graveyard, then create
+    // … for each card put into your graveyard this way": the delayed body
+    // moves the exiled cards the impulse grant bound (a zone move the canned
+    // smoke scenario does not model) and sizes the tokens by what it moved.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "7b70696e-b09e-4bc9-8438-d31075d78c0c",
+            name: "Glimpse the Impossible",
+            manaCost: "{2}{R}",
+            typeLine: "Sorcery",
+            oracleText: GLIMPSE_THE_IMPOSSIBLE_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Glimpse the Impossible",
+            types: ["Sorcery"],
+            manaCost: { X: 2, R: 1 },
+            oracleText: GLIMPSE_THE_IMPOSSIBLE_TEXT,
+            effects: [
+                {
+                    op: "exileTopOfLibrary",
+                    player: "controller",
+                    count: 3,
+                    bindAll: "$exiled1",
+                },
+                {
+                    op: "grantCastFromExile",
+                    card: { ref: "$exiled1" },
+                    player: "controller",
+                    window: "this-turn",
+                    includesLand: true,
+                },
+                {
+                    op: "delayedTrigger",
+                    timing: "next-end-step",
+                    oracleText:
+                        'At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token for each card put into your graveyard this way. Those tokens have "Sacrifice this token: Add {C}."',
+                    capture: {
+                        $exiled: { select: { set: "bound", ref: "$exiled1" } },
+                    },
+                    effects: [
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$exiled" },
+                            player: "controller",
+                            from: "exile",
+                            to: "graveyard",
+                            bindCount: "$moved",
+                        },
+                        {
+                            op: "createToken",
+                            token: {
+                                name: "Eldrazi Spawn",
+                                types: ["Creature"],
+                                subtypes: ["Eldrazi", "Spawn"],
+                                power: 0,
+                                toughness: 1,
+                                colors: [],
+                                activatedAbilities: [
+                                    {
+                                        id: "eldrazi-spawn-token-ability",
+                                        oracleText:
+                                            "Sacrifice this token: Add {C}.",
+                                        cost: { sacrifice: true },
+                                        useStack: false,
+                                        manaProduced: { C: 1 },
+                                    },
+                                ],
+                            },
+                            controller: "controller",
+                            count: { ref: "$moved" },
+                        },
+                    ],
                 },
             ],
         },

@@ -599,3 +599,37 @@ describe("BoardArrows — an open attachment spread (issue #15124)", () => {
         expect(getByTestId("targeting").textContent).toBe("true");
     });
 });
+
+describe("BoardArrows — a target named twice (issue #15263)", () => {
+    beforeEach(() => cleanup());
+
+    const entries: Published[] = [
+        { kind: "stack", id: "s1", point: { x: 100, y: 40 } },
+        { kind: "permanent", id: "perm", point: { x: 500, y: 320 } },
+    ];
+    const twice: StackItem["targets"] = [
+        { type: "permanent", id: "perm" },
+        { type: "permanent", id: "perm" },
+    ];
+
+    it("leaves no arrow behind once the stack empties", () => {
+        const { container, rerender } = renderArrows(
+            [stackItem("s1", twice)],
+            entries
+        );
+        expect(container.querySelectorAll("path[data-arrow-key]")).toHaveLength(
+            1
+        );
+        rerender(
+            <div data-board-root>
+                <ArrowAnchorProvider>
+                    <Publisher entries={entries} />
+                    <BoardArrows stack={[]} />
+                </ArrowAnchorProvider>
+            </div>
+        );
+        expect(container.querySelectorAll("path[data-arrow-key]")).toHaveLength(
+            0
+        );
+    });
+});

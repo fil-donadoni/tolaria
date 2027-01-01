@@ -31,7 +31,7 @@
 import type { PublicGameState } from "@convex/gameProjections";
 import type { Move, SearchBudget, DecisionTrace } from "@convex/gre";
 import { DEFAULT_BUDGET } from "@convex/gre";
-import { BRAIN_CONSULT_TIMEOUT_MS } from "./consult-timeout";
+import { BRAIN_CONSULT_TIMEOUT_MS, SUSPENDED_FACTOR } from "./consult-timeout";
 import type { DeckKnowledgeBySeat } from "./state-adapter";
 import { handleBrainRequest } from "./brain-request";
 import type { RepetitionHistory } from "@convex/gre/ai/repetition";
@@ -114,6 +114,10 @@ export {
     BRAIN_CONSULT_TIMEOUT_MS,
     BRAIN_CONSULT_TRANSPORT_MARGIN_MS,
 } from "./consult-timeout";
+import {
+    receiveWorkerError,
+    reportHandledError,
+} from "~/lib/diagnostics/handled-errors";
 
 /** How many CONSECUTIVE Worker failures give up on the Worker and hand the rest
  *  of the game to the in-thread fallback (issue #3040).
@@ -260,6 +264,7 @@ function createBrainChannel(): BrainChannel {
             } catch (cause: unknown) {
                 // Whoever waits for an idle Bot never costs the Bot its move.
                 console.error("[AI] busy listener failed", cause);
+                reportHandledError(cause, "brain-busy-listener");
             }
         }
     }
@@ -298,6 +303,7 @@ function createBrainChannel(): BrainChannel {
                 BrainResponse | BrainCalibration | BrainPlaybookQuestionReply
             >
         ) => {
+            if (receiveWorkerError(e.data)) return;
             // A reply — even one carrying a search `error` — proves the script
             // loaded and this Worker answers, so the failure count starts over.
             failures = 0;
@@ -320,6 +326,10 @@ function createBrainChannel(): BrainChannel {
             }
         };
         spawned.onerror = (e) => {
+            // Handled here: left alone, the browser raises a Worker's throw on
+            // the page too, and it would be reported twice.
+            e.preventDefault?.();
+
             // A STALE event must not tear down the healthy Worker that replaced
             // this one. Two ways it happens: a runtime `error` does not terminate a
             // Worker (the spec only fires the event), so a crashed-but-alive handle
@@ -343,6 +353,14 @@ function createBrainChannel(): BrainChannel {
      *  this thread instead of being reported as a dead end. */
     function handleWorkerFailure(e: unknown): void {
         const reason = describeWorkerFailure(e);
+        // The bug report's console ring reads it here.
+        console.warn("[AI] Worker failed", reason);
+        // The Worker runs no Sentry SDK: its death is reported from here
+        // (issue #15354).
+        reportHandledError(
+            new Error(`Brain Worker failed: ${reason}`),
+            "brain-worker"
+        );
 
         const dead = worker;
         worker = null;
@@ -434,7 +452,8 @@ function createBrainChannel(): BrainChannel {
                         ...message,
                     };
                     w.postMessage(request);
-                } catch {
+                } catch (cause: unknown) {
+                    reportHandledError(cause, "brain-post");
                     if (questions.delete(id)) resolve(null);
                 }
             });
@@ -564,9 +583,21 @@ function createBrainChannel(): BrainChannel {
             // Issue #11341 — from the CONSULT's start: the time the Playbook
             // question took is already spent, so a consult that asked never
             // settles later than one that did not.
+            const armedAt = Date.now();
             const timer = setTimeout(
                 () => {
                     if (!pending.delete(id)) return;
+                    // A timer this late did not time a search: the device
+                    // slept, and the Worker with it.
+                    if (
+                        Date.now() - armedAt <=
+                        BRAIN_CONSULT_TIMEOUT_MS * SUSPENDED_FACTOR
+                    ) {
+                        reportHandledError(
+                            new Error("Brain consult timed out"),
+                            "brain-timeout"
+                        );
+                    }
                     resolve({
                         move: null,
                         trace: null,
@@ -627,7 +658,8 @@ function createBrainChannel(): BrainChannel {
             try {
                 const request: BrainCalibrate = { kind: "calibrate", id };
                 w.postMessage(request);
-            } catch {
+            } catch (cause: unknown) {
+                reportHandledError(cause, "brain-post");
                 if (calibrations.delete(id)) {
                     clearTimeout(timer);
                     resolve(null);
@@ -665,7 +697,8 @@ function createBrainChannel(): BrainChannel {
         try {
             w.postMessage(message);
             return true;
-        } catch {
+        } catch (cause: unknown) {
+            reportHandledError(cause, "brain-post");
             return false;
         }
     }
@@ -831,6 +864,16 @@ function fromResponse(
     via: "worker" | "inline"
 ): BrainResult {
     if (res.error) {
+        // A throw inside the Worker (or the in-thread fallback) reaches the page
+        // only as this structured answer, so it is reported here (issue #15354).
+        if (!res.error.reported) {
+            reportHandledError(
+                Object.assign(new Error(res.error.message), {
+                    name: res.error.name,
+                }),
+                "brain-search"
+            );
+        }
         return {
             move: null,
             trace: null,

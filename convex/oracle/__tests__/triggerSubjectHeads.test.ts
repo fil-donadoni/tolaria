@@ -685,31 +685,36 @@ describe("shared trigger subject — one subject, every verb that takes it", () 
 });
 
 describe("shared trigger subject — refused neighbours (ADR 0105 § 2)", () => {
-    it('"it" behind a subject-scoped becomes tapped names no object (CR 608.2h)', () => {
-        // The tapped permanent is one the event picks, never the source: the
-        // pronoun stays unread rather than pointing at the source.
-        expect(
-            compileCard(
-                oracleCard({
-                    name: "Test Enchantment",
-                    typeLine: "Enchantment",
-                    power: undefined,
-                    toughness: undefined,
-                    oracleText:
-                        "Whenever a creature an opponent controls becomes tapped, put a +1/+1 counter on it.",
-                })
-            ).state
-        ).toBe("unparsed");
+    it('"it" behind a subject-scoped becomes tapped names the tapped permanent, never the source (CR 608.2h)', () => {
+        // The tapped permanent is the one the event names
+        // (`PERMANENT_TAPPED.permanentId`), not the object the ability is
+        // printed on.
+        const outcome = compileCard(
+            oracleCard({
+                name: "Test Enchantment",
+                typeLine: "Enchantment",
+                power: undefined,
+                toughness: undefined,
+                oracleText:
+                    "Whenever a creature an opponent controls becomes tapped, put a +1/+1 counter on it.",
+            })
+        );
+        expect(outcome.state).not.toBe("unparsed");
+        if (outcome.state === "unparsed") return;
+        expect(outcome.definition.triggerDescriptors?.[0]?.effects).toEqual([
+            {
+                op: "counters",
+                action: "add",
+                counter: "+1/+1",
+                target: { ref: "$event.permanentId" },
+                count: 1,
+            },
+        ]);
     });
 
     it.each([
-        // The entered event snapshots no colour: a colour filter would never match.
-        ["a colour behind enters", "Whenever a green creature enters"],
-        // The died event snapshots no token flag.
-        [
-            "nontoken behind dies",
-            "Whenever a nontoken creature you control dies",
-        ],
+        // The died event snapshots no colour: a colour filter would never match.
+        ["a colour behind dies", "Whenever a green creature dies"],
         // The left event snapshots no token flag.
         [
             "a token behind leaves the battlefield",

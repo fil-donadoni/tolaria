@@ -5,7 +5,7 @@ import { useSkipHotkey } from "~/hooks/useSkipHotkey";
 import { HOTKEYS } from "~/lib/hotkeys";
 
 /** Amount picker for a `number-pick` pending choice (CR 107.1b / 107.3f,
- *  issues #1701 / #1421) — "choose a number", and with a mana cost attached
+ *  issue #1701) — "choose a number", and with a mana cost attached
  *  "pay any amount of mana" / "you may pay {X}", where the controller chooses
  *  the value AS THE ABILITY RESOLVES.
  *
@@ -15,7 +15,7 @@ import { HOTKEYS } from "~/lib/hotkeys";
  *  against, so the stepper can never offer an amount the server refuses.
  *  Typed input is clamped into the range on the way out for the same reason.
  *
- *  An OPEN-ENDED bare nomination (CR 107.1c "any number", issue #1421) arrives
+ *  An OPEN-ENDED bare nomination (CR 107.1c "any number") arrives
  *  here already bounded: `numberChoiceRange` applies the engine cap, so `max`
  *  is always a real number and the stepper always renders a true range. The
  *  client never invents a bound of its own — that is the drift
@@ -24,10 +24,15 @@ import { HOTKEYS } from "~/lib/hotkeys";
  *  The value starts at `min`. For a PAYING nomination 0 is the decline
  *  (CR 107.3f: paying {X} with X = 0 and declining are game-observably
  *  identical), so declining is ONE action, the confirm button, with no second
- *  prompt to dismiss (Arena parity, issue #2244). For a BARE one it is not a
+ *  prompt to dismiss (Arena parity). For a BARE one it is not a
  *  decline at all: a mid-resolution choice cannot be refused (CR 608.2) and 0
  *  is a substantive answer — Void naming 0 destroys every mana-value-0
  *  artifact and creature. Hence the label consults `paysMana`.
+ *
+ *  A BID in a life bidding (`bidding`) has the high bid as its
+ *  floor, and answering the floor lets that bid stand: the button says so
+ *  ("Let 3 stand") rather than "Choose 3", and reads "Bid N" above it. The
+ *  prompt is raised for whichever seat bids next, caster or not.
  *
  *  Stateless w.r.t. the game — the parent owns the submit mutation and the
  *  in-flight `disabled` gate (project-wide: buttons firing a Convex mutation
@@ -36,12 +41,14 @@ export default function NumberAmountInput({
     min,
     max,
     paysMana,
+    bidding = false,
     disabled,
     onSubmit,
 }: {
     min: number;
     max: number;
     paysMana: boolean;
+    bidding?: boolean;
     disabled: boolean;
     onSubmit: (amount: number) => void;
 }) {
@@ -126,12 +133,21 @@ export default function NumberAmountInput({
                 keycap={isDecline ? HOTKEYS.skip : undefined}
                 onClick={submit}
             >
-                {paysMana
-                    ? amount === 0
-                        ? "Decline"
-                        : `Pay ${amount}`
-                    : `Choose ${amount}`}
+                {confirmLabel(amount, min, paysMana, bidding)}
             </Button>
         </div>
     );
+}
+
+/** The confirm button's words for `amount`: a decline or a payment for a
+ *  paying nomination, a stand or a top for a bid, a plain choice otherwise. */
+function confirmLabel(
+    amount: number,
+    min: number,
+    paysMana: boolean,
+    bidding: boolean
+): string {
+    if (paysMana) return amount === 0 ? "Decline" : `Pay ${amount}`;
+    if (bidding) return amount === min ? `Let ${min} stand` : `Bid ${amount}`;
+    return `Choose ${amount}`;
 }

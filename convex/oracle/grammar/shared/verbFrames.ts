@@ -30,7 +30,10 @@
  *                 (CR 701.13a: "move it to the exile zone from wherever it
  *                 is"; CR 406.1 — exile is ONE shared holding area, so the
  *                 destination carries no owner slot and no "into exile"
- *                 spelling: the verb is the destination).
+ *                 spelling: the verb is the destination). "Shuffle <object>
+ *                 into its owner's library" and "its owner shuffles
+ *                 <object> into their library" are the same move into the
+ *                 owner's library, then its shuffle (CR 701.24a).
  *  - `shuffle`  — the bare "shuffle" (CR 701.24a), the "that player shuffles"
  *                 that closes a search of another player's library, and the
  *                 instant tutors' "shuffle and put <pronoun> on top", whose
@@ -144,6 +147,7 @@ import type { TopCardIR } from "./topCardSentence";
 import { readNumberWord } from "./quantity";
 import { readManaCost } from "../../manaCost";
 import type { ImpulsePlayIR } from "./impulsePlay";
+import type { RemainExiledIR } from "./remainExiled";
 import type { ExiledCardOfferIR } from "./exiledCardOffer";
 import type { CompiledSpellFilter } from "../../../cards/compiledStatics";
 import { PERMANENT_TYPES } from "../../../cards/types";
@@ -225,6 +229,11 @@ import {
     readLoseAllAbilitiesFrame,
 } from "./loseAllAbilitiesFrame";
 import { readSetBasePTFrame, SETS_BASE_PT } from "./setBasePTFrame";
+import {
+    GAINS_QUOTED_ABILITY,
+    readGrantQuotedAbilityFrame,
+} from "./grantQuotedAbilityFrame";
+import type { QuotedAbilityIR } from "./staticClause";
 import {
     abilityControlsRule,
     controlsRule,
@@ -388,6 +397,13 @@ export type PairFateIR =
           readonly count: number;
       };
 
+/** CR 202.1a + CR 118.12a — "sacrifice this permanent unless you pay its mana
+ *  cost": the payment is the SOURCE's own printed mana cost, read as the
+ *  ability resolves. One with no mana cost is unpayable (CR 118.6). */
+export interface OwnManaCostPaymentIR {
+    readonly kind: "own-mana-cost";
+}
+
 /**
  * CR 608.2c — one sentence reading a card just exiled: what happens when it was
  * a creature card, or (`creature: false`, "a noncreature card") when it was not.
@@ -451,6 +467,13 @@ export type FrameIR =
            * except by the player the instruction let look at it.
            */
           readonly faceDown?: true;
+          /**
+           * CR 701.24a — "shuffle it into its owner's library" /
+           * "its owner shuffles it into their library": the move into the
+           * library, then that library is shuffled. `to` is the owner's
+           * library with no end.
+           */
+          readonly shuffle?: true;
           /** The member as printed, the prompt a chooser reads. */
           readonly phrase: string;
       }
@@ -509,7 +532,7 @@ export type FrameIR =
            *  instead, and the sacrifice happens only when they do not. Read
            *  on the source (or the pronoun for it) only: the payer and the
            *  owner of the loss are the same player. */
-          readonly unless?: UnlessPaymentIR;
+          readonly unless?: UnlessPaymentIR | OwnManaCostPaymentIR;
       }
     | {
           /**
@@ -565,6 +588,19 @@ export type FrameIR =
            */
           readonly frame: "coinFlipUntilLoss";
           readonly counters: Extract<EffectSentenceIR, { kind: "counters" }>;
+      }
+    | {
+          /**
+           * "You and target spell's controller bid life. You start the
+           * bidding with a bid of N. … If you win the bidding, counter that
+           * spell.": a life bidding against the target spell's controller,
+           * whose win counters that spell (the `bidLife` Op). Built by
+           * `foldLifeBidding` (`lifeBidding.ts`), never read from a chain
+           * member.
+           */
+          readonly frame: "bidLife";
+          readonly spell: SubjectIR;
+          readonly openingBid: number;
       }
     | {
           /**
@@ -724,9 +760,11 @@ export type FrameIR =
            * CR 614.10 — "You skip your next turn": the controller skips
            * their next turn. Only the controller is read; "target player
            * skips their next turn" earns the wider subject when a card
-           * prints it standalone.
+           * prints it standalone. `count` is a printed cardinal of two or
+           * more ("you skip your next two turns"); absent, one turn.
            */
           readonly frame: "skipNextTurn";
+          readonly count?: number;
       }
     | {
           /**
@@ -994,6 +1032,13 @@ export type FrameIR =
           readonly frame: "removeCounters";
           readonly counter: string;
           readonly subject: SubjectIR;
+          /**
+           * CR 122.1 — "remove ALL <kind> counters from <object>": every
+           * counter of the kind, from the source or from each permanent of a
+           * swept set ("all permanents", "permanents that player controls").
+           * An announced target is another form.
+           */
+          readonly all?: true;
       }
     | {
           /**
@@ -1025,6 +1070,22 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 701.20a + CR 400.7 — "<player> reveals cards from the top of
+           * their library until they reveal <stop>, then puts those cards
+           * into their graveyard" (and the controller's own "Reveal … until
+           * you reveal …, then put all cards revealed this way into your
+           * hand"): the walk and ONE destination for every revealed card,
+           * the card that ended it included. `count` is how many matching
+           * cards end the walk ("four land cards").
+           */
+          readonly frame: "revealUntilToZone";
+          readonly player: PlayerRefIR;
+          readonly filter: EffectCardFilter;
+          readonly count: number;
+          readonly to: "graveyard" | "hand";
+      }
+    | {
+          /**
            * CR 701.9a — "Discard your hand": the controller discards every
            * card in their hand, no choice made (the `discard` Op's whole-hand
            * shape, `cards` omitted).
@@ -1044,6 +1105,24 @@ export type FrameIR =
           readonly frame: "revealHandDiscardSacrificedColors";
           readonly player: PlayerRefIR;
           readonly sacrificedType: CardType;
+      }
+    | {
+          /**
+           * CR 107.1c — "Choose a number": the controller nominates any
+           * number of zero or more as the spell resolves, for a later
+           * sentence of the same ability to read back ("that number").
+           */
+          readonly frame: "chooseNumber";
+      }
+    | {
+          /**
+           * CR 701.20a + CR 701.9a + CR 202.3 — "<player> reveals their hand
+           * and discards all nonland cards with mana value equal to the
+           * number": the whole hand is shown, then every nonland card whose
+           * mana value is the number an earlier "Choose a number" nominated.
+           */
+          readonly frame: "revealHandDiscardChosenManaValue";
+          readonly player: PlayerRefIR;
       }
     | {
           /**
@@ -1104,6 +1183,20 @@ export type FrameIR =
           readonly frame: "addCardType";
           readonly subject: SubjectIR;
           readonly cardType: "Artifact";
+          readonly duration?: DurationIR;
+      }
+    | {
+          /**
+           * CR 612.1 + CR 613.1c (issue #2763) — "Change the text of <object>
+           * by replacing all instances of one color word with another[ or one
+           * basic land type with another][ <duration>]": a text-changing
+           * effect on ONE object. `kinds` are the word families the line
+           * names, in printed order; no printed duration lasts until the end
+           * of the game (CR 611.2a).
+           */
+          readonly frame: "changeText";
+          readonly subject: SubjectIR;
+          readonly kinds: readonly ("color-word" | "land-type")[];
           readonly duration?: DurationIR;
       }
     | {
@@ -1461,6 +1554,26 @@ export type FrameIR =
           readonly addedSubtype?: string;
       }
     | {
+          /**
+           * CR 113.1a + CR 613.1f + CR 611.2a — "<target creature> gains
+           * "<ability>" until end of turn", with the colour (layer 5), the
+           * pump (layer 7c) and the keywords (layer 6) the same sentence
+           * gives for the same duration, in the order it prints them.
+           */
+          readonly frame: "grantQuotedAbility";
+          readonly subject: SubjectIR;
+          readonly color?: Color;
+          readonly pump?: {
+              readonly power: number;
+              readonly toughness: number;
+          };
+          readonly grants?: readonly KeywordIR[];
+          readonly quoted: {
+              readonly text: string;
+              readonly ability: QuotedAbilityIR;
+          };
+      }
+    | {
           /** CR 112.2 — the announced spell whose control changes. */
           readonly frame: "gainControlOfSpell";
           readonly requirement: TargetRequirement;
@@ -1627,6 +1740,13 @@ export interface FrameChainIR {
      * it with no `play` behind it chooses for nothing and is refused.
      */
     readonly chooseOneExiled?: true;
+    /**
+     * CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any
+     * of those cards remain exiled, …": the delayed trigger behind a `play`
+     * of several cards this turn, folded in by `assembleSentences`
+     * (`remainExiled.ts`).
+     */
+    readonly remainExiled?: RemainExiledIR;
     /**
      * CR 608.2g — "[If this spell was bargained, ]you may cast the exiled card
      * without paying its mana cost …" and "Put the exiled card into your hand
@@ -1883,6 +2003,13 @@ export type GateConditionIR =
      */
     | { readonly kind: "self-is"; readonly subtype: string }
     /**
+     * CR 608.2c + CR 608.2h — "<effect> unless this creature entered this
+     * turn": the ability's own source has NOT entered the battlefield this
+     * turn as the ability resolves, read off its last known information once
+     * it has left.
+     */
+    | { readonly kind: "self-not-entered-this-turn" }
+    /**
      * CR 119.3 + CR 608.2c — "If they lost life this turn, <effect>": the
      * named player's per-turn life-loss tally is above zero as the ability
      * resolves (losing 0 life never enters it). `player` is the player a
@@ -1979,6 +2106,27 @@ const EXTRA_LAND_DROPS_THIS_TURN =
  * matching none is not a frame; a member matching one and failing inside is
  * that frame's gap.
  */
+/** CR 701.20a — what ends a reveal-until walk, the card noun as printed
+ *  singular ("a land card"); a plural stop ("four land cards") is read
+ *  against the same row. */
+export const REVEAL_UNTIL_FILTERS: ReadonlyMap<string, EffectCardFilter> =
+    new Map<string, EffectCardFilter>([
+        ["a basic land card", { type: "Land", supertype: "Basic" }],
+        ["a land card", { type: "Land" }],
+        ["a creature card", { type: "Creature" }],
+        ["a white card", { color: "W" }],
+        ["a nonland card", { excludeType: "Land" }],
+    ]);
+/** CR 701.20a + CR 400.7 — the `revealUntilToZone` frame, a named player's
+ *  walk: subject, stop, destination. */
+const REVEAL_UNTIL_TO_ZONE_PLAYER =
+    /^(.+?) reveals cards from the top of their library until they reveal (.+), then puts (?:those cards|all cards revealed this way) into their (graveyard|hand)$/;
+/** The same walk, the controller's own ("you"). */
+const REVEAL_UNTIL_TO_ZONE_YOU =
+    /^reveal cards from the top of your library until you reveal (.+), then put (?:those cards|all cards revealed this way) into your (graveyard|hand)$/;
+/** A plural stop: "four land cards". */
+const REVEAL_UNTIL_PLURAL_STOP = /^(\S+) (.+) cards$/;
+
 export const VERB_FRAMES: readonly {
     readonly name: FrameName;
     readonly opens: RegExp;
@@ -1996,7 +2144,12 @@ export const VERB_FRAMES: readonly {
     },
     {
         name: "moveZone",
-        opens: /^(?:put|exile|return) /i,
+        // CR 701.24a — the shuffle spellings of a move into the owner's
+        // library open it too, on "it" only: "Shuffle {self} into …" is the
+        // resolving spell's own sentence (CR 608.2n,
+        // `shuffle-self-into-library`), and a graveyard or an announced
+        // target shuffled in is another sentence's.
+        opens: /^(?:(?:put|exile|return) |shuffle it into its owner's library$|its owner shuffles it into their library$)/i,
     },
     {
         name: "shuffle",
@@ -2053,7 +2206,8 @@ export const VERB_FRAMES: readonly {
         // open a member, or the comma split would cut the sentence in two.
         opens: /^(?:after this phase, there is an additional combat phase)\b/i,
     },
-    { name: "skipNextTurn", opens: /^you skip your next turn$/i },
+    // Turns only: "your next untap step" is another skip, never opened here.
+    { name: "skipNextTurn", opens: /^you skip your next (?:\w+ )?turns?$/i },
     {
         name: "restrictLifeGain",
         // A player reference the shared sub-grammar reads, then the lock.
@@ -2089,11 +2243,21 @@ export const VERB_FRAMES: readonly {
     { name: "doubleLifeTotal", opens: /^double .+ life total$/i },
     { name: "removeCounters", opens: /^remove \S+ \S+ counters? from /i },
     { name: "removeAnyCounter", opens: /^remove a counter from /i },
+    {
+        name: "revealUntilToZone",
+        // The whole sentence: its ", then" is the walk's own destination,
+        // never a join of two members.
+        opens: /^(?:reveal|.+? reveals) cards from the top of (?:your|their) library until .+, then puts? (?:those cards|all cards revealed this way) into /i,
+    },
     { name: "surveil", opens: /^surveil \S+$/i },
     { name: "discardHand", opens: /^discard your hand$/i },
     {
         name: "revealHandDiscardSacrificedColors",
         opens: /^.+ reveals their hand and discards all cards of each of the sacrificed \S+'s colors$/i,
+    },
+    {
+        name: "revealHandDiscardChosenManaValue",
+        opens: /^.+ reveals their hand and discards all nonland cards with mana value equal to the number$/i,
     },
     {
         name: "ownerLibraryEndChoice",
@@ -2108,6 +2272,10 @@ export const VERB_FRAMES: readonly {
     { name: "unlockHalf", opens: /^unlock a locked door of \S/i },
     { name: "lockOrUnlockHalf", opens: /^lock or unlock a door of \S/i },
     { name: "earthbend", opens: /^earthbend \S/i },
+    {
+        name: "changeText",
+        opens: /^change the text of .+? by replacing all instances of /i,
+    },
     // Listed BEFORE `addSubtype`, whose opener also matches the timeless
     // "becomes an artifact in addition to its other types" (`frameOf` takes
     // the first opener that matches).
@@ -2219,6 +2387,7 @@ export const VERB_FRAMES: readonly {
     { name: "becomeCardType", opens: BECOMES_CARD_TYPE },
     { name: "loseAllAbilities", opens: LOSES_ALL_ABILITIES },
     { name: "setBasePT", opens: SETS_BASE_PT },
+    { name: "grantQuotedAbility", opens: GAINS_QUOTED_ABILITY },
     {
         name: "gainControlOfSpell",
         opens: /^gain control of target (?:noncreature )?spell$/i,
@@ -2382,6 +2551,29 @@ function singleOrMassSubject(
         : mass;
 }
 
+/**
+ * CR 122.1 — what "remove all <kind> counters from" names: a sweep ("all
+ * permanents"), the permanents of the player the head named ("permanents that
+ * player controls", CR 110.2), or one subject — which the lowering holds to
+ * the source.
+ */
+function removeAllCountersObject(
+    text: string,
+    ctx: Parameters<typeof subjectRule.run>[1]
+): RuleResult<SubjectIR> {
+    const theirs = text.match(THAT_PLAYER_CONTROLS);
+    if (theirs === null) return singleOrMassSubject(text, ctx);
+    const mass = massSubjectRule.run(`all ${theirs[1]!}`, ctx);
+    if (!mass.ok) return mass;
+    if (mass.value.select.controller !== undefined)
+        return fail("two controller clauses", text);
+    return ok({
+        kind: "mass" as const,
+        ...mass.value,
+        thatPlayerControls: true as const,
+    } as SubjectIR);
+}
+
 /** CR 701.10e — one named counter kind, then the object it is doubled on. */
 const DOUBLE_COUNTERS = /^double the number of (\S+) counters on (.+)$/;
 /** CR 701.10a — "double <object>'s <stats> <duration>". */
@@ -2397,6 +2589,10 @@ const DOUBLE_PT_OF =
 const DOUBLE_LIFE_TOTAL = /^double (your|target player's) life total$/;
 /** CR 122.1 — one counter of one named kind, then the object it leaves. */
 const REMOVE_COUNTER = /^remove an? (\S+) counter from (.+)$/;
+/** CR 122.1 — every counter of one named kind, then what it leaves. */
+const REMOVE_ALL_COUNTERS = /^remove all ([a-z]+) counters from (.+)$/;
+/** CR 110.2 — the swept permanents of the player the head named. */
+const THAT_PLAYER_CONTROLS = /^(\S+) that player controls$/;
 /** CR 122.1 — one counter of no printed kind, then the object it leaves. */
 const REMOVE_ANY_COUNTER = /^remove a counter from (.+)$/;
 /** CR 701.25a — "Surveil N", the count captured. */
@@ -2404,6 +2600,10 @@ const SURVEIL = /^surveil (\S+)$/;
 /** The revealing player (CR 701.20a), then the type word the colours come from. */
 const REVEAL_HAND_DISCARD_SACRIFICED_COLORS =
     /^(.+) reveals their hand and discards all cards of each of the sacrificed (\S+)'s colors$/;
+/** The revealing player (CR 701.20a) whose nonland cards of the chosen mana
+ *  value are discarded. */
+const REVEAL_HAND_DISCARD_CHOSEN_MANA_VALUE =
+    /^(.+) reveals their hand and discards all nonland cards with mana value equal to the number$/;
 /** CR 608.2d — the announced permanent whose owner picks the library end. */
 const OWNER_LIBRARY_END_CHOICE =
     /^(target .+)'s owner puts it on their choice of the top or bottom of their library$/;
@@ -2438,6 +2638,8 @@ const CONTROL_NEXT_TURN =
  *  (CR 514.2); nothing trails either duration. */
 const RESTRICT_LIFE_GAIN =
     /^(.+?) can't gain life (for the rest of the game|this turn)$/;
+/** CR 614.10 — one turn, or a spelled cardinal of turns; nothing trails. */
+const SKIP_NEXT_TURNS = /^you skip your next (?:turn|(\w+) turns)$/i;
 /** CR 500.8 — the combat-anchored spellings, each ending at the phase noun. */
 const EXTRA_COMBAT =
     /^(?:after this phase, there is an additional combat phase)$/;
@@ -2461,6 +2663,10 @@ const OUTSIDE_GAME_FILTERS = new Map<string, EffectCardFilter>([
     ["a sorcery card", { type: "Sorcery" }],
 ]);
 
+/** CR 701.24a — the two spellings of shuffling one object into its owner's
+ *  library: the imperative, and the owner as the acting player. */
+const SHUFFLE_INTO_OWNERS_LIBRARY =
+    /^(?:shuffle (it) into its owner's library|its owner shuffles (it) into their library)$/;
 /** The three spellings of the zone-change verb and their destination joins. */
 const MOVE_VERB = /^(put|exile|return) (.+)$/;
 /** CR 400.3 — a card goes to its owner's graveyard, whose player "that player"
@@ -2487,12 +2693,11 @@ const THEIR_OWNERS_HAND = "their owner's hand";
 const EACH_SWEEP = /^each /;
 const ITS_OWNERS_HAND = "its owner's hand";
 /**
- * CR 400.3 — the singular-owner spelling of a sweep bounce: "Return all
- * artifacts target player owns to their hand" (Hurkyl's Recall). The
- * announced player is the sweep's whole scope, so the zone is "their hand";
- * the sweep is scoped by the announced player's battlefield (the selector has
- * no owner axis), the same reading the hand-written card carries
- * (tracked-by: #7630).
+ * CR 400.3 + CR 108.3 — the singular-owner spelling of a sweep bounce:
+ * "Return all artifacts target player owns to their hand" (Hurkyl's Recall).
+ * The announced player is the sweep's whole scope, so the zone is "their
+ * hand"; the selector's `owner` axis reads that player's cards on every
+ * battlefield.
  */
 const TARGET_PLAYER_OWNS = / target player owns$/;
 const THEIR_HAND = "their hand";
@@ -2764,7 +2969,7 @@ function readMoveObject(
             subject: {
                 kind: "mass",
                 ...mass.value,
-                ...(owned ? { targetPlayerControls: true as const } : {}),
+                ...(owned ? { targetPlayerOwns: true as const } : {}),
             } as SubjectIR,
         });
     }
@@ -3183,6 +3388,33 @@ function readMoveMember(
             tapped: false,
             phrase: lower,
         });
+    const shuffled = lower.match(SHUFFLE_INTO_OWNERS_LIBRARY);
+    if (shuffled !== null) {
+        const object = readMoveObject(
+            shuffled[1] ?? shuffled[2]!,
+            ctx,
+            referent
+        );
+        if (!object.ok) return object;
+        // CR 701.24a — one object, its OWNER's library: the trigger's own
+        // card is the one the lowering reads (`namesOwnCardInGraveyard`).
+        if (
+            object.value.kind !== "subject" ||
+            object.value.subject.kind !== "pronoun"
+        )
+            return fail(
+                "only the source's own card is shuffled into its owner's library by this frame",
+                lower
+            );
+        return ok({
+            frame: "moveZone",
+            object: object.value,
+            to: { zone: "library", owner: "its-owner" },
+            tapped: false,
+            shuffle: true,
+            phrase: lower,
+        });
+    }
     const verb = lower.match(MOVE_VERB);
     if (verb === null) return null;
     const word = verb[1]!;
@@ -3305,6 +3537,8 @@ function isAnnouncedGraveyardCard(object: MoveObjectIR): boolean {
 
 /** CR 118.12a — where the sacrifice frame's payment rider begins. */
 const UNLESS = " unless ";
+/** CR 202.1a — the rider naming the sacrificed object's own mana cost. */
+const OWN_MANA_COST_RIDER = "you pay its mana cost";
 /** CR 101.4 — "of their choice" names the chooser the edict already has
  *  (the rule's own example, "Each player sacrifices a creature", has each
  *  player choose). Read behind a player head only: the imperative has no
@@ -3501,7 +3735,7 @@ function readSacrificeMember(
         player = ref.value;
         rest = head[3]!;
     }
-    let unless: UnlessPaymentIR | undefined;
+    let unless: UnlessPaymentIR | OwnManaCostPaymentIR | undefined;
     const unlessAt = rest.indexOf(UNLESS);
     if (unlessAt !== -1) {
         const rider = rest.slice(unlessAt + UNLESS.length);
@@ -3514,22 +3748,27 @@ function readSacrificeMember(
                 `"unless ${rider}" — only "unless you <payment>" is a rider the sacrifice frame reads`,
                 rider
             );
-        const payment = readUnlessPayment(
-            rider.slice("you ".length),
-            ctx as RuleContext
-        );
-        if (!payment.ok) return payment;
-        // A typed discard ("unless you discard a land card") has no fixture
-        // on this frame: it is the `discard` frame's payment (issue #8589).
-        if (
-            payment.value.kind === "discard-card" &&
-            Object.keys(payment.value.filter).length > 0
-        )
-            return fail(
-                `"unless ${rider}" — a typed discard is not a payment the sacrifice frame reads`,
-                rider
+        if (rider === OWN_MANA_COST_RIDER) {
+            unless = { kind: "own-mana-cost" as const };
+        } else {
+            const payment = readUnlessPayment(
+                rider.slice("you ".length),
+                ctx as RuleContext
             );
-        unless = payment.value;
+            if (!payment.ok) return payment;
+            // A typed discard ("unless you discard a land card") has no
+            // fixture on this frame: it is the `discard` frame's payment
+            // (issue #8589).
+            if (
+                payment.value.kind === "discard-card" &&
+                Object.keys(payment.value.filter).length > 0
+            )
+                return fail(
+                    `"unless ${rider}" — a typed discard is not a payment the sacrifice frame reads`,
+                    rider
+                );
+            unless = payment.value;
+        }
         rest = rest.slice(0, unlessAt);
     }
     if (!imperative && rest.endsWith(OF_THEIR_CHOICE))
@@ -3540,6 +3779,18 @@ function readSacrificeMember(
     // "sacrifice a creature unless …" is not a printed form.
     if (unless !== undefined && object.value.kind !== "named")
         return fail("only the source is sacrificed unless paid for", rest);
+    // CR 202.1a — "its mana cost" is the sacrificed object's, read only when
+    // that object is the source itself ("this creature"): the pronoun in
+    // "sacrifice it unless you pay its mana cost" names an object the
+    // payment cannot bind.
+    if (
+        unless?.kind === "own-mana-cost" &&
+        (object.value.kind !== "named" || object.value.subject.kind !== "self")
+    )
+        return fail(
+            `"${rest}" — only the source's own mana cost is a payment the sacrifice frame reads`,
+            rest
+        );
     // CR 701.21a — a named permanent is the controller's to sacrifice; the
     // player reference belongs to the edict ("target player sacrifices a
     // creature"), never to "target player sacrifices it".
@@ -3895,6 +4146,51 @@ function readAddCardTypeFrame(
     };
 }
 
+/** CR 612.1 — "change the text of <object> by replacing all instances of
+ *  <families>[ <duration>]" (issue #2763). Each family is spelled exactly. */
+const CHANGE_TEXT =
+    /^change the text of (.+?) by replacing all instances of (one color word with another|one basic land type with another|one color word with another or one basic land type with another)(?: (until .+))?$/i;
+
+/**
+ * CR 612.1 + CR 611.2a (issue #2763) — the `changeText` frame: ONE object (an
+ * announced target, the source, an anaphor) and the word families the line
+ * names. A family it does not spell (creature types, Artificial Evolution) is
+ * no match, so the line stays refused.
+ */
+function readChangeTextFrame(
+    lower: string,
+    ctx: unknown
+):
+    | Extract<FrameIR, { frame: "changeText" }>
+    | { readonly refused: string; readonly failure?: RuleResult<never> } {
+    const match = lower.match(CHANGE_TEXT);
+    if (match === null)
+        return {
+            refused: `"${lower}" — only colour words and basic land types are replaced`,
+        };
+    const [, named, families, until] = match;
+    const subject =
+        named === "it"
+            ? ok({ kind: "that-creature" } as SubjectIR)
+            : subjectRule.run(named!, ctx);
+    if (!subject.ok) return { refused: subject.reason, failure: subject };
+    if (subject.value.kind === "mass")
+        return { refused: `"${named}" — a group's text change is not read` };
+    const kinds: ("color-word" | "land-type")[] = [];
+    if (families!.includes("color word")) kinds.push("color-word");
+    if (families!.includes("basic land type")) kinds.push("land-type");
+    if (until === undefined)
+        return { frame: "changeText", subject: subject.value, kinds };
+    const duration = durationRule.run(until, ctx);
+    if (!duration.ok) return { refused: duration.reason, failure: duration };
+    return {
+        frame: "changeText",
+        subject: subject.value,
+        kinds,
+        duration: duration.value,
+    };
+}
+
 /** CR 611.2b + CR 122.1 — the basic land type a land has besides its own while a
  *  counter stays on it, said of the land the sentence before it targeted. */
 const LAND_TYPE_WHILE_COUNTER =
@@ -4135,6 +4431,62 @@ function playerAndPermanentsKeywords(
  * last search (`reveal`), or the reason it is refused. `null` when the member
  * opens no frame at all — the caller decides whether that fails the chain.
  */
+/**
+ * CR 701.20a + CR 400.7 — the `revealUntilToZone` frame: the subject (a
+ * player reference, or the imperative's "you"), the stop (a card of the
+ * `REVEAL_UNTIL_FILTERS` table, one or a printed count of them) and the
+ * zone every revealed card goes to. The pronouns agree with the subject: a
+ * named player's walk says "their … they … puts", the controller's "your …
+ * you … put".
+ */
+function readRevealUntilToZone(
+    member: string,
+    ctx: unknown
+):
+    | Extract<FrameIR, { frame: "revealUntilToZone" }>
+    | { readonly refused: string; readonly failure?: RuleResult<never> } {
+    const named = member.match(REVEAL_UNTIL_TO_ZONE_PLAYER);
+    const own = named === null ? member.match(REVEAL_UNTIL_TO_ZONE_YOU) : null;
+    if (named === null && own === null)
+        return {
+            refused: `"${member}" — the walk's pronouns do not agree with its player, or its destination is not a graveyard or a hand`,
+        };
+    let player: PlayerRefIR = { kind: "you" };
+    if (named !== null && named[1] === "its controller")
+        // CR 109.4 + CR 608.2h — the controller of the object the sentence
+        // before acted on; the lowering reads it off that sentence.
+        player = { kind: "acted-on-controller", noun: "it" };
+    else if (named !== null) {
+        const read = playerRefRule.run(named[1]!, ctx);
+        if (!read.ok) return { refused: read.reason, failure: read };
+        if (read.value.kind === "you")
+            return { refused: `"${member}" — "you" takes "your", not "their"` };
+        player = read.value;
+    }
+    const stop = named !== null ? named[2]! : own![1]!;
+    const to = (named !== null ? named[3]! : own![2]!) as "graveyard" | "hand";
+    const single = REVEAL_UNTIL_FILTERS.get(stop);
+    if (single !== undefined)
+        return {
+            frame: "revealUntilToZone",
+            player,
+            filter: single,
+            count: 1,
+            to,
+        };
+    const plural = stop.match(REVEAL_UNTIL_PLURAL_STOP);
+    const count = plural === null ? null : readNumberWord(plural[1]!);
+    const filter =
+        plural === null
+            ? undefined
+            : REVEAL_UNTIL_FILTERS.get(`a ${plural[2]} card`);
+    if (count === null || count < 2 || filter === undefined)
+        return {
+            refused: `"${stop}" is not a stop this walk reads (a card of the filter table, one or a printed count)`,
+        };
+    return { frame: "revealUntilToZone", player, filter, count, to };
+}
+
 function readMember(
     member: string,
     ctx: unknown,
@@ -4412,8 +4764,23 @@ function readMember(
             };
         return { frames: [{ frame: "extraCombat" }], referent };
     }
-    if (opensFrame("skipNextTurn", lower))
-        return { frames: [{ frame: "skipNextTurn" }], referent };
+    if (opensFrame("skipNextTurn", lower)) {
+        const skipped = lower.match(SKIP_NEXT_TURNS);
+        const count =
+            skipped?.[1] === undefined ? 1 : readNumberWord(skipped[1]);
+        if (skipped === null || count === null || (skipped[1] && count < 2))
+            return {
+                refused: `"${member}" — only "you skip your next turn" and "you skip your next <N> turns" are read`,
+            };
+        return {
+            frames: [
+                count === 1
+                    ? { frame: "skipNextTurn" }
+                    : { frame: "skipNextTurn", count },
+            ],
+            referent,
+        };
+    }
     if (opensFrame("restrictLifeGain", lower)) {
         const locked = lower.match(RESTRICT_LIFE_GAIN);
         if (locked === null)
@@ -4687,6 +5054,23 @@ function readMember(
         };
     }
     if (opensFrame("removeCounters", lower)) {
+        const all = lower.match(REMOVE_ALL_COUNTERS);
+        if (all !== null) {
+            const subject = removeAllCountersObject(all[2]!, ctx);
+            if (!subject.ok)
+                return { refused: subject.reason, failure: subject };
+            return {
+                frames: [
+                    {
+                        frame: "removeCounters",
+                        counter: all[1]!,
+                        subject: subject.value,
+                        all: true,
+                    },
+                ],
+                referent,
+            };
+        }
         const read = lower.match(REMOVE_COUNTER);
         if (read === null)
             return { refused: `"${member}" — one counter of one kind is read` };
@@ -4722,6 +5106,10 @@ function readMember(
             };
         return { frames: [{ frame: "surveil", count }], referent };
     }
+    if (opensFrame("revealUntilToZone", lower)) {
+        const read = readRevealUntilToZone(lower, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
     if (opensFrame("discardHand", lower))
         return { frames: [{ frame: "discardHand" }], referent };
     if (opensFrame("revealHandDiscardSacrificedColors", lower)) {
@@ -4738,6 +5126,25 @@ function readMember(
                     frame: "revealHandDiscardSacrificedColors",
                     player: player.value,
                     sacrificedType: type,
+                },
+            ],
+            referent,
+        };
+    }
+    if (opensFrame("revealHandDiscardChosenManaValue", lower)) {
+        const read = lower.match(REVEAL_HAND_DISCARD_CHOSEN_MANA_VALUE)!;
+        // Only the printed revealer has a fixture (Void).
+        if (read[1] !== "target player")
+            return {
+                refused: `"${read[1]}" — only "target player" reveals for a chosen number`,
+            };
+        const player = playerRefRule.run(read[1]!, ctx);
+        if (!player.ok) return { refused: player.reason, failure: player };
+        return {
+            frames: [
+                {
+                    frame: "revealHandDiscardChosenManaValue",
+                    player: player.value,
                 },
             ],
             referent,
@@ -4767,6 +5174,10 @@ function readMember(
                 refused: `"${member}" — only the card itself becomes prepared`,
             };
         return { frames: [{ frame: "becomePrepared" }], referent };
+    }
+    if (opensFrame("changeText", lower)) {
+        const read = readChangeTextFrame(lower, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
     }
     if (opensFrame("addCardType", lower)) {
         const read = readAddCardTypeFrame(lower, ctx);
@@ -5119,6 +5530,10 @@ function readMember(
         const read = readSetBasePTFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
     }
+    if (opensFrame("grantQuotedAbility", member)) {
+        const read = readGrantQuotedAbilityFrame(member, ctx);
+        return "refused" in read ? read : { frames: [read], referent };
+    }
     if (opensFrame("becomeCardType", lower)) {
         const read = readBecomeCardTypeFrame(member, ctx);
         return "refused" in read ? read : { frames: [read], referent };
@@ -5238,6 +5653,9 @@ function splitMembers(body: string): string[] {
     // CR 712.11a — the exile and its transformed return are ONE member: the
     // ", then" inside it is the clause's own, never a join of two instructions.
     if (frameOf(body) === "exileReturnTransformed") return [body];
+    // CR 400.7 — the reveal-until walk's ", then puts those cards" names the
+    // walk's destination: one member.
+    if (frameOf(body) === "revealUntilToZone") return [body];
     // CR 113.1a — a quoted ability is the granted ability's own text: its
     // commas and "and"s join nothing of this sentence.
     if (frameOf(body) === "becomeSubtypes") return [body];
@@ -5246,6 +5664,8 @@ function splitMembers(body: string): string[] {
     // duration's own.
     if (frameOf(body) === "loseAllAbilities") return [body];
     if (frameOf(body) === "setBasePT") return [body];
+    // CR 113.1a — and the quoted ability's own commas join nothing either.
+    if (frameOf(body) === "grantQuotedAbility") return [body];
     // CR 701.23a — the three-zone search reads its own "and exile them"
     // (the zone list's commas and "and" join nothing either).
     if (frameOf(body) === "searchZonesForName") return [body];
@@ -5582,6 +6002,14 @@ export function gatedBody(
             condition,
             body: parsed.value,
         });
+    // CR 608.2c — "If you do, <effect> unless <condition>": the condition
+    // gates the effect the "if you do" sentence performs, inside it.
+    if (parsed.value.role === "if-you-do")
+        return ok({
+            ...parsed.value,
+            text: span,
+            effect: gateFrame(condition, parsed.value.effect),
+        });
     if (parsed.value.role !== "effect")
         return fail(
             `a condition gates an effect, not a ${parsed.value.role}`,
@@ -5589,16 +6017,16 @@ export function gatedBody(
         );
     return ok({
         role: "effect" as const,
-        effect: {
-            frames: [
-                {
-                    frame: "gate" as const,
-                    condition,
-                    effect: parsed.value.effect,
-                },
-            ],
-        },
+        effect: gateFrame(condition, parsed.value.effect),
     });
+}
+
+/** The one `gate` frame holding `effect` behind `condition`. */
+function gateFrame(
+    condition: GateConditionIR,
+    effect: EffectSentenceIR
+): EffectSentenceIR {
+    return { frames: [{ frame: "gate" as const, condition, effect }] };
 }
 
 /** CR 608.2c — a replacement's clause without its "instead", printed leading

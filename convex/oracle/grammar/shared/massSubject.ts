@@ -89,6 +89,15 @@ export interface MassSubjectIR {
      */
     readonly manaValueEqualsSourceCounters?: string;
     /**
+     * CR 107.1c + CR 202.3 — "… with mana value equal to that number": the
+     * bound is the number an earlier "Choose a number" sentence of the same
+     * ability nominated, already written onto the selector filter as
+     * `manaValueEquals: { ref: CHOSEN_NUMBER_BINDING }`; this flag is what the
+     * sentence assembly reads to check the nomination came first. Exclusive
+     * with the other two mana-value bounds.
+     */
+    readonly manaValueEqualsChosenNumber?: true;
+    /**
      * CR 115.1 + CR 109.5 — "creatures TARGET PLAYER controls": whose
      * battlefield is swept is an announced player, so the LOWERING allocates
      * that target slot and writes it as the selector's `controller`. The
@@ -96,6 +105,13 @@ export interface MassSubjectIR {
      * the slot does not exist until the sentence walk assigns it.
      */
     readonly targetPlayerControls?: true;
+    /**
+     * CR 115.1 + CR 108.3 — "artifacts TARGET PLAYER OWNS": the same slot
+     * allocation as {@link targetPlayerControls}, written as the selector's
+     * `owner` instead, so a permanent the player owns on another player's
+     * battlefield is swept too.
+     */
+    readonly targetPlayerOwns?: true;
     /**
      * CR 115.1 + CR 109.5 — "creatures TARGET OPPONENT controls": the same
      * allocation as {@link targetPlayerControls}, narrowed to an opponent.
@@ -108,6 +124,14 @@ export interface MassSubjectIR {
      * tap sweep that reads the phrase (`effectClause.ts`).
      */
     readonly landControllerControls?: true;
+    /**
+     * CR 110.2 — "permanents THAT PLAYER controls": the swept battlefield is
+     * that of the player the trigger head named ("At the beginning of each
+     * player's upkeep"); the LOWERING writes the head's player as the
+     * selector's `controller`. Set only by the counter removal that reads the
+     * phrase (`verbFrames.ts`).
+     */
+    readonly thatPlayerControls?: true;
 }
 
 /** " with mana value X or less" — the bound announced with the spell. */
@@ -116,6 +140,13 @@ const MANA_VALUE_AT_MOST_X = / with mana value X or less$/;
 /** " with mana value equal to the number of fuse counters on this artifact". */
 const MANA_VALUE_EQUALS_SOURCE_COUNTERS =
     / with mana value equal to the number of (\S+) counters on (this \S+)$/;
+
+/** CR 107.1c — the binding a lone "Choose a number" nominates into. */
+export const CHOSEN_NUMBER_BINDING = "$n";
+
+/** " with mana value equal to that number" — a nomination read back. */
+const MANA_VALUE_EQUALS_CHOSEN_NUMBER =
+    / with mana value equal to that number$/;
 
 /**
  * CR 400.7 — "… that entered [the battlefield] this turn": the permanents whose
@@ -377,6 +408,13 @@ function readMassSubject(
                 );
             rest = rest.replace(MANA_VALUE_EQUALS_SOURCE_COUNTERS, "");
         }
+        // CR 107.1c — the nomination's number; one mana-value bound per span.
+        const chosen = MANA_VALUE_EQUALS_CHOSEN_NUMBER.test(rest);
+        if (chosen) {
+            if (bounded || counted !== null)
+                return fail("a sweep names one mana-value bound", span);
+            rest = rest.replace(MANA_VALUE_EQUALS_CHOSEN_NUMBER, "");
+        }
         const entered = ENTERED_THIS_TURN.test(rest);
         if (entered) rest = rest.replace(ENTERED_THIS_TURN, "");
         const descriptor = descriptorRule.run(
@@ -398,12 +436,24 @@ function readMassSubject(
             entered
         );
         if (!selector.ok) return fail(selector.reason, selector.fragment);
+        // Written onto the selector itself, so every sentence that sweeps it
+        // carries the bound; the assembly proves the binding exists.
+        const select: PermanentSweepSelector = chosen
+            ? {
+                  ...selector.value,
+                  filter: {
+                      ...selector.value.filter,
+                      manaValueEquals: { ref: CHOSEN_NUMBER_BINDING },
+                  },
+              }
+            : selector.value;
         return ok({
-            select: selector.value,
+            select,
             manaValueAtMostX: bounded,
             ...(counted !== null
                 ? { manaValueEqualsSourceCounters: counted[1]! }
                 : {}),
+            ...(chosen ? { manaValueEqualsChosenNumber: true as const } : {}),
         });
     };
 }
@@ -502,12 +552,30 @@ export const creatureSweepRecipientRule: Rule<MassSubjectIR> = subGrammar(
             Object.keys(filter).length === 2 &&
             mass.value.select.controller === undefined &&
             !targeted;
+        // CR 205.3 + CR 205.3m — "each non-Dragon creature" (Breath Weapon,
+        // Fiery Cannonade): the creature sweep minus one creature type, the
+        // descriptor's own "non-<subtype>" read. The exclusion reads the
+        // creature's subtypes as they are, so a changeling (CR 702.73a, every
+        // creature type) is a Dragon and is spared. Alone on the bare
+        // creature noun: another qualifier beside it is a scope no fixture
+        // answers.
+        const subtypeExcluded =
+            filter?.excludeSubtype !== undefined &&
+            filter.type === "Creature" &&
+            Object.keys(filter).length === 2 &&
+            mass.value.select.controller === undefined &&
+            !targeted;
         if (
             !head.startsWith("each ") ||
-            !(bareCreature || keywordExcluded || keywordRequired)
+            !(
+                bareCreature ||
+                keywordExcluded ||
+                keywordRequired ||
+                subtypeExcluded
+            )
         )
             return fail(
-                'a damage sweep is "each creature", "each creature with[out] <keyword>" or "each creature target opponent controls"',
+                'a damage sweep is "each creature", "each non-<subtype> creature", "each creature with[out] <keyword>" or "each creature target opponent controls"',
                 span
             );
         if (!targeted) return mass;

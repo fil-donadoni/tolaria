@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { toDashedUuid } from "./scryfallId";
 
@@ -104,6 +105,7 @@ export function useScryfallEditions(cardName: string | null): {
                 setLoading(false);
             })
             .catch((err: unknown) => {
+                reportHandledError(err, "scryfall-editions");
                 const msg = err instanceof Error ? err.message : String(err);
                 setError(msg);
                 setLoading(false);
@@ -168,11 +170,13 @@ export function useScryfallTextSearch(
                 const controller = new AbortController();
                 abortRef.current = controller;
 
+                let status: number | undefined;
                 fetch(
                     `https://api.scryfall.com/cards/search?q=${encodeURIComponent(currentQuery)}&unique=cards`,
                     { signal: controller.signal }
                 )
                     .then((res) => {
+                        status = res.status;
                         if (!res.ok) {
                             throw new Error(
                                 `Scryfall text search failed: ${res.status}`
@@ -192,6 +196,15 @@ export function useScryfallTextSearch(
                             err.name === "AbortError"
                         )
                             return;
+                        // 404 is Scryfall's "no card matches", 400 a query it
+                        // cannot read: the text is still being typed.
+                        if (
+                            !controller.signal.aborted &&
+                            status !== 404 &&
+                            status !== 400
+                        ) {
+                            reportHandledError(err, "scryfall-text-search");
+                        }
                         const msg =
                             err instanceof Error ? err.message : String(err);
                         if (!controller.signal.aborted) {

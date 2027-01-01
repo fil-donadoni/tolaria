@@ -62,7 +62,7 @@ import {
     type SpellStackDestination,
     type StaticCostModifier,
     type StaticEffect,
-    type MustBlockScope,
+    type CombatRestrictionScope,
     type TargetCountQuantity,
     type ManaValueBound,
     type TargetRequirement,
@@ -154,6 +154,17 @@ setControlRelocation((state, card, previousControllerId, nextControllerId) => {
     const idx = from.battlefield.findIndex((c) => c.id === card.id);
     if (idx !== -1) from.battlefield.splice(idx, 1);
     getPlayer(state, nextControllerId).battlefield.push(card);
+    // CR 603.7a — "when you lose control of this creature" watches read the
+    // change as an event (`control-lost`, `gre/triggers.ts`).
+    state.pendingEvents = [
+        ...(state.pendingEvents ?? []),
+        {
+            type: "PERMANENT_CONTROL_CHANGED",
+            instanceId: card.id,
+            previousControllerId,
+            controllerId: nextControllerId,
+        },
+    ];
     // CR 702.131b — continuous Ascend check: the new controller's permanent
     // count just rose (and the check is not an SBA — `gre/cityBlessing.ts`).
     checkStaticDesignationGrants(state);
@@ -283,8 +294,12 @@ import {
     checkSpellTargetFilters,
     checkCardTargetFilters,
     lowerCardFilters,
+    bindControlledCountBounds,
+    matchesMvFilter,
+    mvOfStackItem,
     bindLifeGainedBounds,
     bindSourceCounterBounds,
+    hasControlledCountBound,
     hasLifeGainedBound,
     hasSourceCounterBound,
     lowerPermanentFilters,
@@ -485,6 +500,7 @@ export {
     getPlayer,
 };
 import { revertBestow } from "./bestow";
+import { countTermAsEntering } from "../cards/compiledStatics";
 import { clearCardFieldsAt } from "./state/cardFieldLifecycle";
 import { collectLingeringSnapshots } from "./lingeringStatics";
 import { orderTopAnswerIsPublic } from "./libraryKnownRuns";
@@ -2918,7 +2934,8 @@ export function realizeManaAbilityTapBonus(state: GameState): void {
  *     source permanent — Ward, `rules.ts`). Re-deriving it from static card
  *     data at resolution would fizzle a Ward trigger whenever its source
  *     permanent left the battlefield, which CR 702.21a does not do. Abilities
- *     therefore keep the zone-existence-only behaviour.
+ *     therefore keep the zone-existence-only behaviour, save the mana-value
+ *     bounds read off the board again (`abilitySpellTargetKeepsLiveBound`).
  *
  *  Anything this can't confidently resolve a requirement for falls back to
  *  the pre-existing zone-existence answer (fail-OPEN by design: this gate
@@ -2928,7 +2945,8 @@ function spellTargetStillMeetsRestrictions(
     item: StackItem,
     candidate: StackItem
 ): boolean {
-    // Narrowing 2 — abilities keep the zone-existence-only behaviour.
+    // Narrowing 2 — abilities keep the zone-existence-only behaviour, but for
+    // a mana-value bound read off the board again now.
     if (
         item.abilityId ||
         item.triggeredAbilityId ||
@@ -2936,7 +2954,7 @@ function spellTargetStillMeetsRestrictions(
         item.inlineTargetRequirement ||
         item.reflexiveTrigger
     ) {
-        return true;
+        return abilitySpellTargetKeepsLiveBound(state, item, candidate);
     }
     const cardId = (item.card as { id?: string }).id;
     const def = cardId ? tryGetDefinition(cardId) : undefined;
@@ -2966,6 +2984,34 @@ function spellTargetStillMeetsRestrictions(
         sourceIsSpell: true,
     };
     return checkSpellTargetFilters(ctx, candidate, values) === null;
+}
+
+/** CR 608.2b — an ability's spell target against the mana-value bounds
+ *  `manaValueRecheck` reads off the board again ("where X is the number of
+ *  Faeries you control"). Only those bounds: every other one, and every other
+ *  filter, keeps the zone-existence answer above. */
+function abilitySpellTargetKeepsLiveBound(
+    state: GameState,
+    item: StackItem,
+    candidate: StackItem
+): boolean {
+    const cardId = (item.card as { id?: string }).id;
+    const def = cardId ? (tryGetDefinition(cardId) ?? undefined) : undefined;
+    const resolved = resolvingTargetRequirement(item, def);
+    if (!resolved || resolved.hasAdditionalGroups) return true;
+    if (!requirementAdmitsSpellTarget(resolved.req)) return true;
+    const announced = resolved.req.mvFilter;
+    const bound = manaValueRecheck(state, item, resolved.req);
+    if (!bound.recheck || announced === undefined) return true;
+    const live: { min?: number; max?: number; equals?: number } = {};
+    const keys = ["min", "max", "equals"] as const;
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i]!;
+        const value = bound.req.mvFilter?.[key];
+        if (typeof announced[key] === "object" && typeof value === "number")
+            live[key] = value;
+    }
+    return matchesMvFilter(live, mvOfStackItem(candidate));
 }
 
 /** Reconstructs the `TargetRequirement` governing a resolving stack item's
@@ -3259,7 +3305,8 @@ function rebindManaValueBound(
 /** CR 608.2b — the requirement a resolving item's mana-value filter is
  *  re-checked under. A bound counting the source's counters (CR 122.1) is read
  *  again now, from last known information if the source has left (CR 608.2h);
- *  so is the life the item's controller gained this turn (CR 119.3).
+ *  so is the life the item's controller gained this turn (CR 119.3), and the
+ *  count of permanents they control (CR 109.5).
  *  `recheck` is false for every other bound, fixed at announcement. */
 function manaValueRecheck(
     state: GameState,
@@ -3268,7 +3315,8 @@ function manaValueRecheck(
 ): { req: TargetRequirement; recheck: boolean } {
     const counted = hasSourceCounterBound(req);
     const gained = hasLifeGainedBound(req);
-    if (!counted && !gained) return { req, recheck: false };
+    const controlled = hasControlledCountBound(req);
+    if (!counted && !gained && !controlled) return { req, recheck: false };
     let out = req;
     if (counted)
         out = bindSourceCounterBounds(
@@ -3282,6 +3330,13 @@ function manaValueRecheck(
         out = bindLifeGainedBounds(
             out,
             state.lifeGainedThisTurn?.[item.controllerId] ?? 0
+        );
+    if (controlled)
+        out = bindControlledCountBounds(
+            out,
+            state,
+            item.controllerId,
+            item.triggerSourceId
         );
     return { req: out, recheck: true };
 }
@@ -4767,6 +4822,10 @@ export function applyEntersWithCounters(
         /** CR 614.12 — the ids entering in the same event, already pushed onto
          *  the battlefield by the caller: their effects do not apply yet. */
         enteringTogether?: ReadonlySet<string>;
+        /** CR 614.12 — the permanent was put onto the battlefield from its
+         *  owner's graveyard: as the entry replacement is applied it is still
+         *  there, so a count of that graveyard includes it. */
+        fromGraveyard?: boolean;
     }
 ): Record<string, number> {
     let delta = resolveEntersWithCounters(def, {
@@ -4785,6 +4844,25 @@ export function applyEntersWithCounters(
             opponentLostLifeThisTurn(state, card),
         // CR 109.5 — "if YOU cast it".
         controllerId: card.controllerId,
+        // CR 614.12 — a counted set, read off the board as it is before the
+        // permanent enters: the same one applier, so every site counts alike.
+        countOnEntry: (term) =>
+            state === undefined
+                ? 0
+                : countTermAsEntering(
+                      term,
+                      card as never,
+                      state as never,
+                      STATIC_EFFECT_CTX,
+                      {
+                          ...(opts?.fromGraveyard === true
+                              ? { fromGraveyardOf: card.ownerId }
+                              : {}),
+                          ...(opts?.enteringTogether !== undefined
+                              ? { enteringTogether: opts.enteringTogether }
+                              : {}),
+                      }
+                  ),
     });
     // CR 614.1c — an accepted "you may have this enter with N counters" answer
     // (`mayEnterWithCounters`) adds to whatever the definition declares, and
@@ -6436,6 +6514,11 @@ export function emitPermanentEntered(
             ...(opts?.enteredFromGraveyard
                 ? { enteredFromGraveyard: true }
                 : {}),
+            // CR 108.3 — the owner, where it is not the controller: the
+            // graveyard an entry from a graveyard came out of (CR 400.3).
+            ...(entered !== undefined && entered.ownerId !== card.controllerId
+                ? { ownerId: entered.ownerId }
+                : {}),
             ...(power !== undefined ? { power } : {}),
             ...(toughness !== undefined ? { toughness } : {}),
             ...(manaValueOnEntry !== undefined
@@ -6446,6 +6529,17 @@ export function emitPermanentEntered(
             // off the battlefield instance, which the entry funnel has already
             // tapped (entersTapped / replacement) before this emit.
             ...(entered?.isTapped === true ? { enteredTapped: true } : {}),
+            // CR 105.2 — its colours as it entered, by the engine's one colour
+            // authority over the same instance (the layer-5 fields the entry
+            // left on it, as every colour filter reads them); an empty list is
+            // colourless (CR 105.2c).
+            ...(entered !== undefined
+                ? {
+                      colors: getEffectiveColors(
+                          entered as unknown as PermanentView
+                      ),
+                  }
+                : {}),
         },
     ];
     // CR 701.3a — a permanent that enters already attached (an Aura spell
@@ -7516,6 +7610,11 @@ export function resolveEnchantRestriction(
     clauses.push({
         types,
         players,
+        // CR 702.5d — "Enchant opponent" announces a player target its
+        // controller's opponent must be; the same words bound the host.
+        ...(players && req.controller === "opponent"
+            ? { playerController: "opponent" as const }
+            : {}),
         ...(req.typeOrSubtypeFilter
             ? { typeOrSubtype: req.typeOrSubtypeFilter }
             : {}),
@@ -7572,6 +7671,29 @@ export function hostMatchesEnchantRestriction(
 export function auraEnchantsPlayers(aura: CardInstanceState): boolean {
     const clauses = resolveEnchantRestriction(aura);
     return clauses.length > 0 && clauses.every((c) => c.players === true);
+}
+
+/** CR 303.4 + CR 702.5d — true if `aura` may enchant the PLAYER `playerId`:
+ *  every instance of enchant accepts players (`auraEnchantsPlayers`), and an
+ *  "Enchant opponent" instance also names an opponent of the Aura's
+ *  controller (`playerController`). The player-host half of every host gate:
+ *  the CR 303.4f entry scan, its re-validation and the CR 704.5m sweep. */
+export function auraAcceptsPlayerHost(
+    aura: CardInstanceState,
+    playerId: string,
+    /** The player the Aura enters under, when it is not yet the stamped
+     *  `controllerId` (a CR 303.4f entry from another player's zone). */
+    controllerId: string = aura.controllerId
+): boolean {
+    const clauses = resolveEnchantRestriction(aura);
+    return (
+        clauses.length > 0 &&
+        clauses.every(
+            (c) =>
+                c.players === true &&
+                (c.playerController !== "opponent" || playerId !== controllerId)
+        )
+    );
 }
 
 /** CR 400.7 — "An object that moves from one zone to another becomes a new
@@ -7655,7 +7777,8 @@ type AuraHostCandidate =
 function findAllLegalAuraHosts(
     state: GameState,
     aura: CardInstanceState,
-    excludeId?: string
+    excludeId?: string,
+    controllerId?: string
 ): AuraHostCandidate[] {
     const hosts: AuraHostCandidate[] = [];
     const playerList = state.players;
@@ -7672,12 +7795,11 @@ function findAllLegalAuraHosts(
             }
         }
     }
-    if (auraEnchantsPlayers(aura)) {
-        const playerList2 = state.players;
-        for (let i = 0; i < playerList2.length; i++) {
-            const player = playerList2[i];
+    const playerList2 = state.players;
+    for (let i = 0; i < playerList2.length; i++) {
+        const player = playerList2[i];
+        if (auraAcceptsPlayerHost(aura, player.id, controllerId))
             hosts.push({ kind: "player", id: player.id });
-        }
     }
     return hosts;
 }
@@ -7694,12 +7816,12 @@ function findAllLegalAuraHosts(
 function resolveAuraHostCandidate(
     state: GameState,
     aura: CardInstanceState,
-    hostId: string
+    hostId: string,
+    controllerId?: string
 ): AuraHostCandidate | undefined {
-    if (auraEnchantsPlayers(aura)) {
-        const player = state.players.find((p) => p.id === hostId);
-        if (player) return { kind: "player", id: player.id };
-    }
+    const player = state.players.find((p) => p.id === hostId);
+    if (player && auraAcceptsPlayerHost(aura, player.id, controllerId))
+        return { kind: "player", id: player.id };
     const host = findOnBattlefield(state, hostId)?.card;
     // CR 303.4f — same non-cast entry path as `findAllLegalAuraHosts`: the
     // Aura is a permanent, never a spell (CR 112.1).
@@ -10928,7 +11050,10 @@ export function emitSpellCastEvent(
     /** CR 601.2h — the mana the cast paid, from the Cast Commit that paid it
      *  (`SpellCastEvent.manaSpentToCast`); omitted by an emitter that cannot
      *  say. */
-    manaSpentToCast?: number
+    manaSpentToCast?: number,
+    /** CR 601.2h — the same payment by colour
+     *  (`SpellCastEvent.manaSpentToCastByColor`). */
+    manaSpentToCastByColor?: Readonly<Record<string, number>>
 ): void {
     const cardId = (item.card as { id?: string }).id;
     if (!cardId) return;
@@ -10979,6 +11104,10 @@ export function emitSpellCastEvent(
             caster.spellColorsCastThisTurn ?? []
         ).concat([colors.slice()]);
     }
+    // CR 601.2i — the same colours, table-wide: the spell most recently cast
+    // this turn, whoever cast it ("share a color with the spell most recently
+    // cast this turn").
+    state.lastSpellCastThisTurn = { colors: colors.slice() };
     // CR 601.2i / 205.3 — the per-spell record (card id + subtypes), read
     // before this spell is appended, for "the first <subtype> spell other
     // than <card> you've cast this turn".
@@ -11041,6 +11170,9 @@ export function emitSpellCastEvent(
         casterSpellTypeCountsThisTurn,
         casterPriorSpellsThisTurn,
         ...(manaSpentToCast !== undefined ? { manaSpentToCast } : {}),
+        ...(manaSpentToCastByColor !== undefined
+            ? { manaSpentToCastByColor }
+            : {}),
         // CR 202.3e — the spell's mana value on the stack, X included.
         ...(def
             ? { spellManaValue: stackManaValue(def.manaCost, item.chosenX) }
@@ -11077,6 +11209,15 @@ export function emitSpellCastEvent(
     collectCastTriggers(state, item, event);
 }
 
+/** Who chose the targets an `emitBecameTargetEvents` call locks, when not the
+ *  object's controller (a player changing another object's targets, CR 115.7),
+ *  and whether the choice raises `TARGETS_CHOSEN` at all: an effect changing
+ *  targets may say its own change triggers nothing. */
+export type TargetChoice = {
+    chooserId?: string;
+    withoutTargetsChosen?: true;
+};
+
 /** Emits a BECAME_TARGET event (CR 603.2 / 115.1) per PERMANENT
  *  or PLAYER target in `targets` — the target-declaration signal that drives
  *  "whenever you or a permanent you control becomes the target of a spell or
@@ -11087,6 +11228,9 @@ export function emitSpellCastEvent(
  *  without a battlefield scan. `"spell"` / `"graveyard-card"` targets are
  *  skipped — they are neither a player nor a permanent under anyone's control.
  *  No-op for an absent/empty target list (a non-targeted spell or ability).
+ *
+ *  Before them, ONE `TARGETS_CHOSEN` for the whole call, whatever the targets
+ *  are — unless `choice` says the change raises none.
  *
  *  One event per DISTINCT target: a spell printing "target" twice may name one
  *  object or player for both (CR 115.3), and it becomes the target of that
@@ -11112,14 +11256,26 @@ export function emitBecameTargetEvents(
     targets: readonly TargetSelection[] | undefined,
     sourceControllerId: string,
     sourceInstanceId: string,
-    sourceKind: BecameTargetSourceKind
+    sourceKind: BecameTargetSourceKind,
+    choice: TargetChoice = {}
 ): void {
     if (!targets || targets.length === 0) return;
+    // CR 601.2c / 602.2b / 603.3d / 115.7 — a player chose targets: once per
+    // choice, whatever they are (a spell or a graveyard card too).
+    if (!choice.withoutTargetsChosen) {
+        queueTargetsChosen(
+            state,
+            choice.chooserId ?? sourceControllerId,
+            sourceInstanceId,
+            sourceKind
+        );
+    }
     // CR 700.13 — the same announcement is where a crime is committed: once,
-    // however many of its targets qualify. A spell taking new targets is not
-    // cast, activated or put on the stack, so it commits none.
+    // however many of its targets qualify. A spell or ability taking new
+    // targets is not cast, activated or put on the stack, so it commits none.
     if (
         sourceKind !== "spell-new-target" &&
+        sourceKind !== "ability-new-target" &&
         targetsCommitCrime(state, targets, sourceControllerId)
     ) {
         state.pendingEvents = (state.pendingEvents ?? []).concat([
@@ -11167,6 +11323,20 @@ export function emitBecameTargetEvents(
     if (events.length > 0) {
         state.pendingEvents = (state.pendingEvents ?? []).concat(events);
     }
+}
+
+/** CR 601.2c / 115.7 — queues the one `TARGETS_CHOSEN` of a choice of
+ *  targets. `emitBecameTargetEvents` is its caller, and a change of targets
+ *  that made nothing newly a target (two targets trading places, CR 115.7e). */
+export function queueTargetsChosen(
+    state: GameState,
+    playerId: string,
+    sourceInstanceId: string,
+    sourceKind: BecameTargetSourceKind
+): void {
+    state.pendingEvents = (state.pendingEvents ?? []).concat([
+        { type: "TARGETS_CHOSEN", playerId, sourceInstanceId, sourceKind },
+    ]);
 }
 
 /** CR 700.13 — true when `targets` name at least one opponent of `criminalId`,
@@ -11554,6 +11724,12 @@ export function emitCardDiscarded(
     cardId?: string,
     cause?: DiscardCause
 ): void {
+    // CR 701.9a / 702.29a — the one discard event is the one count: a cycled
+    // card is a discarded card, counted once.
+    const discarder = state.players.find((p) => p.id === playerId);
+    if (discarder)
+        discarder.cardsDiscardedThisTurn =
+            (discarder.cardsDiscardedThisTurn ?? 0) + 1;
     state.pendingEvents = [
         ...(state.pendingEvents ?? []),
         {
@@ -14172,7 +14348,10 @@ function stageReanimatedOnBattlefield(
         putDef ?? undefined,
         { manaSpentToCast: {} },
         state,
-        { enteringTogether: entryOpts?.enteringTogether }
+        {
+            enteringTogether: entryOpts?.enteringTogether,
+            fromGraveyard: entryOpts?.enteredFromGraveyard === true,
+        }
     );
     // CR 122.6 (issue #3814) — the putting effect's own counters. They come
     // from the effect, not from an ability of the entering permanent, so the
@@ -14624,10 +14803,15 @@ export function putReanimatedSetOnBattlefield(
         // pre-existing permanents (exclude the Aura's own object).
         const hosts =
             hostId !== undefined
-                ? [resolveAuraHostCandidate(state, card, hostId)].filter(
-                      (h): h is AuraHostCandidate => h !== undefined
-                  )
-                : findAllLegalAuraHosts(state, card, card.id);
+                ? [
+                      resolveAuraHostCandidate(
+                          state,
+                          card,
+                          hostId,
+                          controllerId
+                      ),
+                  ].filter((h): h is AuraHostCandidate => h !== undefined)
+                : findAllLegalAuraHosts(state, card, card.id, controllerId);
         if (hosts.length === 0) {
             // CR 303.4g — no legal object to enchant (not even a non-Aura
             // sibling that entered as part of this same event): the Aura
@@ -14894,7 +15078,12 @@ function enqueueAsEntersChoice(state: GameState, entry: StagedEntry): void {
             // still intact, so the client and the Bot never guess whether an
             // opaque id names a player or a permanent. `candidateIds` stays
             // the permanent-host allow-list.
-            const hosts = findAllLegalAuraHosts(state, card, card.id);
+            const hosts = findAllLegalAuraHosts(
+                state,
+                card,
+                card.id,
+                entry.controllerId
+            );
             const candidateIds = hosts
                 .filter((h) => h.kind === "permanent")
                 .map((h) => h.id);
@@ -15533,7 +15722,12 @@ function applyAsEntersAnswer(
         case "aura-host": {
             const hostId = selected[0];
             const resolvedHost = hostId
-                ? resolveAuraHostCandidate(state, card, hostId)
+                ? resolveAuraHostCandidate(
+                      state,
+                      card,
+                      hostId,
+                      entry.controllerId
+                  )
                 : undefined;
             if (!resolvedHost) {
                 // CR 303.4g — the chosen host is no longer a legal object: the
@@ -16517,12 +16711,16 @@ function emitSpellCopiedEvent(
     state.pendingEvents = (state.pendingEvents ?? []).concat([event]);
 }
 
-/** An in-place retarget of an ORIGINAL spell: who chooses, and whether the
- *  number of targets is held (see `requestCopyRetargetOn`). */
+/** An in-place retarget of an ORIGINAL spell or ability: who chooses, and
+ *  whether the number of targets is held (see `requestCopyRetargetOn`). */
 type RetargetOffer = {
     kind: "retarget";
     playerId: string;
     keepTargetCount?: boolean;
+    /** CR 115.7a — every target changes, or none does. */
+    changeEveryTarget?: true;
+    /** The change raises no `TARGETS_CHOSEN`. */
+    withoutTargetsChosen?: true;
 };
 
 /** CR 707.10c — offers `copy`'s controller a chance to choose new
@@ -16637,6 +16835,8 @@ export function requestCopyRetargetOn(
         // CR 115.7d / 707.10c — what each group may leave unchanged, even if
         // illegal by now.
         keepableTargetGroups: current.slice(first),
+        ...(as?.changeEveryTarget ? { changeEveryTarget: true } : {}),
+        ...(as?.withoutTargetsChosen ? { withoutTargetsChosen: true } : {}),
         // ADR 0094 — the walk tallies each instance's picks for "another
         // target"; held counts leave the spell's own spans as they are.
         ...(instances
@@ -16825,23 +17025,31 @@ export function offerRetargetUnlessForced(
     const { requirements, instances } = ownTargetGroups(copy);
     if (requirements.length === 0) return; // untargeted (Empty the Warrens)
     const current = currentTargetsByGroup(copy, requirements, instances);
-    // Forced only when NO group has a candidate beyond its own current picks: a
-    // later group may offer a choice the first cannot, and one object may be a
-    // target of several instances (CR 700.2d) or trade places (CR 115.7e).
-    const hasAlternative = requirements.some((group, i) => {
+    const groupHasAlternative = (group: TargetRequirement, i: number) => {
         const own = current[i]!;
         if (own.length === 0) return false;
         const ownKeys = new Set(own.map((t) => `${t.type}:${t.id}`));
         return getLegalTargets(
             state,
             group,
-            // A spell copy, still on the stack (CR 109.5) — a spell (CR 113.3)
-            // that is never a target for itself (CR 115.5).
-            targetingSourceFromStackItem(copy, true),
+            // The object itself, still on the stack (CR 109.5) — never a
+            // target for itself (CR 115.5).
+            targetingSourceFromStackItem(copy, isSpellStackItem(copy)),
             copy.controllerId,
             copy.chosenX
         ).some((t) => !ownKeys.has(`${t.type}:${t.id}`));
-    });
+    };
+    // Forced only when NO group has a candidate beyond its own current picks: a
+    // later group may offer a choice the first cannot, and one object may be a
+    // target of several instances (CR 700.2d) or trade places (CR 115.7e).
+    // CR 115.7a — a change of EVERY target is forced as soon as one group
+    // holding targets has none: not all of them can change, so none does.
+    const hasAlternative = as?.changeEveryTarget
+        ? requirements.every(
+              (group, i) =>
+                  current[i]!.length === 0 || groupHasAlternative(group, i)
+          ) && current.some((own) => own.length > 0)
+        : requirements.some(groupHasAlternative);
     if (!hasAlternative) return; // zero-branch — keep the inherited target
     requestCopyRetargetOn(state, copy, as);
 }
@@ -17116,6 +17324,11 @@ export function buildSpellContext(
             item.triggeredAbilityId !== undefined &&
             findTriggeredAbility(item, item.triggeredAbilityId)?.zone ===
                 "exile",
+        // CR 113.6m — see `SpellContext.abilityFunctionsFromGraveyard`.
+        abilityFunctionsFromGraveyard:
+            item.triggeredAbilityId !== undefined &&
+            findTriggeredAbility(item, item.triggeredAbilityId)?.zone ===
+                "graveyard",
         // CR 108.1 — the resolving item's card definition id (ADR 0048:
         // stamped on scheduled delayed triggers so the fired trigger renders
         // its source card). Empty for synthetic items with no registry id.
@@ -17204,6 +17417,8 @@ export function buildSpellContext(
                         state,
                         lki
                     ),
+                    // CR 608.2h — the entry stamp the raw record carries.
+                    enteredThisTurn: lki.enteredOnTurn === state.turn,
                 },
                 filter,
                 { supertypesOf: liveSupertypesOf }
@@ -22809,7 +23024,7 @@ export function buildSpellContext(
         setMustBlockAttacker(
             blocker: TargetSelection,
             attacker: TargetSelection,
-            scope: MustBlockScope = "turn"
+            scope: CombatRestrictionScope = "turn"
         ): void {
             // CR 509.1c — "target creature blocks <attacker> this turn if
             // able". Records the attacker's instance id on the BLOCKER; the
@@ -22850,13 +23065,17 @@ export function buildSpellContext(
             found.card.cantAttackThisTurn = true;
         },
 
-        setAllCreaturesCantAttackThisTurn(): void {
+        setAllCreaturesCantAttack(
+            scope: CombatRestrictionScope = "turn"
+        ): void {
             // CR 508.1c (issue #2002) — the GAME-scoped sibling of
             // `setCantAttackThisTurn`: covers every creature, including one
-            // that enters the battlefield LATER this turn, before attackers
-            // are declared. Read by `validateAttackerEligibility`; cleared at
-            // CLEANUP (CR 514.2).
-            state.cantAttackThisTurn = true;
+            // that enters the battlefield LATER, before attackers are
+            // declared. Read by `validateAttackerEligibility`; the turn flag
+            // is cleared at CLEANUP (CR 514.2), the combat one as the combat
+            // phase ends (CR 511.3).
+            if (scope === "combat") state.cantAttackThisCombat = true;
+            else state.cantAttackThisTurn = true;
         },
 
         setAllCreaturesCantBlockThisTurn(): void {
@@ -22942,10 +23161,24 @@ export function buildSpellContext(
             }
         },
 
-        addTextChange(target: TargetSelection, change: TextChange): void {
-            // CR 612: the change rides the target instance, so it lasts
-            // indefinitely and ends on a zone change (CR 612.7). Appended so
-            // multiple changes stack in timestamp order (CR 612.6).
+        addTextChange(
+            target: TargetSelection,
+            change: TextChange,
+            duration?: DurationSpec
+        ): void {
+            // CR 612: the change rides the target instance and ends on a zone
+            // change (CR 400.7). Appended so multiple changes stack in
+            // timestamp order (CR 613.7). A `duration` is resolved to its
+            // concrete boundary now (CR 611.2a), like `setColorOverride`'s.
+            const timed = duration
+                ? {
+                      duration: resolveDuration(
+                          duration,
+                          item.controllerId,
+                          state
+                      ),
+                  }
+                : {};
             if (target.type === "permanent") {
                 const found = findOnBattlefield(state, target.id);
                 if (!found) return;
@@ -22954,7 +23187,9 @@ export function buildSpellContext(
                 // from the ledger in CR 612.6 timestamp order.
                 found.card.textChangeHolds = (
                     found.card.textChangeHolds ?? []
-                ).concat([{ change, seq: allocStaticTimestamp(state) }]);
+                ).concat([
+                    { change, seq: allocStaticTimestamp(state), ...timed },
+                ]);
                 syncLayers2to5(state);
             } else if (target.type === "spell") {
                 const si = state.stack.find((s) => s.id === target.id);
@@ -22963,7 +23198,7 @@ export function buildSpellContext(
                 // permanent does; `applySubstitution` reads either shape
                 // (`textChangesOf`, `gre/textChanges.ts`).
                 si.textChangeHolds = (si.textChangeHolds ?? []).concat([
-                    { change, seq: allocStaticTimestamp(state) },
+                    { change, seq: allocStaticTimestamp(state), ...timed },
                 ]);
             }
         },
@@ -23179,29 +23414,30 @@ export function buildSpellContext(
             }
             offerRetargetUnlessForced(state, copy);
         },
-        requestRetarget(spellStackItemId, requirement): void {
-            // CR 115.7 — change the target(s) of a spell ALREADY on the stack
-            // (the original object, not a copy). Reflecting Mirror. Mirrors
-            // requestCopyRetarget but `cardInstanceId` points at the original
-            // spell, so finalization writes new targets onto it in place.
+        requestRetarget(spellStackItemId, requirement, options): void {
+            // CR 115.7 — change the target(s) of a spell or ability ALREADY on
+            // the stack (the original object, not a copy). Reflecting Mirror.
+            // Mirrors requestCopyRetarget but `cardInstanceId` points at the
+            // original object, so finalization writes new targets onto it in
+            // place.
             const spell = state.stack.find((s) => s.id === spellStackItemId);
             if (!spell) return; // spell left the stack — nothing to retarget
+            const quiet = options?.withoutTargetsChosen
+                ? { withoutTargetsChosen: true as const }
+                : {};
             if (requirement === undefined) {
-                // CR 115.7a — "change the target of target spell with a single
-                // target": the new target must be legal for the spell ITSELF,
-                // so the pick is offered over its own requirement. Only a
-                // spell (never an ability) with exactly one target qualifies,
-                // and one with no other legal target keeps its target.
-                // Re-picking the current target leaves it unchanged — the same
-                // outcome as that zero-branch.
-                if (
-                    !isSpellStackItem(spell) ||
-                    (spell.targets ?? []).length !== 1
-                )
-                    return;
+                // CR 115.7a — "change the target(s)": each new target must be
+                // legal for the object ITSELF, so the pick is offered over its
+                // own requirement, and unless every target changes none does
+                // (`changeEveryTarget`). One with a target that has no other
+                // legal target keeps them all. An ability offers its own lone
+                // target group (`ownTargetGroups`).
+                if ((spell.targets ?? []).length === 0) return;
                 offerRetargetUnlessForced(state, spell, {
                     kind: "retarget",
-                    playerId: item.castById,
+                    playerId: options?.chooserId ?? item.castById,
+                    changeEveryTarget: true,
+                    ...quiet,
                 });
                 return;
             }
@@ -23234,6 +23470,7 @@ export function buildSpellContext(
                 count,
                 selected: [],
                 kind: "retarget",
+                ...quiet,
                 // CR 115.7a — the new target must be legal: every
                 // permanent-kind filter the accepting site reads, through the
                 // registry; the hand-normalised fields below go on top (as in
@@ -23547,6 +23784,14 @@ export function buildSpellContext(
                 entry.manaRestriction = req.manaRestriction;
             if (routed.actingPlayerId)
                 entry.actingPlayerId = routed.actingPlayerId;
+            // The permanent the offered action acts on: lit on the board, and
+            // named only when the caller established it is public.
+            if (req.subjectInstanceId !== undefined) {
+                entry.subjectInstanceId = req.subjectInstanceId;
+            }
+            if (req.subjectCardId !== undefined) {
+                entry.subjectCardId = req.subjectCardId;
+            }
             // CR 701.21a / 400.7 — when the may-pay's PERMANENT leg admits a
             // real permanent choice, light up the payer's battlefield so the
             // client can prompt WHICH permanent(s) to give up before
@@ -23659,6 +23904,7 @@ export function buildSpellContext(
             if (req.min !== undefined) entry.numberMin = req.min;
             if (req.max !== undefined) entry.numberMax = req.max;
             if (req.secret) entry.secretAnswer = true;
+            if (req.bidding) entry.bidding = true;
             if (req.payMana) entry.paysMana = true;
             if (req.manaRestriction) {
                 entry.manaRestriction = req.manaRestriction;
@@ -24937,9 +25183,6 @@ export function buildSpellContext(
         getLibrarySearchWindow(searcherId, ownerId): string[] | undefined {
             return librarySearchWindow(state, item, searcherId, ownerId);
         },
-        beginLibrarySearch(searcherId, ownerId): string[] | undefined {
-            return beginLibrarySearch(state, item, searcherId, ownerId);
-        },
         // CR 108.1 — library card characteristics from the registry. Mirrors
         // `getHandCards`; used to precompute the `candidateIds` allow-list for a
         // filtered `search-library` choice (Transmute Artifact: artifact cards;
@@ -25546,6 +25789,23 @@ export function buildSpellContext(
             // unrepresentable rather than a branch returning `undefined`.
             // CR 400.1 — exile is ONE shared zone, kept here as a pile per
             // owner, so a cast during resolution may reach any player's pile.
+            if (zone === "battlefield") {
+                // CR 708.2 — a face-down permanent has no public identity,
+                // for its controller as for everyone else: this answer
+                // reaches both viewers. What it presents otherwise is what
+                // the board shows (a copy, a token).
+                for (let i = 0; i < state.players.length; i++) {
+                    const perm = state.players[i].battlefield.find(
+                        (c) => c.id === cardInstanceId
+                    );
+                    if (perm) {
+                        return perm.faceDown
+                            ? undefined
+                            : (perm.card as { id?: string }).id;
+                    }
+                }
+                return undefined;
+            }
             const owner = castZoneOwner(
                 state,
                 getPlayer(state, playerId),
@@ -27909,6 +28169,15 @@ export function noteGraveyardDeparture(
         delete (card as CardInstanceState).putIntoGraveyardThisTurn;
         // CR 702.187b/c — the discard Mayhem remembers named this object.
         delete (card as CardInstanceState).discardedOnTurn;
+        // CR 603.7c / 400.7 — the graveyard twin of the exile scrub: a delayed
+        // trigger that captured the card in the graveyard ("return this card
+        // from your graveyard … at the beginning of the next end step") no
+        // longer finds it, here or if it comes back. A card cast from the
+        // graveyard is put on the stack above every waiting item, so none of
+        // them is the one resolving.
+        dropDelayedCapturesOfNewObject(state, card.id, {
+            resolvingItemPopped: toZone === "stack",
+        });
     }
     if (cards.length === 0) return;
     player.leftGraveyardThisTurn =
@@ -30752,6 +31021,10 @@ function censusOf(
             return countOwnedCards(reduction, player);
         case "differently-named-lands":
             return countDifferentlyNamedLands(state, player.id);
+        case "cards-discarded-this-turn":
+            // CR 701.9a / 702.29a — "card you've cycled or discarded this
+            // turn": the announcer's own discard tally.
+            return player.cardsDiscardedThisTurn ?? 0;
         case "opponent-lands-could-produce": {
             // CR 106.7 — the TYPES of mana a land could produce, {C}
             // included, read on the live board. Lands are matched by

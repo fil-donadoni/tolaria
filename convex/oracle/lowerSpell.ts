@@ -39,6 +39,7 @@ import {
     declareTargets,
     lowerSentence,
     SentenceWalk,
+    TargetSlots,
     type SiteOptions,
 } from "./lowerEffects";
 
@@ -148,6 +149,7 @@ function antecedentSweepSubtype(
         earlier.damagedBySourceThisGame === true ||
         JSON.stringify(earlier.controller) !==
             JSON.stringify(select.controller) ||
+        JSON.stringify(earlier.owner) !== JSON.stringify(select.owner) ||
         select.filter?.excludeSubtype !== undefined
     )
         return undefined;
@@ -212,7 +214,8 @@ function lowerBody(
     effects: readonly EffectSentenceIR[],
     site: SiteOptions
 ): LowerSpellResult<LoweredSpellBody> {
-    const walk = new SentenceWalk();
+    // A spell has no source on the battlefield for a first "other" to exclude.
+    const walk = new SentenceWalk(new TargetSlots(undefined, true));
     const ops: EffectOp[] = [];
     for (const [index, sentence] of effects.entries()) {
         // CR 702.174m — which object was announced depends on the promise, so

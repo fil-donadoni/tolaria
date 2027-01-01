@@ -79,7 +79,10 @@ import type {
     KickedRefIR,
     SelfCounterThresholdIR,
 } from "./grammar/shared/condition";
-import type { PermanentSweepSelector } from "./grammar/shared/massSubject";
+import {
+    CHOSEN_NUMBER_BINDING,
+    type PermanentSweepSelector,
+} from "./grammar/shared/massSubject";
 import { durationSpec, type DurationIR } from "./grammar/shared/duration";
 import {
     capitalise,
@@ -91,6 +94,7 @@ import {
     type CoinFlipBranchIR,
     type EffectSentenceIR,
     type ReflexiveThisWayIR,
+    type SacrificedNoun,
     type LibraryRestIR,
     type LibraryRouteIR,
     type SubjectIR,
@@ -125,6 +129,7 @@ import { SELF_MARKER } from "./normalize";
 import type { ThisTurnTriggerIR } from "./grammar/shared/thisTurnTrigger";
 import { lowerCreatedTrigger } from "./triggeredAbilityLowering";
 import type { ImpulseWindowIR } from "./grammar/shared/impulsePlay";
+import type { RemainExiledIR } from "./grammar/shared/remainExiled";
 import type { PlayerRefIR } from "./grammar/shared/playerRef";
 import type { CountedSetIR } from "./grammar/shared/quantity";
 import type {
@@ -132,6 +137,7 @@ import type {
     CreateEquipmentTokenIR,
     CreatePredefinedTokenIR,
     LinkedExileTokenIR,
+    TokenIR,
 } from "./grammar/shared/tokenSpec";
 import {
     PREDEFINED_TOKEN_SPECS,
@@ -324,6 +330,14 @@ export interface SiteOptions {
      * refused.
      */
     readonly costSacrificedCreature?: true;
+    /**
+     * CR 118.1 + CR 608.2h — the site's activation cost sacrificed exactly
+     * one permanent (chosen, not the source) matching this filter, and no
+     * other leg writes the stack item's one cost-victim snapshot: "the
+     * sacrificed artifact's mana value" reads it when the filter names that
+     * one type. Absent = refused.
+     */
+    readonly costSacrificedPermanent?: PermanentFilter;
     /**
      * CR 603.12 + CR 608.2h — the site is the body of a reflexive ability, and
      * these bindings, captured into it, name what its triggering action was
@@ -531,6 +545,36 @@ function pronounIsSource(site: SiteOptions): boolean {
 }
 
 /**
+ * CR 400.7 — the subject is the trigger's OWN card ("it", "this creature")
+ * and the head put that card into a graveyard (from the library, from the
+ * battlefield or from anywhere): a card in a graveyard, `$source`, which the
+ * `moveZone` target shape re-finds there by id. Read by every body that
+ * moves it (exile, the battlefield, its owner's library); one test per head
+ * position pins it (`ownCardFromGraveyard.test.ts`).
+ */
+function namesOwnCardInGraveyard(
+    subject: SubjectIR,
+    site: SiteOptions
+): boolean {
+    if (site.antecedents?.card === undefined) return false;
+    return (
+        subject.kind === "self" ||
+        (subject.kind === "pronoun" && pronounIsSource(site))
+    );
+}
+
+/** CR 113.8 — the head's card is the source itself, already in the graveyard
+ *  the ability fires from (`lowerTriggered.ts`): its controller is its owner. */
+function firesFromGraveyard(site: SiteOptions): boolean {
+    const card = site.antecedents?.card;
+    return (
+        card !== undefined &&
+        "ref" in card &&
+        (card as { ref?: unknown }).ref === "$source"
+    );
+}
+
+/**
  * CR 601.2d — a divided group's count, without the bound the budget already
  * imposes.
  *
@@ -645,16 +689,17 @@ function lowerAmount(
               );
     if (
         amount.kind === "cost-victim-characteristic" &&
+        amount.noun === "creature" &&
         site.reflexiveObject?.sacrificedCreature !== undefined
     )
         return lowered({
             ref: `${site.reflexiveObject.sacrificedCreature}.${amount.characteristic}`,
         });
     if (amount.kind === "cost-victim-characteristic")
-        return site.costSacrificedCreature === true
+        return costSacrificed(amount.noun, site)
             ? lowered({ sacrificed: { read: amount.characteristic } })
             : unlowerable(
-                  '"the sacrificed creature" names no creature this ability\'s cost sacrificed (CR 608.2h)'
+                  `"the sacrificed ${amount.noun}" names no ${amount.noun} this object's cost sacrificed (CR 608.2h)`
               );
     if (amount.kind === "cost-exiled-card-characteristic")
         return site.costExiledTopCard === true
@@ -1312,6 +1357,9 @@ function lowerPumpX(
         });
     // CR 207.2c + CR 305.6 — Domain, one step per basic land type.
     if (amount.kind === "domain") return lowerAmount(amount, site);
+    // CR 107.3a — the X the source announced; a site that announces none
+    // refuses it (`lowerAmount`).
+    if (amount.kind === "x") return lowerAmount(amount, site);
     // CR 119.3 — the controller's life gained this turn, read as the pump is
     // applied (CR 608.2h).
     if (amount.kind === "life-gained-this-turn")
@@ -1625,6 +1673,30 @@ function sweepOps(
             select: { ...mass.select, controller: { target: index.value } },
         };
     }
+    // CR 108.3 — "artifacts TARGET PLAYER owns": the announced player's
+    // cards on every battlefield.
+    if (mass.targetPlayerOwns === true) {
+        const index = slots.allocate({ type: "player", count: 1 });
+        if (!index.ok) return index;
+        subject = {
+            ...subject,
+            select: { ...subject.select, owner: { target: index.value } },
+        };
+    }
+    // CR 110.2 — "permanents THAT PLAYER controls": the head's player.
+    if (mass.thatPlayerControls === true) {
+        const named = site.antecedents?.player;
+        if (named === undefined)
+            return unlowerable('"that player" names no player at this site');
+        if (slots.requirements().some((r) => r.type === "player"))
+            return unlowerable(
+                '"that player" may name the announced target, not the head\'s player'
+            );
+        subject = {
+            ...subject,
+            select: { ...subject.select, controller: named },
+        };
+    }
     // CR 110.2 — "lands ITS CONTROLLER controls": the head's land controller.
     if (mass.landControllerControls === true) {
         const named = site.antecedents?.landController;
@@ -1744,6 +1816,7 @@ export function destroysEveryLand(effects: readonly EffectOp[]): boolean {
         const filter = select.filter;
         if (
             select.controller !== undefined ||
+            select.owner !== undefined ||
             select.excludeSource === true ||
             select.excludeTargets === true ||
             filter === undefined ||
@@ -1810,6 +1883,38 @@ function isAllocationOf(
  *  or another creature you control dies, return ANOTHER target …"). */
 export type FirstAnother = "source" | "event-object";
 
+/**
+ * CR 115.3 — how a group's sentence marks an exclusion: `true` for a printed
+ * "another target …", `"other"` for "up to N other target …" (whose
+ * requirement already carries the first-group `excludeSource`), `false` for a
+ * plain "target …".
+ */
+export type PrintedExclusion = boolean | "other";
+
+/** The {@link PrintedExclusion} a target subject's sentence printed. */
+export function printedExclusion(subject: {
+    readonly another?: true;
+    readonly other?: true;
+}): PrintedExclusion {
+    if (subject.another === true) return true;
+    return subject.other === true ? "other" : false;
+}
+
+/**
+ * CR 115.3 — a LATER group printing "another" or "other" may not name what an
+ * earlier group named (`excludePriorTargets`). The "other" requirement's
+ * `excludeSource` was the first-group reading, so it gives way here.
+ */
+function excludingPriorPicks(
+    requirement: TargetRequirement,
+    another: PrintedExclusion
+): TargetRequirement {
+    if (another !== "other")
+        return { ...requirement, excludePriorTargets: true };
+    const { excludeSource: _source, ...rest } = requirement;
+    return { ...rest, excludePriorTargets: true };
+}
+
 function firstAnother(
     other: FirstAnother
 ): Pick<TargetRequirement, "excludeSource" | "excludeEventObject"> {
@@ -1837,9 +1942,13 @@ export class TargetSlots {
      * `allocate`); absent, the word is refused.
      */
     private readonly firstAnotherThan: FirstAnother | undefined;
+    /** Is this a spell's announcement? It has no source on the battlefield
+     *  for a first group's "other" to exclude. */
+    private readonly onSpell: boolean;
 
-    constructor(firstAnotherThan?: FirstAnother) {
+    constructor(firstAnotherThan?: FirstAnother, onSpell: boolean = false) {
         this.firstAnotherThan = firstAnotherThan;
+        this.onSpell = onSpell;
     }
 
     private readonly groups: TargetRequirement[] = [];
@@ -1868,6 +1977,11 @@ export class TargetSlots {
      *     never widened into the first group's count (that would forbid the
      *     repeat CR 601.2c allows, a narrower spell than the card);
      *
+     * `"other"` is "up to N OTHER target …": its requirement already
+     * carries `excludeSource`, which a FIRST group on a permanent's ability
+     * keeps; a first group on a spell refuses (there is no source to be other
+     * than), and a LATER group reads it as "another" (CR 115.3).
+     *
      * Two further refusals keep a LATER group honest, and both are about
      * something the announcement cannot say rather than about the sentence:
      *
@@ -1888,7 +2002,7 @@ export class TargetSlots {
      */
     allocate(
         requirement: TargetRequirement,
-        another: boolean = false,
+        another: PrintedExclusion = false,
         sweptSet: boolean | "narrowed" = false
     ): Lowered<number> {
         const slots = announcedSlots(requirement.count);
@@ -1935,18 +2049,25 @@ export class TargetSlots {
                 "a variable target count has no positional slot (CR 601.2c)"
             );
         if (this.groups.length === 0) {
-            if (another && this.firstAnotherThan === undefined)
+            if (another === "other") {
+                if (this.onSpell)
+                    return unlowerable(
+                        '"other target" names no earlier target here (CR 115.3)'
+                    );
+                this.groups.push(requirement);
+            } else if (another && this.firstAnotherThan === undefined)
                 return unlowerable(
                     '"another target" names no earlier target here (CR 115.3)'
                 );
-            this.groups.push(
-                another
-                    ? {
-                          ...requirement,
-                          ...firstAnother(this.firstAnotherThan!),
-                      }
-                    : requirement
-            );
+            else
+                this.groups.push(
+                    another
+                        ? {
+                              ...requirement,
+                              ...firstAnother(this.firstAnotherThan!),
+                          }
+                        : requirement
+                );
         } else {
             // CR 115.3 — the word "another" is the ONLY thing that excludes an
             // earlier pick. A plain second "target" (issue #3875: Agony Warp's
@@ -1973,9 +2094,7 @@ export class TargetSlots {
             // `getLegalTargets`, `selectTarget` and the client's highlight
             // already read.
             this.groups.push(
-                plain
-                    ? requirement
-                    : { ...requirement, excludePriorTargets: true }
+                plain ? requirement : excludingPriorPicks(requirement, another)
             );
         }
         this.firsts.push(this.width);
@@ -2238,7 +2357,7 @@ class ReplayedTargetSlots extends TargetSlots {
     }
     override allocate(
         requirement: TargetRequirement,
-        another: boolean = false
+        another: PrintedExclusion = false
     ): Lowered<number> {
         const prior = this.source.requirements()[this.next];
         // The base allocated the group, so the base's `excludePriorTargets`
@@ -2248,13 +2367,14 @@ class ReplayedTargetSlots extends TargetSlots {
         // is nothing for it to exclude, and the base class refuses the word
         // outright there — so the replay refuses it too rather than dropping
         // it and letting the equality pass.
-        if (another && this.next === 0)
+        if (another === true && this.next === 0)
             return unlowerable(
                 '"another target" names no earlier target here (CR 115.3)'
             );
-        const asAllocated = another
-            ? { ...requirement, excludePriorTargets: true }
-            : requirement;
+        const asAllocated =
+            another === false || (another === "other" && this.next === 0)
+                ? requirement
+                : excludingPriorPicks(requirement, another);
         if (
             prior === undefined ||
             JSON.stringify(prior) !== JSON.stringify(asAllocated)
@@ -2835,7 +2955,10 @@ function selectorsFor(
         return unlowerable(
             "a target filter reads X but its source announces no {X} (CR 107.3)"
         );
-    const first = slots.allocate(subject.requirement, subject.another === true);
+    const first = slots.allocate(
+        subject.requirement,
+        printedExclusion(subject)
+    );
     if (!first.ok) return first;
     return lowered(
         Array.from({ length: width }, (_, i) => ({ target: first.value + i }))
@@ -3145,7 +3268,10 @@ function spellSelector(
         return unlowerable(
             "a target filter reads X but its source announces no {X} (CR 107.3)"
         );
-    const index = slots.allocate(subject.requirement, subject.another === true);
+    const index = slots.allocate(
+        subject.requirement,
+        printedExclusion(subject)
+    );
     return index.ok ? lowered({ target: index.value }) : index;
 }
 
@@ -3206,6 +3332,11 @@ function playerRef(
                       '"they" names the chosen player only when exactly one player target was announced'
                   );
         }
+        // CR 702.5d — the player the source Aura is attached to: the
+        // ability site's `$host`, which reads as a player when the Aura
+        // enchants one (and skips the Op otherwise, CR 608.2b).
+        case "enchanted-player":
+            return lowered({ ref: "$host" });
         case "defending-player":
             return site.antecedents?.defendingPlayer !== undefined
                 ? lowered(site.antecedents.defendingPlayer)
@@ -4136,7 +4267,9 @@ function soleMovedCreature(walk: SentenceWalk): SentenceWalk["introduced"] {
 
 /**
  * CR 608.2c — the ungated move that put the script's ONE announced card onto
- * the battlefield, of any card type (`creature` says whether it is one).
+ * the battlefield, of any card type (`creature` says whether it is one). An
+ * object a LATER sentence put there untargeted (`introduced` after that one
+ * slot, Cauldron Dance's hand drop) is the nearer antecedent: no move then.
  */
 function soleMovedObject(walk: SentenceWalk): SentenceWalk["introduced"] {
     const actedOn = walk.actedOn;
@@ -4146,7 +4279,8 @@ function soleMovedObject(walk: SentenceWalk): SentenceWalk["introduced"] {
         actedOn.op.to !== "battlefield" ||
         actedOn.requirement.count !== 1 ||
         walk.targets.requirements().length !== 1 ||
-        walk.gatedRemoval
+        walk.gatedRemoval ||
+        (walk.introduced !== null && walk.introduced.slots >= 1)
     )
         return null;
     return {
@@ -6153,6 +6287,29 @@ function lowerSentenceBody(
                 return unlowerable(
                     "returning this card from the graveyard needs an ability that functions there"
                 );
+            // CR 603.7a + CR 603.7c — the delayed return captures the card
+            // where it sits now and moves it only if it is still in the
+            // graveyard at the next end step; a card that left and came back
+            // is a new object the capture no longer names (CR 400.7).
+            if (sentence.delayed !== undefined)
+                return lowered([
+                    {
+                        op: "delayedTrigger",
+                        timing: sentence.delayed,
+                        oracleText:
+                            "Return this card from your graveyard to the battlefield tapped at the beginning of the next end step.",
+                        capture: { $self: { ref: "$source" } },
+                        effects: [
+                            {
+                                op: "moveZone",
+                                target: { ref: "$self" },
+                                from: "graveyard",
+                                to: "battlefield",
+                                tapped: true,
+                            },
+                        ],
+                    },
+                ]);
             if (sentence.attachedTo === undefined)
                 return lowered([
                     {
@@ -6960,36 +7117,42 @@ function lowerSentenceBody(
                 '"For each card exiled this way, search … same name" follows no graveyard exile'
             );
         case "exile-graveyard-and-library-copies": {
-            // CR 608.2c + CR 608.2h + CR 400.7 + CR 701.23a — one `forEach`
-            // over the player's graveyard (member set frozen at entry), each
-            // member's graveyard copies and then its library copies leaving by
-            // the member's last-known name; one shuffle after the sweep.
+            // CR 205.4a + CR 701.23h + CR 701.23b — the graveyard sweep binds
+            // the cards it exiled; the library is then searched ONCE for every
+            // exiled name, the searcher free to find none of them; one shuffle.
             const player = playerRef(sentence.player, slots, site);
             if (!player.ok) return player;
+            const exiled = walk.nextBind("exiled");
+            const found = walk.nextBind("found");
             return lowered([
                 {
-                    op: "forEach",
-                    select: {
-                        set: "graveyard",
-                        controller: player.value,
-                        filter: structuredClone(NOT_A_BASIC_LAND),
-                    },
-                    effects: [
+                    op: "moveZone",
+                    player: player.value,
+                    fromZones: ["graveyard"],
+                    filter: structuredClone(NOT_A_BASIC_LAND),
+                    to: "exile",
+                    bindAll: exiled,
+                },
+                {
+                    op: "if",
+                    predicate: { picksNonEmpty: { ref: exiled } },
+                    then: [
                         {
-                            op: "moveZone",
-                            player: player.value,
-                            fromZones: ["graveyard"],
-                            filter: {
-                                name: { ref: "$each.name" },
-                                ...structuredClone(NOT_A_BASIC_LAND),
-                            },
-                            to: "exile",
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            zoneOwnerId: structuredClone(player.value),
+                            filter: { name: { ref: exiled } },
+                            count: { min: 0, max: 999 },
+                            prompt: "Search that player's library for cards with the same name as a card exiled this way.",
+                            bind: found,
                         },
                         {
                             op: "moveZone",
-                            player: player.value,
-                            fromZones: ["library"],
-                            filter: { name: { ref: "$each.name" } },
+                            cards: { ref: found },
+                            player: structuredClone(player.value),
+                            from: "library",
                             to: "exile",
                         },
                     ],
@@ -7312,6 +7475,35 @@ function lowerSentenceBody(
             // slot still points at the card that left, so the move is given
             // the `bind` naming the permanent it became.
             const introduced = walk.introduced ?? soleMovedCreature(walk);
+            // CR 701.21a — "Its controller sacrifices it": whoever controls
+            // the object as the trigger resolves sacrifices it, so "it" may
+            // also be the ONE announced target an earlier sentence read
+            // (Celestial Sword), captured as announced.
+            if (introduced === null && sentence.subject === "its controller") {
+                const announced = slots.requirements();
+                if (
+                    announced.length !== 1 ||
+                    walk.actedOn !== null ||
+                    walk.gatedRemoval ||
+                    walk.handledAnother ||
+                    headNamesAnObject(site)
+                )
+                    return unlowerable(
+                        '"it" names no single object announced before it (CR 608.2h)'
+                    );
+                return lowered([
+                    {
+                        op: "delayedTrigger",
+                        timing: "next-end-step",
+                        oracleText:
+                            "Its controller sacrifices it at the beginning of the next end step.",
+                        capture: { $captured: { target: 0 } },
+                        effects: [
+                            { op: "sacrifice", target: { ref: "$captured" } },
+                        ],
+                    },
+                ]);
+            }
             if (introduced === null)
                 return unlowerable(
                     '"it" names no object an earlier sentence put onto the battlefield (CR 608.2h)'
@@ -7342,11 +7534,15 @@ function lowerSentenceBody(
             introduced.op.bind = bind;
             const verb = sentence.verb === "exile" ? "Exile" : "Sacrifice";
             const referent = sentence.printed ?? "it";
+            const shown =
+                sentence.subject === "its controller"
+                    ? "Its controller sacrifices it"
+                    : `${verb} ${referent}`;
             return lowered([
                 {
                     op: "delayedTrigger",
                     timing: "next-end-step",
-                    oracleText: `${verb} ${referent} at the beginning of the next end step.`,
+                    oracleText: `${shown} at the beginning of the next end step.`,
                     capture: { $captured: { ref: bind } },
                     effects: [
                         { op: sentence.verb, target: { ref: "$captured" } },
@@ -7382,11 +7578,16 @@ function lowerSentenceBody(
                     introducedByEarlier.op.bind ?? walk.nextBind("that");
                 introducedByEarlier.op.bind = bind;
                 const when = sentence.yours === true ? "your" : "the";
+                // CR 400.3 — "your hand" is the owner's hand the move reaches.
+                const hand =
+                    sentence.printedYourHand === true
+                        ? "your hand"
+                        : "its owner's hand";
                 return lowered([
                     {
                         op: "delayedTrigger",
                         timing: sentence.timing,
-                        oracleText: `Return it to its owner's hand at the beginning of ${when} next end step.`,
+                        oracleText: `Return it to ${hand} at the beginning of ${when} next end step.`,
                         capture: { $c: { ref: bind } },
                         effects: [
                             {
@@ -7401,6 +7602,10 @@ function lowerSentenceBody(
             if (sentence.yours === true)
                 return unlowerable(
                     '"your next end step" is read after a returned card only'
+                );
+            if (sentence.printedYourHand === true)
+                return unlowerable(
+                    '"your hand" is read after a card an earlier sentence put onto the battlefield only (CR 400.3)'
                 );
             // CR 603.7a — the delayed trigger is created now; its body moves
             // the one object the sentence names, carried across by `capture`
@@ -8199,6 +8404,7 @@ function lowerSentenceBody(
             if (
                 sentence.subject.targetPlayerControls === true ||
                 sentence.subject.targetOpponentControls === true ||
+                sentence.subject.targetPlayerOwns === true ||
                 sentence.subject.manaValueEqualsSourceCounters !== undefined ||
                 sentence.subject.manaValueAtMostX === true
             )
@@ -9256,6 +9462,18 @@ function lowerFrameChain(
                         // exiled cards is playable too.
                         includesLand: true,
                     });
+                if (sentence.remainExiled !== undefined) {
+                    if (playable === undefined)
+                        return unlowerable(
+                            '"those cards" names no exile of the top of a library'
+                        );
+                    const delayed = lowerRemainExiled(
+                        sentence.remainExiled,
+                        playable
+                    );
+                    if (!delayed.ok) return delayed;
+                    ops.push(delayed.value);
+                }
                 break;
             }
             case "searchZonesForName": {
@@ -9351,6 +9569,31 @@ function lowerFrameChain(
                 return unlowerable(
                     '"copy this spell" is read only behind a sacrificing player\'s "If the player does"'
                 );
+            // A life bidding against the target spell's controller; the win
+            // counters that same spell (the `bidLife` Op, issue #15477).
+            case "bidLife": {
+                const spell = spellSelector(frame.spell, walk.targets, site);
+                if (!spell.ok) return spell;
+                if (!("target" in spell.value))
+                    return unlowerable(
+                        "a life bidding names an announced target spell"
+                    );
+                const won = walk.nextBind("won");
+                ops.push(
+                    {
+                        op: "bidLife",
+                        rival: { controllerOf: spell.value },
+                        openingBid: frame.openingBid,
+                        bind: won,
+                    },
+                    {
+                        op: "if",
+                        predicate: { binding: won },
+                        then: [{ op: "counter", target: spell.value }],
+                    }
+                );
+                break;
+            }
             // CR 702.16j — the Op's span ("until your next turn") is intrinsic
             // and the frame reads that wording only.
             case "protectionFromEverything":
@@ -9601,9 +9844,11 @@ function lowerFrameChain(
             case "extraCombat":
                 ops.push({ op: "extraCombat" });
                 break;
-            // CR 614.10 — the controller's next turn does not happen.
+            // CR 614.10a — the controller's next turn does not happen; each
+            // further turn counted is one more skip, accumulated on the count.
             case "skipNextTurn":
-                ops.push({ op: "skipNextTurn", player: "controller" });
+                for (let i = 0; i < (frame.count ?? 1); i++)
+                    ops.push({ op: "skipNextTurn", player: "controller" });
                 break;
             // CR 701.71a — the keyword action's whole composition, the one
             // factory a hand-written definition splices (Guard C round-trip).
@@ -9750,6 +9995,44 @@ function lowerFrameChain(
             // source itself: a removal from another object is no printed form
             // here, and "If you do" reads the clamped count it reports.
             case "removeCounters": {
+                // CR 122.1 — "remove all <kind> counters": as many as the
+                // object carries, read off that same object as it resolves.
+                if (frame.all === true) {
+                    const strip = (target: EffectObjectSelector): EffectOp => ({
+                        op: "counters",
+                        action: "remove",
+                        counter: frame.counter,
+                        target,
+                        count: {
+                            counters: { of: target, type: frame.counter },
+                        },
+                    });
+                    if (isSwept(frame.subject)) {
+                        const swept = sweepOps(
+                            frame.subject,
+                            site,
+                            walk.targets,
+                            strip
+                        );
+                        if (!swept.ok) return swept;
+                        ops.push(...swept.value);
+                        break;
+                    }
+                    const whole = objectSelector(
+                        frame.subject,
+                        walk.targets,
+                        site
+                    );
+                    if (!whole.ok) return whole;
+                    if (
+                        !("ref" in whole.value && whole.value.ref === "$source")
+                    )
+                        return unlowerable(
+                            "every counter of a kind is removed from the source or a swept set only"
+                        );
+                    ops.push(strip(whole.value));
+                    break;
+                }
                 const target = objectSelector(
                     frame.subject,
                     walk.targets,
@@ -9871,6 +10154,34 @@ function lowerFrameChain(
                         op: "discard",
                         player: player.value,
                         filter: { color: { sacrificed: { read: "colors" } } },
+                    }
+                );
+                break;
+            }
+            // CR 107.1c — the nomination, bound for the sentence that reads
+            // it back ("that number"); the assembly proved one follows.
+            case "chooseNumber":
+                ops.push({
+                    op: "chooseNumber",
+                    player: "controller",
+                    prompt: "Choose a number.",
+                    bind: CHOSEN_NUMBER_BINDING,
+                });
+                break;
+            // CR 701.20a — the hand is revealed first; CR 701.9a + CR 202.3 —
+            // then every nonland card whose mana value is the nominated one.
+            case "revealHandDiscardChosenManaValue": {
+                const player = playerRef(frame.player, walk.targets, site);
+                if (!player.ok) return player;
+                ops.push(
+                    { op: "reveal", player: player.value, zone: "hand" },
+                    {
+                        op: "discard",
+                        player: player.value,
+                        filter: {
+                            excludeType: "Land",
+                            manaValueEquals: { ref: CHOSEN_NUMBER_BINDING },
+                        },
                     }
                 );
                 break;
@@ -10026,6 +10337,27 @@ function lowerFrameChain(
                     ...(frame.whileCounter !== undefined
                         ? { whileCounter: frame.whileCounter }
                         : {}),
+                });
+                break;
+            }
+            // CR 612.1 + CR 613.1c (issue #2763) — one text change on a
+            // permanent or a spell, for the printed duration or indefinitely
+            // (CR 611.2a). The same allow-list as a colour change: a player
+            // or a card in another zone has no text this Op reaches.
+            case "changeText": {
+                const target = colorChangeSelector(
+                    frame.subject,
+                    walk.targets,
+                    site
+                );
+                if (!target.ok) return target;
+                ops.push({
+                    op: "addTextChange",
+                    target: target.value,
+                    kinds: [...frame.kinds],
+                    ...(frame.duration === undefined
+                        ? {}
+                        : { duration: durationSpec(frame.duration) }),
                 });
                 break;
             }
@@ -10227,6 +10559,31 @@ function lowerFrameChain(
                 const flip = lowerExileReturnTransformed(frame, walk, site);
                 if (!flip.ok) return flip;
                 ops.push(flip.value);
+                break;
+            }
+            // CR 701.20a + CR 400.7 — the walk, every revealed card (the one
+            // that ended it included) to one zone: `revealUntilMatch` with the
+            // match and the rest sent to the same place. A library with no
+            // match is revealed whole and all of it goes there; drawing from
+            // the emptied library is what loses the game, later (CR 704.5b).
+            case "revealUntilToZone": {
+                // CR 102.2 — in a two-player game "each opponent" is the one
+                // other player.
+                const player =
+                    frame.player.kind === "each-opponent"
+                        ? lowered<EffectPlayerRef>("opponent")
+                        : frame.player.kind === "acted-on-controller"
+                          ? lowerActedOnController(frame.player.noun, walk)
+                          : playerRef(frame.player, walk.targets, site);
+                if (!player.ok) return player;
+                ops.push({
+                    op: "revealUntilMatch",
+                    player: player.value,
+                    filter: frame.filter,
+                    ...(frame.count > 1 ? { matchCount: frame.count } : {}),
+                    match: frame.to,
+                    rest: frame.to,
+                });
                 break;
             }
             // CR 122.1 — a counter kind a player holds, added to that player.
@@ -10779,6 +11136,12 @@ function lowerFrameChain(
             }
             case "setBasePT": {
                 const read = lowerSetBasePT(frame, walk.targets, site);
+                if (!read.ok) return read;
+                ops.push(...read.value);
+                break;
+            }
+            case "grantQuotedAbility": {
+                const read = lowerGrantQuotedAbility(frame, walk.targets, site);
                 if (!read.ok) return read;
                 ops.push(...read.value);
                 break;
@@ -11342,14 +11705,25 @@ function lowerSacrificeFrame(
         if (frame.unless === undefined)
             return lowered([{ op: "sacrifice", target: target.value }]);
         const bind = walk.nextBind("may");
+        const payment = frame.unless;
         return lowered([
-            {
-                op: "mayPay",
-                player: "controller",
-                cost: lowerUnlessPayment(frame.unless),
-                prompt: unlessPaymentPrompt(frame.unless, site.selfName),
-                bind,
-            },
+            payment.kind === "own-mana-cost"
+                ? {
+                      // CR 202.1a / 118.6 — the source's own printed cost,
+                      // unreduced; read as the ability resolves.
+                      op: "mayPay",
+                      player: "controller",
+                      cost: { manaCostOf: { ref: "$source" }, reducedBy: 0 },
+                      prompt: "Pay its mana cost, or sacrifice it?",
+                      bind,
+                  }
+                : {
+                      op: "mayPay",
+                      player: "controller",
+                      cost: lowerUnlessPayment(payment),
+                      prompt: unlessPaymentPrompt(payment, site.selfName),
+                      bind,
+                  },
             {
                 op: "if",
                 predicate: { not: { binding: bind } },
@@ -11590,6 +11964,34 @@ function lowerMoveFrame(
         return unlowerable(
             `"${frame.phrase}" gives an entry counter to an object no target announced`
         );
+    // CR 701.24a + CR 400.7 — "shuffle it into its owner's library": the
+    // trigger's own card leaves the graveyard the head put it in for its
+    // owner's library, which is then shuffled. The owner is read off the
+    // moved card (CR 108.3 — a stolen permanent's owner is not the
+    // ability's controller).
+    if (frame.shuffle === true) {
+        if (
+            object.kind !== "subject" ||
+            !namesOwnCardInGraveyard(object.subject, site)
+        )
+            return unlowerable(
+                `"${frame.phrase}": only the trigger's own card, put into a graveyard by its head, is shuffled by this frame`
+            );
+        const bind = walk.nextBind("shuffled");
+        return lowered([
+            {
+                op: "moveZone",
+                target: { ref: "$source" },
+                to: "library",
+                bind,
+            },
+            {
+                op: "libraryLook",
+                action: "shuffle",
+                player: { ref: `${bind}.owner` },
+            },
+        ]);
+    }
     switch (object.kind) {
         // CR 701.38 — lowered by the chain, which holds the vote's binding.
         case "vote-winners":
@@ -12313,7 +12715,25 @@ function reflexiveSite(
     delete (own as { costExiledTopCard?: unknown }).costExiledTopCard;
     delete (own as { costSacrificedCreature?: unknown }).costSacrificedCreature;
     delete (own as { costSacrificeFilter?: unknown }).costSacrificeFilter;
+    delete (own as { costSacrificedPermanent?: unknown })
+        .costSacrificedPermanent;
     return own;
+}
+
+/**
+ * CR 608.2h — whether the site's cost sacrificed exactly one permanent that
+ * "the sacrificed <noun>" names, so the stack item's one cost-victim snapshot
+ * is that permanent's: "permanent" names any victim; any other noun, a victim
+ * whose filter prints that one card type.
+ */
+function costSacrificed(noun: SacrificedNoun, site: SiteOptions): boolean {
+    if (noun === "creature" && site.costSacrificedCreature === true)
+        return true;
+    const filter = site.costSacrificeFilter ?? site.costSacrificedPermanent;
+    if (filter === undefined) return false;
+    if (noun === "permanent") return true;
+    const types = [filter.types ?? []].flat();
+    return types.length === 1 && types[0]!.toLowerCase() === noun;
 }
 
 /** Whether a script names a target slot at or past `announced`: one its own
@@ -12775,6 +13195,69 @@ function lowerSetBasePT(
 }
 
 /**
+ * CR 113.1a + CR 613.1f — the Ops of a `grantQuotedAbility` frame, each lasting
+ * until end of turn, in the order the sentence prints them: the colour, the
+ * pump, the keywords, then the quoted ability, whose template the site
+ * registers on the card (`grantAbility` reads it off the resolving source).
+ */
+function lowerGrantQuotedAbility(
+    frame: Extract<FrameIR, { frame: "grantQuotedAbility" }>,
+    slots: SentenceWalk["targets"],
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    if (site.grantQuotedAbility === undefined)
+        return unlowerable(
+            "a quoted ability granted where no card template can carry it"
+        );
+    const template = site.grantQuotedAbility(frame.quoted);
+    if (!template.ok) return template;
+    const duration: DurationSpec = { phase: "end-of-turn" };
+    const { color, pump, grants = [] } = frame;
+    const grant = (target: EffectObjectSelector): EffectOp[] => [
+        ...(color !== undefined
+            ? [
+                  {
+                      op: "setColor" as const,
+                      target,
+                      colors: [color],
+                      duration,
+                  },
+              ]
+            : []),
+        ...(pump !== undefined
+            ? [{ op: "pump" as const, target, ...pump, duration }]
+            : []),
+        ...grants.map(({ ability }) => ({
+            op: "grantAbility" as const,
+            target,
+            ability,
+            duration,
+        })),
+        template.value.kind === "activated"
+            ? {
+                  op: "grantAbility" as const,
+                  target,
+                  grantedActivatedId: template.value.id,
+                  duration,
+              }
+            : {
+                  op: "grantAbility" as const,
+                  target,
+                  grantedTriggeredId: template.value.id,
+                  duration,
+              },
+    ];
+    const targets = selectorsFor(
+        frame.subject,
+        slots,
+        false,
+        "battlefield",
+        site
+    );
+    return targets.ok ? lowered(targets.value.flatMap(grant)) : targets;
+}
+
+/**
  * The Ops of a `becomeCardType` frame, every one on `$source`. CR 205.1a — the
  * subtypes of the lost types go with them only while those types are gone,
  * which layer 4 derives from the card-type set itself (`correlatedSubtypes`,
@@ -13056,6 +13539,19 @@ function gatePredicate(
             return unlowerable(
                 "two joined conditions are not one predicate (CR 608.2c)"
             );
+        // CR 608.2h — the source's entry stamp as it resolves, or as it last
+        // existed on the battlefield once it has left. A resolving spell is
+        // no permanent that entered.
+        case "self-not-entered-this-turn":
+            if (site.resolvingSpell === true)
+                return unlowerable(
+                    '"this creature entered this turn" names no permanent a resolving spell is'
+                );
+            return lowered({
+                objectMatchesFilter: { ref: "$source" },
+                filter: { enteredThisTurn: false },
+                lastKnown: true,
+            });
         // CR 608.2c — the source's own creature type, read as it resolves.
         case "self-is":
             return lowered({
@@ -14511,37 +15007,51 @@ function lowerEachPlayerPuts(
 }
 
 /**
- * CR 111.1 — create creature tokens (CR 205.2a: also artifacts when printed
- * so, and then colorless — CR 105.2c, `colors: []`), lowered to `createToken`
- * in the shape every hand-written producer writes: the controller creates them (CR 111.2),
- * the name is the one the sentence gives, else the subtypes — a DEVIATION from
- * CR 111.4, which appends the word "Token", kept because it is the
- * catalogue's convention for every unnamed token and the key
- * `token-prints.json` art is looked up by — and the art is NOT pinned on the spec: the runtime resolves
- * it per producer from `token-prints.json` (`tokenPrintIdFor`), and the
- * compiled pool's art-completeness guard (`tokenPrintLookup.test.ts`) holds
- * every compiled producer to it.
- *
- * "where X is that <noun>'s mana value" (CR 202.3) reads the object the
- * sentence before acted on, snapshotted by that Op's `bind` before it left
- * the battlefield (CR 608.2h) — the Artifact Mutation shape. A noun that is
- * not the announced object's type names an object we cannot point at.
+ * CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any of
+ * those cards remain exiled, put them into your graveyard, then create a
+ * <token> for each card put into your graveyard this way.": a delayed trigger
+ * whose body moves the exiled cards still there, frozen as the exile bound
+ * them, and counts what reached the graveyard (a card played since left
+ * exile; one a replacement sent elsewhere was not put there "this way").
+ * DIVERGENCE (out of scope): the engine's delayed triggers carry no
+ * intervening-if (CR 603.4), so with none left the trigger still resolves,
+ * doing nothing.
  */
-function lowerCreateToken(
-    sentence: Extract<
-        EffectSentenceIR,
-        { kind: "create-token" } & CreateDefinedTokenIR
-    >,
-    walk: SentenceWalk,
-    site: SiteOptions
-): Lowered<EffectOp[]> {
-    const { token, count } = sentence;
-    // CR 111.2 — "you" create the tokens unless the sentence names who does.
-    const creator =
-        sentence.creator === undefined
-            ? lowered<EffectPlayerRef>("controller")
-            : playerRef(sentence.creator, walk.targets, site);
-    if (!creator.ok) return creator;
+function lowerRemainExiled(
+    remain: RemainExiledIR,
+    exiled: string
+): Lowered<EffectOp> {
+    const token = lowerTokenSpec(remain.perCard);
+    if (!token.ok) return token;
+    return lowered({
+        op: "delayedTrigger",
+        timing: "next-end-step",
+        oracleText:
+            remain.followUp === undefined
+                ? remain.printed
+                : `${remain.printed} ${remain.followUp}`,
+        capture: { $exiled: { select: { set: "bound", ref: exiled } } },
+        effects: [
+            {
+                op: "moveZone",
+                cards: { ref: "$exiled" },
+                player: "controller",
+                from: "exile",
+                to: "graveyard",
+                bindCount: "$moved",
+            },
+            {
+                op: "createToken",
+                token: token.value,
+                controller: "controller",
+                count: { ref: "$moved" },
+            },
+        ],
+    });
+}
+
+/** CR 111.3 — the characteristics a defined token is created with. */
+function lowerTokenSpec(token: TokenIR): Lowered<EffectTokenSpec> {
     // CR 702.1 — a keyword the engine does not implement is a token that
     // silently lacks it (Guard A, #962).
     const keywords =
@@ -14594,6 +15104,44 @@ function lowerCreateToken(
         if (!fields.ok) return unlowerable(fields.reason);
         addTokenAbility(spec, fields.value);
     }
+    return lowered(spec);
+}
+
+/**
+ * CR 111.1 — create creature tokens (CR 205.2a: also artifacts when printed
+ * so, and then colorless — CR 105.2c, `colors: []`), lowered to `createToken`
+ * in the shape every hand-written producer writes: the controller creates them (CR 111.2),
+ * the name is the one the sentence gives, else the subtypes — a DEVIATION from
+ * CR 111.4, which appends the word "Token", kept because it is the
+ * catalogue's convention for every unnamed token and the key
+ * `token-prints.json` art is looked up by — and the art is NOT pinned on the spec: the runtime resolves
+ * it per producer from `token-prints.json` (`tokenPrintIdFor`), and the
+ * compiled pool's art-completeness guard (`tokenPrintLookup.test.ts`) holds
+ * every compiled producer to it.
+ *
+ * "where X is that <noun>'s mana value" (CR 202.3) reads the object the
+ * sentence before acted on, snapshotted by that Op's `bind` before it left
+ * the battlefield (CR 608.2h) — the Artifact Mutation shape. A noun that is
+ * not the announced object's type names an object we cannot point at.
+ */
+function lowerCreateToken(
+    sentence: Extract<
+        EffectSentenceIR,
+        { kind: "create-token" } & CreateDefinedTokenIR
+    >,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const { token, count } = sentence;
+    // CR 111.2 — "you" create the tokens unless the sentence names who does.
+    const creator =
+        sentence.creator === undefined
+            ? lowered<EffectPlayerRef>("controller")
+            : playerRef(sentence.creator, walk.targets, site);
+    if (!creator.ok) return creator;
+    const built = lowerTokenSpec(token);
+    if (!built.ok) return built;
+    const spec = built.value;
     // CR 508.4 — "that's tapped and attacking": the token enters tapped and
     // attacking, the shape Gut, True Soul Zealot's hand-written token writes.
     if (sentence.tapped === true) spec.entersTapped = true;
@@ -14964,6 +15512,32 @@ function lowerLookDistribute(
         return lowerWindowSplit(look.value, route.play, walk);
     if (route.kind === "revealed-pick-offer")
         return lowerRevealedPickOffer(look.value, route, walk);
+    if (route.kind === "all-of-type" || route.kind === "all-of-chosen-type") {
+        // CR 701.20a — the revealed window splits with no player choice:
+        // every card of the type to the hand, the rest to the graveyard
+        // (`digMatchingToHand`, the Op where the filter alone decides).
+        const dig = (type: CardType): EffectOp => ({
+            op: "digMatchingToHand",
+            player: "controller",
+            look: look.value,
+            filter: { type },
+            destination: "graveyard",
+        });
+        if (route.kind === "all-of-type") return lowered([dig(route.type)]);
+        // CR 608.2d — the type is chosen as the effect applies, before the
+        // reveal: one mode per printed type, each running its own split.
+        return lowered([
+            {
+                op: "optionChoice",
+                prompt: `${route.prompt} (${site.selfName}).`,
+                modes: route.types.map((type) => ({
+                    id: type,
+                    label: type,
+                    effects: [dig(type)],
+                })),
+            },
+        ]);
+    }
     if (route.kind === "all-of-subtype")
         return lowered([
             {
@@ -15006,7 +15580,12 @@ function lowerLookDistribute(
             keepTo: onto ? "battlefield" : "hand",
             player: "controller",
             look: look.value,
-            take: route.pick.upTo ?? 1,
+            // CR 107.1c — "any number of" may keep the whole window; the
+            // filter clamps the keep to the cards it admits.
+            take:
+                route.pick.anyNumber === true
+                    ? look.value
+                    : (route.pick.upTo ?? 1),
             filter: route.pick.pick.filter,
             optional: true,
             ...(onto
@@ -15771,7 +16350,7 @@ function lowerGroupReturn(
         );
     const index = slots.allocate(
         requirement,
-        subject.kind === "target" && subject.another === true,
+        subject.kind === "target" ? printedExclusion(subject) : false,
         "narrowed"
     );
     if (!index.ok) return index;
@@ -15898,6 +16477,26 @@ function lowerMoveZone(
             )
         );
     }
+    // CR 400.7 + CR 110.2a — "put it onto the battlefield" behind a head
+    // that put the SOURCE into a graveyard: the card enters from the zone the
+    // head put it in, under the control of the player the effect tells to
+    // put it there (the ability's controller), or of its owner when the line
+    // says so. CR 113.8 — a head that fires from the graveyard (its card is
+    // `$source` itself) has the owner for controller, the `moveZone`
+    // default; only a battlefield departure's controller may be another
+    // player. A card gone from there by resolution is a new object
+    // (CR 400.7), and `moveZone` leaves it where it is.
+    if (zone.zone === "battlefield" && namesOwnCardInGraveyard(subject, site))
+        return lowered([
+            entering({
+                op: "moveZone",
+                target: { ref: "$source" },
+                to: "battlefield",
+                ...(zone.owner === "its-owner" || firesFromGraveyard(site)
+                    ? {}
+                    : { controller: "controller" as const }),
+            }),
+        ]);
     // CR 400.7e — "return that card to its owner's hand": the card the site's
     // zone change put into a graveyard. Only the hand is read — the one
     // destination a printed line asks for — so no other zone pair is claimed.
@@ -15905,6 +16504,12 @@ function lowerMoveZone(
         const card = site.antecedents?.card;
         if (card === undefined)
             return unlowerable('"that card" names no card at this site');
+        // A self head calls its own card "it" ("shuffle it into …"); "that
+        // card" there names no other card, and is left unread.
+        if (firesFromGraveyard(site))
+            return unlowerable(
+                '"that card" behind a self head names no card but the source'
+            );
         // CR 701.13a — "exile that card": the card sits in a graveyard, so it
         // is the graveyard-card `moveZone`, not the battlefield `exile` Op.
         if (zone.zone === "exile")

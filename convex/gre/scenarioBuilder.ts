@@ -1132,9 +1132,19 @@ function seedOverlayLedgers(
             const holds: NonNullable<CardInstanceState["textChangeHolds"]> = [];
             card.textChangeHolds = holds;
             for (let j = 0; j < textChanges.length; j++) {
+                const { duration, ...change } = textChanges[j];
                 holds.push({
-                    change: { ...textChanges[j] },
+                    change,
                     seq: allocStaticTimestamp(state),
+                    ...(duration
+                        ? {
+                              duration: durationFromSpec(
+                                  state,
+                                  duration,
+                                  mySeatId
+                              ),
+                          }
+                        : {}),
                 });
             }
         }
@@ -1245,7 +1255,12 @@ function lowerOverlays(
     // order to lose.
     const textChangeHolds = card.textChangeHolds ?? [];
     if (textChangeHolds.length > 0) {
-        out.textChanges = bySeq(textChangeHolds).map((h) => ({ ...h.change }));
+        out.textChanges = bySeq(textChangeHolds).map((h) => ({
+            ...h.change,
+            ...(h.duration
+                ? { duration: durationToSpec(h.duration, mySeatId) }
+                : {}),
+        }));
     }
     // Issue #12830 — CR 205.1a / 305.7: the subtype SETS, in timestamp order.
     const subtypeSets = lowerSubtypeSets(
@@ -2818,6 +2833,7 @@ function seedSeatTurnHistory(
     player.cardsPutIntoGraveyardThisTurn = positive(
         history.cardsPutIntoGraveyardThisTurn
     );
+    player.cardsDiscardedThisTurn = positive(history.cardsDiscardedThisTurn);
     if (history.sacrificedThisTurn?.length) {
         player.sacrificedThisTurn = history.sacrificedThisTurn.map((r) => ({
             types: [...r.types],
@@ -2891,6 +2907,9 @@ function lowerSeatTurnHistory(
     if (player.cardsPutIntoGraveyardThisTurn) {
         seat.cardsPutIntoGraveyardThisTurn =
             player.cardsPutIntoGraveyardThisTurn;
+    }
+    if (player.cardsDiscardedThisTurn) {
+        seat.cardsDiscardedThisTurn = player.cardsDiscardedThisTurn;
     }
     if (player.sacrificedThisTurn?.length) {
         seat.sacrificedThisTurn = player.sacrificedThisTurn.map((r) => ({
@@ -3378,6 +3397,8 @@ export function buildStateFromScenario(
     p2.leftGraveyardThisTurn = undefined;
     p1.cardsPutIntoGraveyardThisTurn = undefined;
     p2.cardsPutIntoGraveyardThisTurn = undefined;
+    p1.cardsDiscardedThisTurn = undefined;
+    p2.cardsDiscardedThisTurn = undefined;
     p1.nontokenCreaturesToGraveyardThisTurn = undefined;
     p2.nontokenCreaturesToGraveyardThisTurn = undefined;
     p1.creaturesDiedUnderControlThisTurn = undefined;
@@ -3479,6 +3500,8 @@ export function buildStateFromScenario(
     // `spec.turnHistory`: one inherited from the loaded game and equal to the
     // rebuilt turn number would switch the trigger off.
     state.speedTriggeredOnTurn = undefined;
+    // CR 601.2i — the last spell's colours, re-seeded from `spec.turnHistory`.
+    state.lastSpellCastThisTurn = undefined;
     // CR 302.6 / 400.7 — the control-change break ledger names instance ids,
     // and the placement loop below reassigns every one: re-seeded per card
     // from `ScenarioCard.controlChangedThisTurn` as each is placed.
@@ -4973,6 +4996,11 @@ export function buildStateFromScenario(
         });
         if (spec.turnHistory.speedTriggeredOnTurn !== undefined) {
             state.speedTriggeredOnTurn = spec.turnHistory.speedTriggeredOnTurn;
+        }
+        if (spec.turnHistory.lastSpellCastColors !== undefined) {
+            state.lastSpellCastThisTurn = {
+                colors: [...spec.turnHistory.lastSpellCastColors],
+            };
         }
     }
     if (spec.deathsThisTurn !== undefined) {
@@ -12219,13 +12247,17 @@ export function specFromState(
     const meHistory = lowerSeatTurnHistory(state, me);
     const oppHistory = lowerSeatTurnHistory(state, opp);
     const speedThisTurn = state.speedTriggeredOnTurn === state.turn;
-    if (meHistory || oppHistory || speedThisTurn) {
+    // CR 601.2i — the last spell's colours; `[]` (colourless) is a claim, so
+    // only an absent record is left out.
+    const lastColors = state.lastSpellCastThisTurn?.colors;
+    if (meHistory || oppHistory || speedThisTurn || lastColors) {
         spec.turnHistory = {};
         if (meHistory) spec.turnHistory.me = meHistory;
         if (oppHistory) spec.turnHistory.opp = oppHistory;
         if (speedThisTurn) {
             spec.turnHistory.speedTriggeredOnTurn = state.turn;
         }
+        if (lastColors) spec.turnHistory.lastSpellCastColors = [...lastColors];
     }
 
     // CR 508.1c / 207.2c (issue #3450) — the three FLAGS, omitted when

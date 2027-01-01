@@ -20,8 +20,8 @@
 //     Annihilate, Phyrexian Reaper, Phyrexian Slayer, Phyrexian Delver, and
 //     Plague Spitter's dies-half moved from `resolve()` to `effects[]` as the
 //     Op vocabulary caught up — `destroy.cantBeRegenerated`, `$event.<field>`
-//     reads for `BLOCKERS_CONFIRMED.blockerId` (ADR 0049, issue #865),
-//     `moveZone`'s `bind` + `ref.manaValue` snapshot (issue #680), and
+//     reads for `BLOCKERS_CONFIRMED.blockerId` (ADR 0049),
+//     `moveZone`'s `bind` + `ref.manaValue` snapshot, and
 //     `diedTrigger`'s `effects?` support all shipped since this tranche's
 //     original authoring. Spreading Plague and Tsabo's Assassin stay
 //     `resolve()`, each with a recorded justification — both hit the SAME
@@ -37,27 +37,22 @@
 //       - Exotic Curse shipped below as an active def with the Domain
 //         capability cluster (#1066); Do or Die is a pile-division card and
 //         is NOT emitted here at all (owned by its own cluster's colour file).
-//         Phyrexian Infiltrator (the set's one exchange-control card,
-//         issue #1068) similarly ships below, outside this 38-card tally,
+//         Phyrexian Infiltrator (the set's one exchange-control card)
+//         similarly ships below, outside this 38-card tally,
 //         once the control-exchange capability landed (no longer a stub).
-//       - Desperate Research shipped below (issue #1085 — the `nameCard` +
+//       - Desperate Research shipped below (the `nameCard` +
 //         `digMatchingToHand` Ops it surfaced are now implemented).
-//       - Twilight's Call shipped below (issue #2146 — the CR 601.3c
+//       - Twilight's Call shipped below (the CR 601.3c
 //         `flashSurcharge` rider).
 //       - Defiling Tears → tracked-by #3720 (a plain DSL ship: every
 //         clause is covered by shipped Ops, see its stub).
-//       - Tsabo's Decree shipped below (issue #3721 — the resolution-time
+//       - Tsabo's Decree shipped below (the resolution-time
 //         `chooseCreatureType` Op and the `{ ref }` form of
 //         `EffectCardFilter.subtype`; the hand-side bulk discard it also
 //         waited on is `discard { player, filter }`, #2713).
-//       - Yawgmoth's Agenda → tracked-by #2246 (the card slice). Was #686,
-//         then #1238; #1238 was re-audited and split, since two of its three
-//         premises had drifted — the redirect clause is already shipped infra
-//         (the permanent-bound graveyard-bound replacement, #1145), and the
-//         cap is a battlefield-scanned STATIC, not the turn-scoped primitive
-//         #1238 proposed. Engine slices: #2244 (one graveyard play permission
-//         record + single resolver, ADR 0093) and #2245 (static spell-count
-//         cap); #2246 ships the card on top of both.
+//       - Yawgmoth's Agenda is compiled from its Oracle text:
+//         the spell-count cap, the graveyard play permission (ADR 0093) and
+//         the card-only graveyard exile.
 // ═════════════════════════════════════════════════════════════════════════════
 
 import type { Color, SpellContext } from "../../types";
@@ -1022,32 +1017,6 @@ export const urborgShambler = defineCard(() => ({
         },
     ],
 }));
-
-// STOP-AND-ISSUE (tracked-by: #2246) — Yawgmoth's Agenda: "You can't cast
-// more than one spell each turn. You may play lands and cast spells from
-// your graveyard. If a card would be put into your graveyard from anywhere,
-// exile it instead." All three clauses are INDEFINITE (a static enchantment
-// ability, no "until end of turn"), which is what #1149's TURN-SCOPED
-// Yawgmoth's Will shape (`grantGraveyardPlay` + `armGraveyardRedirect` Ops)
-// cannot express. Re-audited 2026-08-05 and split three ways:
-//   - clause 3 (the redirect) needs NO new capability — the permanent-bound
-//     `graveyard-bound` replacement (#1145) already ships it, scoped to an
-//     opponent's graveyard by Dauthi Voidwalker (`mh2/black.cards.ts`); Agenda is
-//     the same entry with the predicate flipped to its controller's own.
-//   - clause 2 → shipped by #2244 (ADR 0093): the one graveyard play
-//     permission record + single resolver; Agenda declares
-//     `graveyardPlayPermission: { actions: ["play-land", "cast"] }`.
-//   - clause 1 → #2245: a battlefield-scanned STATIC spell-count cap (NOT a
-//     turn-scoped flag — the cap must die with the enchantment mid-turn).
-// The whole card stays one stub until both land (every clause must be
-// enforced together). Not invented; left a stub. See #2246 for the card.
-// export const yawgmothsAgenda: CardDefinition = {
-//     id: "50f7ea7f-4f17-4f78-b68e-693e265ca829", // INV 135
-//     name: "Yawgmoth's Agenda",
-//     rarity: "rare",
-//     manaCost: { X: 3, B: 2 },
-//     types: ["Enchantment"],
-// };
 
 // ─────────────────────────────────────────────────────────────────────────
 // Exchange-control cluster (parent PRD #1063, issue #1068, CR 701.12)

@@ -86,7 +86,6 @@ describe("can't be blocked (CR 509.1b)", () => {
     });
 
     for (const line of [
-        "This creature can't be blocked except by creatures with flying.",
         "This creature can't be blocked as long as defending player controls an artifact.",
         "This creature can't be blocked this turn.",
         "This creature can't be blocked by Walls.",

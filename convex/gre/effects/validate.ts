@@ -660,7 +660,10 @@ function isCardFilter(
                 isCountersValue(v) ||
                 // CR 608.2h — "equal to 1 plus the sacrificed creature's mana
                 // value": the cost-sacrifice snapshot, read at resolution.
-                isSacrificedValue(v)
+                isSacrificedValue(v) ||
+                // CR 107.1c — "equal to that number": a numeric binding (a
+                // `chooseNumber` bind); its family is the ref pass's check.
+                isRefValue(v)
             );
         }
         // issue #1881 (ADR 0078 decision 8) — exact structural MANA-COST
@@ -1021,6 +1024,9 @@ const DEVOTION_COLORS = new Set(["W", "U", "B", "R", "G"]);
 /** Valid `grantGraveyardPlay.actions` members (issue #1149, ADR 0093) — which
  *  actions a graveyard play permission grant licenses. */
 const GRAVEYARD_PLAY_ACTIONS = new Set(["play-land", "cast"]);
+
+/** The word families a text change replaces (CR 612.2, `TextChange.kind`). */
+const TEXT_CHANGE_KINDS = new Set<string>(["color-word", "land-type"]);
 
 function isStringArray(value: unknown, allowed?: Set<string>): boolean {
     return (
@@ -4214,8 +4220,10 @@ function isDynamicMayPayManaCost(value: unknown): boolean {
     // already forces it to be the only other key).
     if ("manaCostOf" in obj) {
         // A bare picks ref, or an `$event` ref (issue #4335 — a SPELL_CAST
-        // trigger's `$event.spell`, "pay that spell's mana cost"); the ordered
-        // ref pass checks the `$event` field is a stack object.
+        // trigger's `$event.spell`, "pay that spell's mana cost"), or
+        // `$source` ("pay its mana cost", the ability's own source — a bare
+        // `$word`, so `isBarePicksRef` admits its shape); the ordered ref
+        // pass checks each family.
         if (!isBarePicksRef(obj.manaCostOf) && !isEventRefValue(obj.manaCostOf))
             return false;
     } else if ("mana" in obj) {
@@ -4652,7 +4660,7 @@ function isVoteCandidates(value: unknown): boolean {
 
 /** The `forEach` construct's set selector (ADR 0045) — `{ set:
  *  "players" }`, `{ set: "permanents", zone: "battlefield", controller?,
- *  filter?, excludeSource?, excludeTargets?, damagedBySourceThisGame? }`
+ *  owner?, filter?, excludeSource?, excludeTargets?, damagedBySourceThisGame? }`
  *  (`excludeSource` — issue #1957 — drops the resolving ability/spell's own
  *  source from the frozen member set; `excludeTargets` — issue #8187 — drops
  *  its announced targets; `damagedBySourceThisGame` keeps only what that source
@@ -4731,6 +4739,7 @@ function isForEachSelector(value: unknown): boolean {
         "set",
         "zone",
         "controller",
+        "owner",
         "filter",
         "excludeSource",
         "excludeTargets",
@@ -4740,6 +4749,8 @@ function isForEachSelector(value: unknown): boolean {
     // CR 110.1 — permanents only exist on the battlefield.
     if (s.zone !== "battlefield") return false;
     if ("controller" in s && !isPlayerRef(s.controller)) return false;
+    // CR 108.3 — the owner scope reads the same player refs.
+    if ("owner" in s && !isPlayerRef(s.owner)) return false;
     // issue #1957 — reflexive self-exclude (Waterspout Elemental).
     if ("excludeSource" in s && typeof s.excludeSource !== "boolean") {
         return false;
@@ -4958,6 +4969,11 @@ const DELAYED_TIMINGS = new Set([
     // and still fires on a later turn (earthbend N's return clause). Requires
     // `watch`; rejects `targetPlayer`, exactly like its this-turn twin.
     "leaves-battlefield-indefinite",
+    // "When you lose control of this creature" (CR 603.7a / 603.7b) — fires
+    // when the trigger's controller stops controlling the watched permanent
+    // (a control change away, or its departure while theirs); indefinite,
+    // single-shot. Requires `watch`; rejects `targetPlayer`.
+    "control-lost",
     // Repeating combat-event watch (CR 603.7d / 603.10, issue #884) — fires
     // once per BLOCKERS_CONFIRMED event for the rest of the turn (Battle
     // Cry). Rejects both `targetPlayer` and `watch` (checked below), like the
@@ -6328,9 +6344,9 @@ const OP_SCHEMAS: OpSchemaTable = {
             // existing `forEach { set: "graveyard" }` + `simultaneous`
             // idiom) and no `to: "library-top"` (meaningless with no pick
             // list to order).
-            if ("bindAll" in entry && !hasBulk) {
+            if ("bindAll" in entry && !hasBulk && !hasFromZones) {
                 errors.push(
-                    'field "bindAll" is only valid for the whole-zone bulk mode (no "target"/"cards"/"fromZones") — issue #3812'
+                    'field "bindAll" is only valid for the whole-zone bulk mode or the "fromZones" sweep (no "target"/"cards") — issue #3812'
                 );
             }
             if ("faceDown" in entry && !hasBulk && !hasCards) {
@@ -6355,9 +6371,15 @@ const OP_SCHEMAS: OpSchemaTable = {
                     `field "faceDown" requires from: "${faceDownFrom}" and to: "exile" (CR 406.3)`
                 );
             }
-            if ("bindCount" in entry && !hasBulk) {
+            // CR 608.2c — the `cards` shape counts the picked cards that
+            // reached a plain zone ("put into your graveyard this way").
+            const countsPickedMove =
+                hasCards &&
+                isMovableZone(entry.to) &&
+                entry.from !== "hand-or-graveyard";
+            if ("bindCount" in entry && !hasBulk && !countsPickedMove) {
                 errors.push(
-                    'field "bindCount" is only valid for the whole-zone bulk mode (no "target"/"cards"/"fromZones") — the other shapes move a chosen or filtered subset and bind the cards themselves (issue #4302)'
+                    'field "bindCount" is only valid for the whole-zone bulk mode, or the "cards" shape moving to a plain zone (library, hand, graveyard, exile) — the other shapes move a chosen or filtered subset and bind the cards themselves (issue #4302)'
                 );
             }
             if (hasBulk) {
@@ -6424,6 +6446,17 @@ const OP_SCHEMAS: OpSchemaTable = {
                 if ("from" in entry) {
                     errors.push(
                         'field "from" is not valid with "fromZones" — use "fromZones" itself (plural, no singular "from")'
+                    );
+                }
+                // CR 701.23a / 701.23b — a library is SEARCHED: the searcher
+                // need not find every match and search triggers fire, which a
+                // sweep cannot give. That leg is a `search-library` choice.
+                if (
+                    Array.isArray(entry.fromZones) &&
+                    entry.fromZones.includes("library")
+                ) {
+                    errors.push(
+                        '"fromZones" may not list "library" — searching a library is a choice(kind: "search-library") followed by a "cards" moveZone (CR 701.23b)'
                     );
                 }
                 if (entry.to === "battlefield" || entry.to === "library-top") {
@@ -7099,6 +7132,19 @@ const OP_SCHEMAS: OpSchemaTable = {
         required: {
             target: isObjectSelector,
             colors: (v) => isStringArray(v, TOKEN_COLORS),
+        },
+        optional: { duration: isDurationSpec },
+    },
+    // CR 612.1 / 613.1c layer 3 (issue #2763) — a one-shot text change.
+    // `target` is an object selector; `kinds` names the word families the
+    // replaced word may come from (non-empty, no repeats); `duration` is
+    // optional — omitted lasts indefinitely (CR 611.2a).
+    addTextChange: {
+        required: {
+            target: isObjectSelector,
+            kinds: (v) =>
+                isNonEmptyStringArray(v, TEXT_CHANGE_KINDS) &&
+                new Set(v as string[]).size === (v as string[]).length,
         },
         optional: { duration: isDurationSpec },
     },
@@ -8454,6 +8500,19 @@ const OP_SCHEMAS: OpSchemaTable = {
             return [];
         },
     },
+    // A life bidding (issue #15477): the controller opens with a positive
+    // literal bid, the rival and the controller then top it in turns. `bind`
+    // is REQUIRED — the boolean "If you win the bidding" read; a bidding whose
+    // winner nothing reads is only a life loss. The opening bid stays a
+    // literal: no shipped card computes it, and a chosen one ("a bid of any
+    // number") is a different shape (`EffectOp` doc comment).
+    bidLife: {
+        required: {
+            rival: isPlayerRef,
+            openingBid: isPositiveInt,
+            bind: bindingDeclaration("boolean"),
+        },
+    },
     // if — the `if` structural construct (ADR 0045, issue #806). `predicate`
     // shape is checked here; branch Op validity and predicate binding
     // references are checked by the recursive branch / ordered ref passes.
@@ -8700,6 +8759,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             const instanceScoped =
                 entry.timing === "leaves-battlefield" ||
                 entry.timing === "leaves-battlefield-indefinite" ||
+                entry.timing === "control-lost" ||
                 entry.timing === "dies" ||
                 entry.timing === "attacks-unblocked" ||
                 entry.timing === "becomes-blocked-by" ||
@@ -8713,7 +8773,7 @@ const OP_SCHEMAS: OpSchemaTable = {
             }
             if (!instanceScoped && "watch" in entry) {
                 errors.push(
-                    `field "watch" is only valid with the instance-scoped timings "leaves-battlefield" / "leaves-battlefield-indefinite" / "dies" / "attacks-unblocked" / "becomes-blocked-by" / "this-turn-watched-creature-deals-combat-damage" / "this-turn-watched-creature-attacks-monarch"`
+                    `field "watch" is only valid with the instance-scoped timings "leaves-battlefield" / "leaves-battlefield-indefinite" / "control-lost" / "dies" / "attacks-unblocked" / "becomes-blocked-by" / "this-turn-watched-creature-deals-combat-damage" / "this-turn-watched-creature-attacks-monarch"`
                 );
             }
             // CR 509.3d (issue #3809) — the blocker condition only has a
@@ -8842,9 +8902,13 @@ const OP_SCHEMAS: OpSchemaTable = {
                     '"attacker" is only allowed when "restriction" is "must-block"'
                 );
             }
-            if (entry.restriction !== "must-block" && entry.scope !== undefined)
+            if (
+                entry.restriction !== "must-block" &&
+                entry.restriction !== "cant-attack-all" &&
+                entry.scope !== undefined
+            )
                 problems.push(
-                    '"scope" is only allowed when "restriction" is "must-block"'
+                    '"scope" is only allowed when "restriction" is "must-block" or "cant-attack-all"'
                 );
             return problems;
         },
@@ -9229,7 +9293,8 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
                         // earlier `choice` Op selected. Its `$event` form is
                         // a stack object (issue #4335), routed below.
                         (keyHint === "manaCostOf" &&
-                            !obj.ref.startsWith("$event.")) ||
+                            !obj.ref.startsWith("$event.") &&
+                            obj.ref !== "$source") ||
                         // `grantCastFromExile`'s `card` field (issue #1156)
                         // — a bare picks ref naming a `choice` Op's bind or
                         // an exile's `bindAll`; the grant reaches every card.
@@ -9275,9 +9340,14 @@ function collectRefUses(value: unknown, keyHint: string, out: RefUse[]): void {
                               // `mayPay.cost.manaCostOf` as `$event.spell`
                               // (issue #4335) — read off the spell ON THE
                               // STACK by `resolveStackObjectRef`.
-                              keyHint === "manaCostOf"
+                              (keyHint === "manaCostOf" &&
+                                  obj.ref !== "$source")
                             ? "stack-object"
                             : keyHint === "target" ||
+                                // `mayPay.cost.manaCostOf` as `$source` —
+                                // "pay ITS mana cost", the ability's own
+                                // source on the battlefield.
+                                keyHint === "manaCostOf" ||
                                 keyHint === "to" ||
                                 keyHint === "of" ||
                                 // `moveCounters.onto` (issue #11428) — the
@@ -10923,13 +10993,14 @@ function checkOpListRefs(
         if (entry.op === "if") {
             collectPredicateRefUses(entry.predicate, uses);
         }
-        // forEach selector refs (issue #807): its `controller` player ref is
-        // resolved in the OUTER scope — `$each` is not visible in the selector.
+        // forEach selector refs (issue #807): its `controller` / `owner`
+        // player refs are resolved in the OUTER scope — `$each` is not visible in the selector.
         if (entry.op === "forEach") {
             const select = entry.select;
             if (select && typeof select === "object") {
                 const s = select as Record<string, unknown>;
                 collectRefUses(s.controller, "controller", uses);
+                collectRefUses(s.owner, "owner", uses);
                 // `times` (issue #1368): the count is read ONCE, at construct
                 // entry, in the OUTER scope — a numeric binding made before
                 // the forEach (`counters`' `bindCount`).
@@ -11791,7 +11862,11 @@ function checkRefUses(
 ): void {
     const declared = new Map<string, BindingKind>();
     implicit.forEach((name) => {
-        declared.set(name, "snapshot");
+        // CR 303.4 + CR 702.5d — an Aura enchants an object OR a player, so
+        // `$host` reads as whichever it is attached to: the targets-set
+        // family's "object or player" (`holdsSnapshot` keeps every object
+        // read of it legal).
+        declared.set(name, name === "$host" ? "target" : "snapshot");
     });
     seeded?.forEach((kind, name) => {
         declared.set(name, kind);
@@ -11840,7 +11915,10 @@ function validateOpSchema(
     // you attack this turn, create … Sacrifice them at the beginning of the
     // next end step" (Dalkovan Encampment). So may a dies watch's body (CR
     // 603.7a + CR 700.4): "When it dies this turn, return that card … at the
-    // beginning of the next end step". Every other body stays one level.
+    // beginning of the next end step". So may an end-step body that returns a
+    // card and links it to its source: "put that card onto the battlefield …
+    // Sacrifice it when you lose control of this creature" (CR 603.7a).
+    // Every other body stays one level.
     if (entry.op === "delayedTrigger" && inDelayed === true) {
         errors.push(
             `${at}: delayedTrigger must not nest inside a delayedTrigger body — one scheduling level per script (ADR 0048)`
@@ -12000,7 +12078,8 @@ function validateOpSchema(
             inDelayed === false &&
             (entry.timing === "this-turn-you-attack" ||
                 entry.timing === "this-turn-whenever" ||
-                entry.timing === "dies")
+                entry.timing === "dies" ||
+                entry.timing === "next-end-step")
                 ? "may-schedule-one"
                 : true;
         entry.effects.forEach((op, j) => {

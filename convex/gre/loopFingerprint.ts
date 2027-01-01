@@ -138,6 +138,7 @@ const DELAYED_TIMING_IS_STEP: Record<DelayedTriggerTiming, boolean> = {
     "leaves-battlefield": false,
     dies: false,
     "leaves-battlefield-indefinite": false,
+    "control-lost": false,
     "this-turn-creature-blocks": false,
     "becomes-blocked-by": false,
     "this-turn-creature-deals-combat-damage-to-player": false,
@@ -345,6 +346,7 @@ export const GAME_STATE_SHAPE_RULES: {
     manaProductionColorThisTurn: HASH,
     allCreaturesMustAttack: HASH,
     cantAttackThisTurn: HASH,
+    cantAttackThisCombat: HASH,
     allCreaturesCantBlockThisTurn: HASH,
     abilityResolutionCounts: {
         kind: "new-object-entries",
@@ -364,6 +366,7 @@ export const GAME_STATE_SHAPE_RULES: {
     dayNight: HASH,
     previousTurnActiveSpells: HASH,
     speedTriggeredOnTurn: HASH,
+    lastSpellCastThisTurn: HASH,
     stagedEntries: HASH,
     expectedInput: HASH,
     continuousEffects: {
@@ -415,6 +418,12 @@ export const PLAYER_SHAPE_RULES: {
     cardsPutIntoGraveyardThisTurn: {
         kind: "exclude",
         why: "per-turn arrival tally: monotone within the turn, read only as a lower bound (the `opponent-cards-put-into-graveyard-this-turn` alternative-cost condition)",
+    },
+    // Grows with every lap that discards, and only ever lowers a cost: a
+    // cheaper spell never ends a loop.
+    cardsDiscardedThisTurn: {
+        kind: "exclude",
+        why: "per-turn discard tally: monotone within the turn, read only as a cost reduction (the `cards-discarded-this-turn` census)",
     },
     nontokenCreaturesToGraveyardThisTurn: HASH,
     creaturesDiedUnderControlThisTurn: HASH,

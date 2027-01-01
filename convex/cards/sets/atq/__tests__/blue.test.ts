@@ -136,6 +136,35 @@ describe("Hurkyl's Recall (return all artifacts target player owns to hand, CR 4
         expect(state.players[0].hand.some((c) => c.id === "a1")).toBe(false);
         expect(state.players[1].hand.some((c) => c.id === "a1")).toBe(true);
     });
+
+    it("sweeps what the target OWNS, whoever controls it (CR 108.3)", () => {
+        // p2 owns "stolen", which p1 controls; p2 controls "borrowed", which
+        // p1 owns. Only the owned one goes back.
+        const stolen = makeInstance("64975352-8d35-4d02-94ac-fa0c6ee12409", {
+            id: "stolen",
+            controllerId: "p1",
+            ownerId: "p2",
+        });
+        const borrowed = makeInstance("07793a71-1106-4303-b620-e403bd378020", {
+            id: "borrowed",
+            controllerId: "p2",
+            ownerId: "p1",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { battlefield: [stolen] }),
+                makePlayer("p2", { battlefield: [borrowed] }),
+            ],
+        });
+        pushSpell(state, hurkylsRecall.id, "p1", [
+            { type: "player", id: "p2" },
+        ]);
+        resolveTopOfStack(state);
+        expect(state.players[1].hand.some((c) => c.id === "stolen")).toBe(true);
+        expect(
+            state.players[1].battlefield.some((c) => c.id === "borrowed")
+        ).toBe(true);
+    });
 });
 
 describe("Reconstruction (return artifact card from your graveyard to hand, CR 400.7)", () => {

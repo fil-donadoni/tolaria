@@ -11,8 +11,8 @@
 // convex-test harness (`convex/__tests__/cubes.test.ts`).
 //
 // Cubes are stored by oracle NAME and resolved to the built pool LIVE on every
-// read via `tryGetPlaceableCardByName` (the `nameRegistry` authority): a name with no
-// built `CardDefinition` is dropped, and a card ships into every cube it's
+// read via `placeableCatalogueIdByName` (the name index, no definition built): a
+// name with no built `CardDefinition` is dropped, and a card ships into every cube it's
 // named in with no cube edit and no migration — exactly the banlist model.
 
 import { v } from "convex/values";
@@ -23,7 +23,7 @@ import {
     type MutationCtx,
     type QueryCtx,
 } from "./_generated/server";
-import { tryGetPlaceableCardByName } from "./cards";
+import { placeableCatalogueIdByName } from "./cards/catalogue";
 import { assertIsAdmin } from "./auth";
 import type { ResolveCardByName } from "./formats";
 import { VINTAGE_CUBE_NAMES } from "./cubes/vintageCubeNames";
@@ -94,7 +94,7 @@ export const list = query({
                 name: r.name,
                 count: resolveCubeMembership(
                     r.cardNames,
-                    tryGetPlaceableCardByName
+                    placeableCatalogueIdByName
                 ).length,
             }))
             .sort((a, b) => a.name.localeCompare(b.name));
@@ -113,7 +113,7 @@ export const membership = query({
     handler: async (ctx, { slug }): Promise<string[]> => {
         const row = await loadCube(ctx, slug);
         if (!row) return [];
-        return resolveCubeMembership(row.cardNames, tryGetPlaceableCardByName);
+        return resolveCubeMembership(row.cardNames, placeableCatalogueIdByName);
     },
 });
 

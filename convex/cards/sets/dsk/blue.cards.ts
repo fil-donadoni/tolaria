@@ -3,7 +3,7 @@
 // Modern Scryfall oracle text is authoritative (ADR 0004); canonical
 // name/cost/types/P-T are from Scryfall (id = DSK paper printing).
 
-import { defineCard } from "../../types";
+import { AURA_AFFECTS_HOST, defineCard } from "../../types";
 
 // Enduring Curiosity — {2}{U}{U} Enchantment Creature — Cat Glimmer, 4/3
 // (issue #2085, the DSK "Enduring" cycle; the shared dies-trigger and its
@@ -234,6 +234,46 @@ export const floodpitsDrowner = defineCard(() => ({
                     player: { ref: "$shuffled.owner" },
                 },
             ],
+        },
+    ],
+}));
+
+// Unable to Scream — {U} Enchantment — Aura (issue #14433).
+//
+// "Enchanted creature loses all abilities and is a Toy artifact creature with
+// base power and toughness 0/2 in addition to its other types." — the
+// compiler reads this line; `compiledStaticEffects` is its output verbatim
+// (CR 613.1d type, CR 613.1f ability loss, CR 613.4b base P/T).
+//
+// "As long as enchanted creature is face down, it can't be turned face up." —
+// a CR 101.2 "can't": a `permanent-guard` clause the two battlefield turn-up
+// seams read (`canTurnFaceUp`, `turnFaceUpOnBattlefield`), so neither the
+// special action nor an effect turns the host up. The host is face down
+// whenever those seams ask, which is the "as long as" condition. Two corpus
+// cards print a can't-turn-face-up line, below the hand-tail floor.
+// hand-tail: As long as enchanted creature is face down, it can't be turned face up. (#14433)
+export const unableToScream = defineCard(() => ({
+    id: "7c59e0cd-10a8-4a32-9c0a-a2c6ef1ed9a6",
+    name: "Unable to Scream",
+    rarity: "common",
+    oracleText:
+        "Enchant creature\nEnchanted creature loses all abilities and is a Toy artifact creature with base power and toughness 0/2 in addition to its other types.\nAs long as enchanted creature is face down, it can't be turned face up.",
+    manaCost: { U: 1 },
+    types: ["Enchantment"],
+    subtypes: ["Aura"],
+    targetRequirement: { type: "Creature", count: 1 },
+    compiledStaticEffects: [
+        { kind: "type-add", appliesTo: "host", types: ["Artifact"] },
+        { kind: "subtype-add", appliesTo: "host", subtypes: ["Toy"] },
+        { kind: "ability-loss", appliesTo: "host" },
+        { kind: "pt-set", appliesTo: "host", power: 0, toughness: 2 },
+    ],
+    staticEffects: [
+        {
+            kind: "permanent-guard",
+            id: "unable-to-scream-cant-turn-face-up",
+            applies: AURA_AFFECTS_HOST,
+            cantBeTurnedFaceUp: true,
         },
     ],
 }));

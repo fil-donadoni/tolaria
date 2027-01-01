@@ -192,8 +192,6 @@ describe("hexproof from [quality] + multicolored cast head — refusals (fail-cl
         "Flying, lifelink, hexproof from planeswalkers",
         // A third "and from" is not the CR 702.11f shape.
         "Hexproof from white and from black and from red",
-        // No card prints the "a player casts" multicolored head.
-        "Whenever a player casts a multicolored spell, you gain 1 life.",
     ]) {
         it(`refuses "${line}"`, () => {
             const outcome = compileCard(

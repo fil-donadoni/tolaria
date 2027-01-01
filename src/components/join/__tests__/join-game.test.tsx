@@ -99,12 +99,33 @@ beforeEach(() => {
     useMutationMock.mockReturnValue(joinGame);
 });
 
-function renderJoin(info: unknown, presets: unknown = PRESET_DECKS) {
-    // Two useQuery calls per render, in order: getJoinInfo, then decks.list
-    // (useUserDecks is mocked). Route by call index MODULO 2 so the mapping
-    // stays correct across re-renders (a persistent counter would drift).
-    let call = 0;
-    useQueryMock.mockImplementation(() => (call++ % 2 === 0 ? info : presets));
+type FullPreset = (typeof PRESET_DECKS)[number];
+
+// `decks.list` sends rows without cards (issue #15505); the chosen deck's cards
+// come from `decks.getPreset`, read by slug. `readable: false` leaves that
+// read loading.
+function renderJoin(
+    info: unknown,
+    presets: FullPreset[] = PRESET_DECKS,
+    readable = true
+) {
+    useQueryMock.mockImplementation((_fn: unknown, args: unknown) => {
+        if (args === "skip") return undefined;
+        if (typeof args === "object" && args !== null && "slug" in args) {
+            return readable
+                ? presets.find((p) => p.presetId === args.slug)
+                : undefined;
+        }
+        if (typeof args === "object" && args !== null && "gameId" in args) {
+            return info;
+        }
+        return presets.map(({ cards, sideboard, ...row }) => ({
+            ...row,
+            cards: [],
+            cardCount: cards.length,
+            sideboardCount: sideboard.length,
+        }));
+    });
     return render(<JoinGame gameId={"game-1" as never} />);
 }
 
@@ -158,6 +179,8 @@ describe("JoinGame antechamber", () => {
         expect(arg.gameId).toBe("game-1");
         expect(arg.deck.name).toBe("Mono Red Burn");
         expect(arg.deck.format).toBe("old-school");
+        // The list row carried no cards: they are the by-slug read's.
+        expect(arg.deck.cards).toEqual(PRESET_DECKS[0].cards);
         expect(storeSession).toHaveBeenCalledWith("game-1", "user-2");
         await waitFor(() =>
             expect(navigate).toHaveBeenCalledWith({ to: "/game" })
@@ -175,6 +198,21 @@ describe("JoinGame antechamber", () => {
         expect(joinGame.mock.calls[0][0].deck.cards).toEqual([
             expect.objectContaining({ cardId: "my-counterspell" }),
         ]);
+    });
+
+    it("does not join with a preset whose cards have not loaded", () => {
+        const { getByText, getAllByText } = renderJoin(
+            JOINABLE_INFO,
+            PRESET_DECKS,
+            false
+        );
+        fireEvent.click(getByText("Select"));
+        const joinButton = getAllByText("Join game")
+            .map((n) => n.closest("button"))
+            .filter((b): b is HTMLButtonElement => b !== null)
+            .at(-1)!;
+        fireEvent.click(joinButton);
+        expect(joinGame).not.toHaveBeenCalled();
     });
 
     it("shows a fallback for the caller's own game (no deck picker)", () => {

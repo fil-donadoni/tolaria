@@ -5,6 +5,7 @@ import {
     shardsNeededFor,
     subscribeResidency,
 } from "~/lib/catalogue/definitionShards";
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 
 /** What the board reads to decide whether it may show a snapshot. */
 export interface DefinitionsResidence {
@@ -64,6 +65,7 @@ export function useDefinitionsResident(
             (cause: unknown) => {
                 // Loud: a silent hold is a board that never updates.
                 console.error("definition shards: install failed", cause);
+                reportHandledError(cause, "definition-shards");
                 if (!cancelled)
                     setFailed({
                         key: neededKey,

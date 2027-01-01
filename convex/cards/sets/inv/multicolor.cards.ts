@@ -471,13 +471,8 @@ export const armoredGuardian = defineCard(() => ({
     ],
 }));
 
-// Kangee, Aerie Keeper — {2}{W}{U} Legendary Creature — Bird Wizard, 2/2.
-// "Kicker {X}{2}. Flying. When Kangee enters, if it was kicked, put X
-// feather counters on it. Other Bird creatures get +1/+1 for each feather
-// counter on Kangee." tracked-by: #4507 — the "Kicker {X}{2}" and the kicked
-// ETB's X are expressible since issue #2141 (Verdeloth the Ancient,
-// `inv/green.cards.ts`); what remains is the anthem, a layer 7c buff whose amount
-// scales with the counters on its source.
+// Kangee, Aerie Keeper ships from the compiled lockfile (issue #14063): its
+// anthem counts the feather counters on it (`source-counters`).
 
 // ─────────────────────────────────────────────────────────────────────────
 // lookDistribute destination + bind cluster (issue #1101)
@@ -1128,28 +1123,9 @@ export const smolderingTar = defineCard(() => ({
 // "damage equal to its power" reads them as `{ sacrificed: { read: "power" } }`
 // (CR 608.2h), so a pumped Shade deals its pumped power.
 //
-// Still deferred: Cauldron Dance (#1418), whose engine blocker turned out to
-// be already closed — plain card work now; and Void (#1421 + #2150), which
-// needs two capabilities that do not exist yet.
+// Void and Cauldron Dance have no hand-written definition: the Oracle
+// compiler emits both `ready`.
 // ─────────────────────────────────────────────────────────────────────────
-
-// Cauldron Dance — {4}{B}{R} Instant. "Cast this spell only during combat.
-// Return target creature card from your graveyard to the battlefield. That
-// creature gains haste. Return it to your hand at the beginning of the next
-// end step. You may put a creature card from your hand onto the
-// battlefield. That creature gains haste. Its controller sacrifices it at
-// the beginning of the next end step." tracked-by: #1418 — NOT an engine gap
-// any more, just unwritten. The original note claimed the choice-driven
-// `moveZone(cards, from: "hand", to: "battlefield")` shape had no `bind`, so
-// the just-entered permanent could not be captured for its haste grant +
-// delayed sacrifice. #1151 added exactly that (`gre/effects/validate.ts`
-// gates `bind` on `to: "battlefield"` only — `from` is unconstrained), and
-// **Surprise Deployment** (`pls/white.cards.ts`) ships the identical hand-side
-// clause line for line: `choice(kind: "choose-hand-card", bind)` →
-// `moveZone(cards, from: "hand", to: "battlefield", bind)` →
-// `delayedTrigger(capture)`. Sneak Attack (`usg/red.cards.ts`) is the same shape
-// with the sacrifice flavour of the delayed trigger. The graveyard half was
-// always free (Spinal Embrace, this file). Assembly, not design.
 
 // Pyre Zombie — {1}{B}{R} Creature — Zombie, 2/1 (INV 261). Both halves are
 // Effect Scripts (ADR 0045) over already-exercised Ops.
@@ -1230,20 +1206,6 @@ export const pyreZombie = defineCard(() => ({
         },
     ],
 }));
-
-// Void — {3}{B}{R} Sorcery. "Choose a number. Destroy all artifacts and
-// creatures with mana value equal to that number. Then target player
-// reveals their hand and discards all nonland cards with mana value equal
-// to the number." tracked-by: #4411 — a REF-valued `EffectCardFilter
-// .manaValueEquals`. Two of this card's three blockers are gone: the numeric
-// nomination shipped as the `chooseNumber` Op (issue #1421, PR #3572), and
-// the filtered UNCHOSEN bulk hand discard is `discard { player, filter }`
-// (issue #2713), which funnels through `discardToGraveyard` and so fires CR
-// 614 replacements, `CARD_DISCARDED` and madness (the reason a `moveZone`
-// hand→graveyard sweep was never a workaround). What is still missing is the
-// bridge between them: `manaValueEquals` accepts a literal, `X` or a counter
-// tally but no ref, so neither the battlefield sweep nor the hand sweep can
-// read the number `chooseNumber` bound. One field widening, no new Op.
 
 // ─────────────────────────────────────────────────────────────────────────
 // Free tranche — RG (issue #1078, parent PRD #1063)

@@ -72,11 +72,9 @@ import type {
 import { tryGetCardByName, tryGetDefinition } from "../../cards";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { namedSweepsOf, readAsSweep } from "./namedSweep";
-import {
-    sweepPermanentFilter,
-    targetSlotRequirements,
-    UNREADABLE_SWEEP_FILTER,
-} from "./latentBoard";
+import { sweepScope } from "./sweepScope";
+import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
+import { targetSlotRequirements } from "./targetSlots";
 import { castShape } from "./botReachForm";
 import { etbAbilities } from "./botReachTriggers";
 import {
@@ -92,6 +90,8 @@ import {
     costPose,
     massPumpTrickPose,
     etbAbilityScripts,
+    FILLER_ARTIFACT,
+    FILLER_ENCHANTMENT,
     sorceryLifeGainRace,
     sorceryPumpRace,
     sorceryTapSweepRace,
@@ -196,7 +196,7 @@ function filteredSweepSurplus(def: CardDefinition): string[] {
     const entries = battlefieldForEaches(def, true, selfEnterEffects(def));
     for (let i = 0; i < entries.length; i++) {
         const { select, effects } = entries[i];
-        if (select.controller !== undefined || !removesSomething(effects))
+        if (sweepScope(select) !== undefined || !removesSomething(effects))
             continue;
         // `sweptTypes` already poses a type filter and a missing filter.
         if (select.filter === undefined || select.filter.type !== undefined)
@@ -249,7 +249,7 @@ function creatureSweepSurplus(def: CardDefinition): string {
     const filters: ReturnType<typeof sweepPermanentFilter>[] = [];
     for (let i = 0; i < entries.length; i++) {
         const { select, effects } = entries[i];
-        if (select.controller !== undefined || !removesSomething(effects))
+        if (sweepScope(select) !== undefined || !removesSomething(effects))
             continue;
         if (!selectsCreatures(select)) continue;
         const filter = sweepPermanentFilter(select.filter);
@@ -356,7 +356,7 @@ function sweptTypes(def: CardDefinition): ReadonlySet<SweepableType> {
     const entries = battlefieldForEaches(def, true, selfEnterEffects(def));
     for (let i = 0; i < entries.length; i++) {
         const { select, effects } = entries[i];
-        if (select.controller !== undefined || !removesSomething(effects))
+        if (sweepScope(select) !== undefined || !removesSomething(effects))
             continue;
         const named =
             select.filter === undefined
@@ -412,7 +412,7 @@ function reachesOpponentSide(
     def: CardDefinition,
     select: BattlefieldForEach["select"]
 ): boolean {
-    const controller = select.controller;
+    const controller = sweepScope(select);
     if (controller === undefined || controller === "opponent") return true;
     if (typeof controller !== "object" || !("target" in controller))
         return false;
@@ -1021,13 +1021,6 @@ const DEFAULT_STACK_POSE: StackPose = {
     cards: [],
     stack: [{ kind: "spell", name: FILLER_CREATURE, controller: "opp" }],
 };
-/** An artifact, for artifact targets. NOT a noncreature one: Ornithopter is
- *  an artifact CREATURE, so a surplus of it is a surplus of bodies too. */
-const FILLER_ARTIFACT = "Ornithopter";
-/** A global enchantment, for enchantment targets. It gives its controller's
- *  untapped creatures +0/+2, so it is not inert to a toughness shrink and the
- *  shrink pose leaves it out ({@link shrinksEveryCreature}). */
-const FILLER_ENCHANTMENT = "Castle";
 /** The global enchantment an ENCHANTMENT sweep is posed against instead
  *  (issue #6030): one whose loss changes nothing but the permanent itself.
  *  Castle's +0/+2 is a buff the sweep itself removes, so under CR 704.5g a

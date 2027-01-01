@@ -4067,7 +4067,7 @@ describe("validateEffectScript — delayedTrigger Op (CR 603.7, ADR 0048)", () =
                 effects: [
                     {
                         op: "delayedTrigger",
-                        timing: "next-end-step",
+                        timing: "next-upkeep",
                         oracleText: "x",
                         effects: [
                             {
@@ -5573,10 +5573,64 @@ describe("validateEffectScript — moveZone fromZones/filter shape (issue #1104)
                     {
                         op: "moveZone",
                         player: { target: 0 },
-                        fromZones: ["graveyard", "hand", "library"],
+                        fromZones: ["graveyard", "hand"],
                         filter: { name: { ref: "$chosen" } },
                         to: "exile",
                     } as EffectOp,
+                ],
+            })
+        );
+        expect(errors).toEqual([]);
+    });
+
+    it("refuses a library leg: a library is searched (CR 701.23b)", () => {
+        const errors = validateEffectScript(
+            host({
+                effects: [
+                    {
+                        op: "moveZone",
+                        player: { target: 0 },
+                        fromZones: ["graveyard", "library"],
+                        filter: { name: "Bear" },
+                        to: "exile",
+                    } as EffectOp,
+                ],
+            })
+        );
+        expect(errors.join("\n")).toContain(
+            '"fromZones" may not list "library"'
+        );
+    });
+
+    it("accepts a bindAll on the sweep and reads it as a picks binding", () => {
+        const errors = validateEffectScript(
+            host({
+                effects: [
+                    {
+                        op: "moveZone",
+                        player: { target: 0 },
+                        fromZones: ["graveyard"],
+                        filter: { type: "Creature" },
+                        to: "exile",
+                        bindAll: "$exiled",
+                    },
+                    {
+                        op: "if",
+                        predicate: { picksNonEmpty: { ref: "$exiled" } },
+                        then: [
+                            {
+                                op: "choice",
+                                kind: "search-library",
+                                player: "controller",
+                                zone: "library",
+                                zoneOwnerId: { target: 0 },
+                                filter: { name: { ref: "$exiled" } },
+                                count: { min: 0, max: 999 },
+                                prompt: "Search.",
+                                bind: "$found",
+                            },
+                        ],
+                    },
                 ],
             })
         );
@@ -8333,7 +8387,7 @@ describe("Effect Script value: sum shape + ref family (CR 122 / 404)", () => {
 // ---------------------------------------------------------------------------
 
 /** A graveyard-set forEach whose body sweeps a zone by its member's own name —
- *  Haunting Echoes' shape, parametrized on the `name` ref under test. */
+ *  a same-name sweep, parametrized on the `name` ref under test. */
 const sweepByBoundName = (ref: string): EffectOp[] => [
     {
         op: "forEach",
@@ -8342,7 +8396,7 @@ const sweepByBoundName = (ref: string): EffectOp[] => [
             {
                 op: "moveZone",
                 player: { target: 0 },
-                fromZones: ["library"],
+                fromZones: ["hand"],
                 filter: { name: { ref } },
                 to: "exile",
             },
@@ -8372,7 +8426,7 @@ describe("validateEffectScript — $<binding>.name snapshot name ref (issue #271
                         {
                             op: "moveZone",
                             player: { target: 1 },
-                            fromZones: ["library"],
+                            fromZones: ["hand"],
                             filter: { name: { ref: "$gone.name" } },
                             to: "exile",
                         },
@@ -8406,7 +8460,7 @@ describe("validateEffectScript — $<binding>.name snapshot name ref (issue #271
                     {
                         op: "moveZone",
                         player: { target: 0 },
-                        fromZones: ["library"],
+                        fromZones: ["hand"],
                         filter: { name: { ref: "$picked.name" } },
                         to: "exile",
                     },
@@ -8739,6 +8793,42 @@ describe("validateEffectScript — moveZone bindCount (whole-zone number binding
             })
         );
         expect(targeted.join("\n")).toMatch(
+            /"bindCount" is only valid for the whole-zone bulk mode/
+        );
+    });
+
+    it("accepts `bindCount` on the `cards` shape to a plain zone, refuses it onto the battlefield (CR 608.2c)", () => {
+        const picked = (to: string) =>
+            validateEffectScript(
+                host({
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "choose-exile-card",
+                            player: "controller",
+                            zone: "exile",
+                            count: 1,
+                            prompt: "Choose.",
+                            bind: "$c",
+                        },
+                        {
+                            op: "moveZone",
+                            cards: { ref: "$c" },
+                            player: "controller",
+                            from: "exile",
+                            to,
+                            bindCount: "$n",
+                        },
+                        {
+                            op: "draw",
+                            player: "controller",
+                            count: { ref: "$n" },
+                        },
+                    ],
+                } as never)
+            );
+        expect(picked("graveyard")).toEqual([]);
+        expect(picked("battlefield").join("\n")).toMatch(
             /"bindCount" is only valid for the whole-zone bulk mode/
         );
     });
@@ -10307,5 +10397,44 @@ describe("validateEffectScript — attach.attachment reads an object position (C
                 })
             )
         ).toEqual([]);
+    });
+});
+
+// CR 702.5d — an Aura enchants an object OR a player, so the ability site's
+// `$host` reads as a player in a player position ("enchanted player loses 1
+// life") as well as an object; any other snapshot binding does not.
+describe("$host in a player position (CR 702.5d)", () => {
+    it("a bare $host player ref validates at an ability site", () => {
+        expect(
+            validateAbilityEffectScript(
+                host({
+                    effects: [
+                        {
+                            op: "loseLife",
+                            player: { ref: "$host" },
+                            amount: 1,
+                        },
+                    ],
+                }),
+                "Test Card"
+            )
+        ).toEqual([]);
+    });
+
+    it("a bare $source player ref still does not", () => {
+        expect(
+            validateAbilityEffectScript(
+                host({
+                    effects: [
+                        {
+                            op: "loseLife",
+                            player: { ref: "$source" },
+                            amount: 1,
+                        },
+                    ],
+                }),
+                "Test Card"
+            )
+        ).not.toEqual([]);
     });
 });

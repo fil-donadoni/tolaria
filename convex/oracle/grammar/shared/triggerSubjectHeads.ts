@@ -9,7 +9,7 @@
  *    (CR 603.10a: a leaves-the-battlefield head looks back at it). A subject
  *    printing a narrowing outside them is refused, never lowered to a filter
  *    that fails closed against an event lacking the field (the entered event
- *    carries no colour, the died event no token flag, the tapped event
+ *    carries no colour, the died event no colour, the tapped event
  *    neither).
  *  - `scopes` — the subject scopes the engine head takes.
  *  - `creatureNoun` — the verb happens only to creatures (CR 508.3a
@@ -242,8 +242,9 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
     SubjectVerb
 >([
     // CR 603.6a — the entering permanent, by its type line, token status
-    // (CR 111.1), power (CR 208.1), mana value (CR 202.3) and keywords
-    // (CR 702.1d), as `emitPermanentEntered` snapshots them.
+    // (CR 111.1), colours (CR 105.2), power (CR 208.1), mana value
+    // (CR 202.3) and keywords (CR 702.1d), as `emitPermanentEntered`
+    // snapshots them.
     [
         "enters",
         {
@@ -251,6 +252,8 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
                 "types",
                 "subtypes",
                 "isToken",
+                "colors",
+                "excludeColors",
                 "powerAtLeast",
                 "powerAtMost",
                 "manaValueAtLeast",
@@ -279,15 +282,16 @@ const SUBJECT_VERBS: ReadonlyMap<string, SubjectVerb> = new Map<
         },
     ],
     // CR 700.4 + CR 603.6c — "dies": the engine's event is `CREATURE_DIED`,
-    // which snapshots the creature's types, subtypes, power and keywords
-    // (CR 603.10a); the creature type is the event's own, so it is dropped
-    // from the filter.
+    // which snapshots the creature's types, subtypes, token status
+    // (CR 111.1), power and keywords (CR 603.10a); the creature type is the
+    // event's own, so it is dropped from the filter.
     [
         "dies",
         {
             fields: new Set<SubjectFilterKey>([
                 "types",
                 "subtypes",
+                "isToken",
                 "powerAtLeast",
                 "powerAtMost",
                 "requireAbility",

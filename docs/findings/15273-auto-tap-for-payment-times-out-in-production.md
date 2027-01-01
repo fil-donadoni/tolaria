@@ -1,7 +1,8 @@
 ---
 title: autoTapForPayment passes Convex's 1 s limit in production
 discoveredBy: 15273
-status: draft
+status: triaged
+issue: 15345
 confidence: high
 ---
 

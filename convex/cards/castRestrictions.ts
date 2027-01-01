@@ -32,6 +32,7 @@ import type {
     CardType,
     CastCondition,
     CastCountCapRelation,
+    Color,
     PermanentView,
     StaticCastCountCap,
     StaticCastManaValueLock,
@@ -153,6 +154,10 @@ export interface CastRestrictionStateView extends SplitSecondStackView {
         playerId: string;
         cardTypes?: readonly CardType[];
     }>;
+    /** CR 601.2i — the colours of the spell most recently cast this turn,
+     *  read by a `cast-shared-color-lock`. Absent: no spell yet this turn.
+     *  Survives the wire projection (`projectPublicState` spreads it). */
+    lastSpellCastThisTurn?: { readonly colors: readonly Color[] };
 }
 
 /** Scans EVERY permanent on the battlefield for `cast-timing-lock` static
@@ -508,6 +513,12 @@ export function castProhibitionReason(
                     }
                     continue;
                 }
+                if (effect.kind === "cast-shared-color-lock") {
+                    if (castSharesColorWithLastSpell(spell, state)) {
+                        return effect.oracleText;
+                    }
+                    continue;
+                }
                 if (effect.kind !== "cast-restriction") continue;
                 if (
                     effect.forbids(
@@ -554,6 +565,19 @@ function countLandsControlledBy(
             ).length,
         0
     );
+}
+
+/** CR 601.3 + CR 105.2 — whether `spell` shares a colour with the spell most
+ *  recently cast this turn, as a `cast-shared-color-lock` asks. No spell yet
+ *  this turn shares nothing; a colourless object has no colour to share
+ *  (CR 105.2c). */
+export function castSharesColorWithLastSpell(
+    spell: PermanentView,
+    state: CastRestrictionStateView
+): boolean {
+    const last = state.lastSpellCastThisTurn?.colors;
+    if (last === undefined || last.length === 0) return false;
+    return CAST_RESTRICTION_CTX.getColors(spell).some((c) => last.includes(c));
 }
 
 /** CR 601.3 — whether `lock` (a `cast-mana-value-lock` static on `source`)

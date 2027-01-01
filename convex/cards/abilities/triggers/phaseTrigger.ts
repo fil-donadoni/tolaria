@@ -276,6 +276,13 @@ function resolveScopeFromCtx(
     // factory refuses anything else), which never reaches this path.
     if (typeof scope === "object") return null;
     if (scope === "your") return ctx.controller;
+    // CR 702.5d — the player the Aura is attached to, read live.
+    if (scope === "enchanted-player") {
+        const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
+        return hostId !== undefined && ctx.apNapOrder().includes(hostId)
+            ? hostId
+            : null;
+    }
     if (scope === "host-controller") {
         const hostId = ctx.getAttachedTo(ctx.sourceInstanceId);
         if (!hostId) return null;
@@ -304,7 +311,11 @@ function resolveScopeAtResolve(
     if (typeof scope === "object") return null;
     if (scope === "each") return event.activePlayerId;
     if (scope === "your") return ctx.controller;
-    if (scope === "opponents" || scope === "chosen-player")
+    if (
+        scope === "opponents" ||
+        scope === "chosen-player" ||
+        scope === "enchanted-player"
+    )
         return event.activePlayerId;
     // host-controller: re-fetch host at resolve time (CR 603.10 LKI applies
     // to the source, not the target — the host's controller may have changed

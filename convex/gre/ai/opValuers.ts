@@ -49,6 +49,7 @@ import type {
     SweepOutcome,
 } from "./grounding";
 import { contextFreeGrounding, isEachPlayerRef } from "./grounding";
+import { withOwnAnnouncement } from "./targetSlots";
 import { namedSweepOf, namedSweepsOf, readAsSweep } from "./namedSweep";
 import {
     blinkReturnedBindings,
@@ -2292,6 +2293,20 @@ const chooseNumber: Valuer<"chooseNumber"> = () => {
     return ZERO_OP_VALUE;
 };
 
+const bidLife: Valuer<"bidLife"> = (op, ctx) => {
+    // A life bidding (issue #15477): what the controller stands to win is the
+    // `if` arm reading the boolean binding (a `counter`), valued by that arm's
+    // own Ops. What winning costs is life: at least the opening bid, the one
+    // amount a context-free walker can state — the rival's tops are the
+    // rival's to choose, and each one they make is life they pay instead.
+    // Priced as `loseLife` prices a life cost of the caster's own.
+    const amount = Math.max(0, op.openingBid);
+    return {
+        points: priced(ctx, "lifeSwing", -amount),
+        tags: ["lifeSwing", "self-cost"],
+    };
+};
+
 const coinFlipSeries: Valuer<"coinFlipSeries"> = () => {
     // CR 705 (issue #3813, ADR 0144) — the series only BINDS counts: it spends
     // no resource, moves no object and changes no life total. Its whole
@@ -2581,7 +2596,9 @@ const moveZone: Valuer<"moveZone"> = (op, ctx, scope) => {
  *  The `controllerOf` shape names the controller of the object the script
  *  acts on — read, like every removal's victim, as the opponent's when nothing
  *  is chosen yet; an announced player slot keeps the caster's own assumption
- *  ("target player creates", most often the caster). */
+ *  ("target player creates", most often the caster) unless its requirement
+ *  confines it to opponents, which the grounding answers
+ *  (`withAnnouncedOpponents`). */
 function recipientSign(ref: EffectPlayerRef, ctx: GroundingContext): 1 | -1 {
     const assumption =
         typeof ref === "object" && "controllerOf" in ref ? "opponent" : "self";
@@ -2975,12 +2992,22 @@ const choiceOp: Valuer<"choice"> = () => {
 // the body; passing nothing at all would drop the attribution for a body that
 // captures the picks ref under a new name. The body's OWN `choice` Ops
 // accumulate on top, as at any other level.
+//
+// A `control-lost` watch ("Sacrifice it when you lose control of this
+// creature", CR 603.7a) fires only on a steal or the source leaving — an event
+// no static reading can foresee — so its body is not charged to the return it
+// is linked to.
 const delayedTrigger: Valuer<"delayedTrigger"> = (op, ctx, scope) =>
-    restoresWatchedObject(op) || blinksWatchedAttacker(op)
+    op.timing === "control-lost" ||
+    restoresWatchedObject(op) ||
+    blinksWatchedAttacker(op)
         ? ZERO_OP_VALUE
         : valueEffectScript(
               op.effects,
-              withCapturedSourceAliases(ctx, op.capture),
+              withCapturedSourceAliases(
+                  withOwnAnnouncement(ctx, op),
+                  op.capture
+              ),
               withCapturedScopeAliases(scope, op.capture)
           );
 
@@ -3078,7 +3105,7 @@ function blinksWatchedAttacker(
 const reflexiveTrigger: Valuer<"reflexiveTrigger"> = (op, ctx, scope) =>
     valueEffectScript(
         op.effects,
-        withCapturedSourceAliases(ctx, op.capture),
+        withCapturedSourceAliases(withOwnAnnouncement(ctx, op), op.capture),
         withCapturedScopeAliases(scope, op.capture)
     );
 
@@ -4154,6 +4181,11 @@ function casterDecidesOrder(
 
 const setColor: Valuer<"setColor"> = () => ZERO_OP_VALUE;
 
+// A text change (CR 612.1, layer 3) is the colour change's sibling: it only
+// re-aims ANOTHER effect's words (protection, a landwalk, a colour-matters
+// filter), so it carries no material worth of its own.
+const addTextChange: Valuer<"addTextChange"> = () => ZERO_OP_VALUE;
+
 const setSubtype: Valuer<"setSubtype"> = () => ZERO_OP_VALUE;
 
 // A card-type SET (CR 205.1a layer 4) carries no material worth on its own —
@@ -4353,6 +4385,7 @@ export const OP_VALUERS: {
     forage,
     payVariableMana,
     chooseNumber,
+    bidLife,
     coinFlipSeries,
     sacrifice,
     moveZone,
@@ -4454,6 +4487,7 @@ export const OP_VALUERS: {
     lookHand,
     scryReorder,
     setColor,
+    addTextChange,
     setSubtype,
     setCardTypes,
     addCardType,
@@ -4971,6 +5005,11 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // recipient and a sign, but it belongs to the Op that reads the binding,
     // which carries its own row.
     chooseNumber: "neutral",
+    // A life bidding (issue #15477) takes life only from a bidder who CHOSE
+    // the high bid, and names no recipient a redirect could swap: both
+    // bidders act for themselves. The stake it decides has its sign on the
+    // Op the `if` arm runs (a `counter`), which carries its own row.
+    bidLife: "neutral",
     // CR 705 (issue #3813) — flipping coins hands the flipper nothing and
     // takes nothing from them: no card, life, object or resource moves. The
     // counts it binds have a recipient and a sign only through the Op that
@@ -5105,6 +5144,12 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // (protection, a colour-matters filter), and the sign belongs to that
     // effect, not to the recolouring.
     setColor: "neutral",
+    // CR 612.1 layer 3 — a text change re-aims the words of the target's own
+    // abilities, and the same Op both arms (your protection now reads the
+    // opponent's colour) and disarms (their Circle of Protection now names a
+    // colour nobody plays): the direction is the chooser's word pick at
+    // resolution, which no per-slot sign can see.
+    addTextChange: "neutral",
     // CR 613.1d/613.1g layers 4 and 7b — animating a land arms it to attack
     // (a gift) and simultaneously exposes it to creature removal and summoning
     // sickness (an attack). Both are shipped, live plays.

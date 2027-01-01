@@ -116,6 +116,27 @@ describe("modal trigger cardinality — the announcement (CR 603.3c)", () => {
         expect(state.pendingChoices ?? []).toHaveLength(0);
     });
 
+    it('"choose up to one" offers no mode as an answer, and no mode removes the ability (CR 700.2b)', () => {
+        const { state } = modalBoard(
+            modalTriggerCard({ min: 0, max: 1 }, [MODES[0], MODES[3]])
+        );
+        expect(raiseTriggerTargetSelection(state)).toBe(true);
+        expect(state.pendingChoices![0].count).toEqual({ min: 0, max: 1 });
+        expect(legalActions(state)).toHaveLength(3);
+        submit(state, []);
+        expect(state.stack).toHaveLength(0);
+    });
+
+    it('"choose up to one" with no choosable mode removes the ability unprompted (CR 603.3c)', () => {
+        // No creature anywhere: neither `tap` nor `untap` can be chosen.
+        const { state } = modalBoard(
+            modalTriggerCard({ min: 0, max: 1 }, [MODES[1], MODES[2]])
+        );
+        expect(raiseTriggerTargetSelection(state)).toBe(false);
+        expect(state.stack).toHaveLength(0);
+        expect(state.pendingChoices ?? []).toHaveLength(0);
+    });
+
     it("a range offers every size within it", () => {
         const { state } = modalBoard(
             modalTriggerCard({ min: 1, max: 2 }, [MODES[0], MODES[3]])

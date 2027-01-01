@@ -2,6 +2,8 @@
 // the layout map; the only mid-drag mutation is its transform (stable DOM node,
 // so pointer capture is never dropped). Transform transitions when settling
 // into a zone, snaps instantly while dragging.
+import { tryGetDefinition } from "@convex/cards";
+import CardPreview from "~/components/cards/card-preview";
 import usePrintedFaceSource from "~/hooks/usePrintedFaceSource";
 import type { CardInstance } from "~/types/game";
 import { CARD_W, CARD_H } from "./layout";
@@ -47,23 +49,29 @@ export default function PileCard({
                     : "default",
             }}
         >
-            <img
-                ref={slotRef}
-                data-card-face="printed"
-                {...(attrs ?? {})}
-                onError={onError}
-                alt=""
-                draggable={false}
-                className="pointer-events-none select-none card-corner border border-border object-cover shadow-md"
-                style={{
-                    ...attrs?.style,
-                    width: CARD_W,
-                    height: CARD_H,
-                    boxShadow: dragging
-                        ? "0 12px 28px rgba(0,0,0,0.6)"
-                        : undefined,
-                }}
-            />
+            <CardPreview
+                cardId={defId}
+                cardName={tryGetDefinition(defId)?.name ?? defId}
+                cardInstance={card}
+            >
+                <img
+                    ref={slotRef}
+                    data-card-face="printed"
+                    {...(attrs ?? {})}
+                    onError={onError}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none select-none card-corner border border-border object-cover shadow-md"
+                    style={{
+                        ...attrs?.style,
+                        width: CARD_W,
+                        height: CARD_H,
+                        boxShadow: dragging
+                            ? "0 12px 28px rgba(0,0,0,0.6)"
+                            : undefined,
+                    }}
+                />
+            </CardPreview>
         </div>
     );
 }

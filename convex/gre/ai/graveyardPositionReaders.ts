@@ -4,15 +4,17 @@
 //
 // The CLASS, never a card (ADR 0102): a reader is detected off the structured
 // `fullText` field of its layer-1 definition (CR 612.6, `gre/fullText.ts`),
-// never a name. Today that family is `from: "controller-graveyard-top"`; a
-// second axis of readers (a "creature cards above it" count, a last-exiled
-// reader) joins by widening `readTypesOf`, not by a registry row.
+// never a name. The reads come from `graveyardOrderReadsOf`
+// (`cards/graveyardOrder.ts`), the one definition of an order reader the
+// CR 404.3 prompt gate shares; this detector keeps its `top-full-text` family.
+// A second family joins by reading another read kind, not by a registry row.
 //
 // `copiableDefId` is deliberate: a reader already presenting another card's
 // text carries that card's id in `card.card.id`, and only the anchor still
 // says it is a reader.
 
-import type { CardType, FullTextEffect } from "../../cards/types";
+import type { CardType } from "../../cards/types";
+import { graveyardOrderReadsOf } from "../../cards/graveyardOrder";
 import { declaresFullTextEffect, tryGetDefinition } from "../../cards";
 import { copiableDefId } from "../fullText";
 import type { CardInstanceState } from "../state";
@@ -33,24 +35,26 @@ export type ReaderBoard = {
     }>;
 };
 
-/** The card types `effect` wants on top of its controller's graveyard. */
-function readTypesOf(effect: FullTextEffect): CardType[] {
-    return effect.from === "controller-graveyard-top"
-        ? [effect.requiresType]
-        : [];
-}
-
-/** The `fullText` effect `card` carries on its layer-1 text, if any (a
- *  face-down reader reads nothing, CR 708.2). */
-function readerEffectOf(card: ReaderCard): FullTextEffect | undefined {
-    if (card.faceDown) return undefined;
+/** The card types `card`'s layer-1 text wants on top of its controller's
+ *  graveyard: its `top-full-text` order reads (`graveyardOrderReadsOf`, the
+ *  one definition of an order reader the CR 404.3 prompt gate shares). A
+ *  face-down reader reads nothing (CR 708.2). */
+function topReadTypesOf(card: ReaderCard): CardType[] {
+    if (card.faceDown) return [];
     const layer1Id = copiableDefId({
         card: card.card as Record<string, unknown>,
         fullTextAnchor: card.fullTextAnchor,
     });
-    return declaresFullTextEffect(layer1Id)
-        ? tryGetDefinition(layer1Id)?.fullText
-        : undefined;
+    if (!declaresFullTextEffect(layer1Id)) return [];
+    const def = tryGetDefinition(layer1Id);
+    if (!def) return [];
+    const out: CardType[] = [];
+    const reads = graveyardOrderReadsOf(def);
+    for (let i = 0; i < reads.length; i++) {
+        const read = reads[i];
+        if (read.kind === "top-full-text") out.push(read.requiresType);
+    }
+    return out;
 }
 
 /** The card types the readers `playerId` controls want on top of
@@ -67,9 +71,7 @@ export function graveyardTopReadTypes(
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
         if (card.controllerId !== playerId) continue;
-        const effect = readerEffectOf(card);
-        if (!effect) continue;
-        const typeList = readTypesOf(effect);
+        const typeList = topReadTypesOf(card);
         for (let j = 0; j < typeList.length; j++) {
             const type = typeList[j];
             out.add(type);

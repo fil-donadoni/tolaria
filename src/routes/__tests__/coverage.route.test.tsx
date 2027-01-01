@@ -3,7 +3,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import coverage from "../../../data/corpus-coverage.json";
-import { completePercent } from "~/lib/corpusCoverage";
+import {
+    COVERAGE_ROWS,
+    completeCount,
+    completePercent,
+    formatCount,
+} from "~/lib/corpusCoverage";
 import CoverageRoute from "../coverage.route";
 
 const { useQuery } = vi.hoisted(() => ({ useQuery: vi.fn() }));
@@ -56,6 +61,36 @@ describe("CoverageRoute", () => {
         expect(getByText("Premodern")).toBeTruthy();
     });
 
+    /** Everything the counts panels say, the admin list left out. */
+    function countsText(): string {
+        const { container } = render(<CoverageRoute />);
+        container.querySelector("[data-corpus-bot-gaps]")?.remove();
+        return container.textContent ?? "";
+    }
+    const BREAKDOWN = /by hand|from the card's text|playable/i;
+
+    it.each([
+        ["a non-admin", {}],
+        ["a user still loading", undefined],
+    ])("shows %s how many cards are complete, not how", (_who, user) => {
+        signedInAs(user);
+        const text = countsText();
+        for (const counts of [coverage.total, ...coverage.formats])
+            expect(text).toContain(
+                `${formatCount(completeCount(counts))}/${formatCount(counts.cards)} cards`
+            );
+        expect(text).not.toMatch(BREAKDOWN);
+    });
+
+    it("shows an admin where the cards stand", () => {
+        signedInAs({ isAdmin: true });
+        const text = countsText();
+        for (const { label } of COVERAGE_ROWS) expect(text).toContain(label);
+        expect(text).toContain(
+            `${formatCount(coverage.formats[0].handWritten)} by hand`
+        );
+    });
+
     it.each([
         ["a non-admin", {}],
         ["a user still loading", undefined],
@@ -66,20 +101,37 @@ describe("CoverageRoute", () => {
         expect(asked()).not.toContain("listBotGaps");
     });
 
-    it("lists the gaps by reason for an admin, and filters by name", () => {
+    it("gives an admin one tab per reason, showing one reason at a time", () => {
         signedInAs({ isAdmin: true });
-        const { container, getByLabelText, queryByText } = render(
+        const { getAllByRole, getByRole, queryByText } = render(
             <CoverageRoute />
         );
-        expect(
-            container.querySelector('[data-bot-gap-cause="never-chosen"]')
-                ?.textContent
-        ).toContain("Jump");
+        expect(getAllByRole("tab").map((t) => t.textContent)).toEqual([
+            "Never chosen1",
+            "No test position1",
+        ]);
+        expect(getByRole("tabpanel").textContent).toContain("Jump");
+        expect(queryByText("Camouflage")).toBeNull();
+        fireEvent.click(getByRole("tab", { name: /No test position/ }));
+        expect(getByRole("tabpanel").textContent).toContain("Camouflage");
+        expect(queryByText("Jump")).toBeNull();
+    });
+
+    it("keeps every tab while searching, each with its matches", () => {
+        signedInAs({ isAdmin: true });
+        const { getAllByRole, getByLabelText, getByRole } = render(
+            <CoverageRoute />
+        );
         fireEvent.change(getByLabelText("Search cards by name"), {
             target: { value: "camo" },
         });
-        expect(queryByText("Jump")).toBeNull();
-        expect(queryByText("Camouflage")).toBeTruthy();
+        expect(getAllByRole("tab").map((t) => t.textContent)).toEqual([
+            "Never chosen0",
+            "No test position1",
+        ]);
+        expect(getByRole("tabpanel").textContent).toContain(
+            "No card matches in this tab."
+        );
     });
 });
 

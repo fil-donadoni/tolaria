@@ -127,6 +127,7 @@ import { payAlternativeCostHandChoice } from "./activation";
 import {
     altCostGraveyardExileCards,
     buildAlternativeCostHandChoice,
+    withAnnouncedX,
     getAlternativeCost,
 } from "./alternativeCost";
 import {
@@ -169,6 +170,7 @@ import { recordsManaSpentToCast } from "../cards/entersWith";
 import {
     applyTapPlanInSearch,
     searchCastManaSpent,
+    searchCastManaSpentByColor,
     searchRestrictedXManaOwedStamp,
 } from "./searchTapPlan";
 import { applyStandaloneManaInSearch } from "./ai/decisionCostMana";
@@ -527,14 +529,20 @@ export function applyAlternativeCostHandLegForSearch(
     state: GameState,
     playerId: string,
     spell: CardInstanceState,
-    alternativeCostId: string | undefined
+    alternativeCostId: string | undefined,
+    /** CR 107.3a — the X the Move announced, read by a hand leg naming it. */
+    chosenX?: number
 ): boolean {
     if (alternativeCostId === undefined) return true;
     const def = tryGetDefinition((spell.card as { id?: string }).id ?? "");
     const alt = getAlternativeCost(def ?? undefined, alternativeCostId);
     if (!alt?.hand) return true;
     const player = getPlayer(state, playerId);
-    const choice = buildAlternativeCostHandChoice(player, alt, spell.id);
+    const choice = buildAlternativeCostHandChoice(
+        player,
+        withAnnouncedX(alt, chosenX),
+        spell.id
+    );
     if (!choice) return true;
     const picks =
         choice.pickedCardIds ?? pickAlternativeHandCost(player, choice);
@@ -1706,6 +1714,11 @@ export function commitCastInSearch(
                       : undefined
               )
             : undefined;
+    const manaSpentByColor = searchCastManaSpentByColor(
+        state,
+        playerId,
+        move.tapPlan
+    );
     const restrictedXManaOwedStamp = preCastSpell
         ? searchRestrictedXManaOwedStamp(
               state,
@@ -1777,7 +1790,8 @@ export function commitCastInSearch(
             state,
             playerId,
             preCastSpell,
-            move.alternativeCostId
+            move.alternativeCostId,
+            move.chosenX
         )
     ) {
         return null;
@@ -2105,7 +2119,7 @@ export function commitCastInSearch(
     // (issue #1343) and the lifetime `spellsCastThisGame` (issue #790) count in
     // the search at all, and what puts a keyword-synthesized or self-scoped
     // cast trigger on the stack ABOVE the spell (`collectCastTriggers`).
-    emitSpellCastEvent(state, stackItem);
+    emitSpellCastEvent(state, stackItem, undefined, manaSpentByColor);
     // CR 603.3 — flush the battlefield-watching cast triggers the event just
     // queued before the caller moves on: a drain can reach two consecutive
     // passes and start resolving the very spell whose trigger has not been

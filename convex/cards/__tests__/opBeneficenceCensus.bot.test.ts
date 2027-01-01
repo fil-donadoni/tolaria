@@ -251,9 +251,16 @@ const NEUTRAL_ROWS = [
     // (Ashnod's Transmogrant beside `counters`) were complete before it.
     "addCardType",
     "addSubtype",
+    // CR 612.1 — a NEW Op (issue #2763), not a re-signed one: the scripts it
+    // completes are Crystal Spray's and Balduvian Shaman's own, both closures
+    // or stubs before it.
+    "addTextChange",
     "animate",
     "attach",
     "becomeCopy",
+    // issue #15477 — a NEW Op, not a re-signed one: the one script it
+    // completes is Mages' Contest's, unparsed before it.
+    "bidLife",
     "captureBinding",
     "chooseCreatureType",
     "chooseLandType",

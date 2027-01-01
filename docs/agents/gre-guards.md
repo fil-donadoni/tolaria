@@ -412,7 +412,12 @@ Safety is per-site instead:
   forwards a caller-supplied value (the generic `requestChoice` plumbing —
   the CALLER already did the visibility check) or derives it for an
   as-enters staged choice (`presentedDefId`, always a public zone
-  transition, CR 303.4f).
+  transition, CR 303.4f). The `mayPay` Op pins the permanent its gated
+  branch acts on through an `$event` ref (`subjectInstanceId` to light it on
+  the board, `subjectCardId` for the name and image); a face-down permanent
+  yields no `subjectCardId` (`getPublicCardIdentity`, zone `"battlefield"`).
+  The stack row reads the same derivation (`gre/eventObjectSubject.ts`,
+  `SlimStackItem.eventSubject`).
 - **Guard, mechanical, Guard-B-shaped**:
   `convex/gre/__tests__/subjectCardIdProducers.test.ts` fails CI the moment
   an unaudited SITE assigns `subjectCardId` — scans every non-test file under

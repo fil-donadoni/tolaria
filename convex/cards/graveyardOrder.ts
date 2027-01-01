@@ -8,6 +8,8 @@
 // `GameState` (the activateAbility mutation), and both `PermanentView` and a
 // raw `CardInstanceState` as the self object.
 
+import type { CardDefinition, CardType } from "./types";
+
 /** Number of Creature cards stacked ABOVE `self` in its owner's graveyard
  *  (CR 404.2 — the pile keeps its order, so "above" is a higher index; read by
  *  "three or more creature cards above this card"). Returns 0 when
@@ -117,4 +119,105 @@ export function graveyardSize(
     return (
         state?.players.find((p) => p.id === playerId)?.graveyard?.length ?? 0
     );
+}
+
+// ---------------------------------------------------------------------------
+// Order readers (CR 404.2)
+// ---------------------------------------------------------------------------
+
+/** One way a card's text depends on WHERE a card sits in a graveyard pile
+ *  (CR 404.2 — the pile keeps its order), as read off its structured
+ *  definition:
+ *   - `top-full-text`: "as long as the top card of your graveyard is a
+ *     <type> card, this has its full text" (`fullText`, CR 612.6);
+ *   - `position-selector`: an effect or cost acting on the top or bottom
+ *     card(s) of a graveyard (`zone: "graveyard"` + `position`, the
+ *     alternative cost's `graveyard.position`);
+ *   - `cards-above`: a condition counting the creature cards above the card
+ *     itself (`graveyard-creature-above`, `graveyard-creature-cards-above`);
+ *   - `declared`: `readsGraveyardOrder` — the read hides in code (a
+ *     `canActivate` closure) the walk cannot see.
+ *  Counting, targeting or choosing cards in a graveyard (threshold, delirium,
+ *  flashback, delve) reads no position and yields nothing. */
+export type GraveyardOrderRead =
+    | { kind: "top-full-text"; requiresType: CardType }
+    | { kind: "position-selector" }
+    | { kind: "cards-above" }
+    | { kind: "declared" };
+
+/** The trigger conditions that count creature cards above the card itself. */
+const CARDS_ABOVE_CONDITION_KINDS: ReadonlySet<unknown> = new Set([
+    "graveyard-creature-above",
+    "graveyard-creature-cards-above",
+]);
+
+function isGraveyardPosition(value: unknown): boolean {
+    return value === "top" || value === "bottom";
+}
+
+/** The reads one node of definition data carries by itself. */
+function readsAt(node: Record<string, unknown>): GraveyardOrderRead[] {
+    const out: GraveyardOrderRead[] = [];
+    if (node.zone === "graveyard" && isGraveyardPosition(node.position))
+        out.push({ kind: "position-selector" });
+    const leg = node.graveyard;
+    if (
+        leg !== null &&
+        typeof leg === "object" &&
+        isGraveyardPosition((leg as Record<string, unknown>).position)
+    )
+        out.push({ kind: "position-selector" });
+    if (CARDS_ABOVE_CONDITION_KINDS.has(node.kind))
+        out.push({ kind: "cards-above" });
+    return out;
+}
+
+/** Every order read in `value`, a walk of plain definition data (functions
+ *  are skipped: what a closure reads is what `readsGraveyardOrder`
+ *  declares). */
+function collectReads(
+    value: unknown,
+    seen: Set<object>,
+    out: GraveyardOrderRead[]
+): void {
+    if (value === null || typeof value !== "object" || seen.has(value)) return;
+    seen.add(value);
+    if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i++)
+            collectReads(value[i], seen, out);
+        return;
+    }
+    const node = value as Record<string, unknown>;
+    out.push(...readsAt(node));
+    for (const key in node) collectReads(node[key], seen, out);
+}
+
+const readsByDefinition = new WeakMap<object, readonly GraveyardOrderRead[]>();
+
+/** CR 404.2 — every way `def`'s text reads graveyard position; empty when it
+ *  reads none. The ONE definition of an order reader: the CR 404.3 prompt
+ *  gate (`gre/graveyardOrder.ts`) and the Bot's top-of-graveyard detector
+ *  (`gre/ai/graveyardPositionReaders.ts`) both ask it. Memoised per
+ *  definition object. */
+export function graveyardOrderReadsOf(
+    def: CardDefinition
+): readonly GraveyardOrderRead[] {
+    const cached = readsByDefinition.get(def);
+    if (cached) return cached;
+    const out: GraveyardOrderRead[] = [];
+    if (def.fullText?.from === "controller-graveyard-top")
+        out.push({
+            kind: "top-full-text",
+            requiresType: def.fullText.requiresType,
+        });
+    if (def.readsGraveyardOrder === true) out.push({ kind: "declared" });
+    collectReads(def, new Set(), out);
+    readsByDefinition.set(def, out);
+    return out;
+}
+
+/** Whether `def` is an order reader: its text depends on graveyard position
+ *  (see {@link graveyardOrderReadsOf}). */
+export function isGraveyardOrderReader(def: CardDefinition): boolean {
+    return graveyardOrderReadsOf(def).length > 0;
 }

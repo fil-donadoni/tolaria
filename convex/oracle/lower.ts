@@ -17,6 +17,7 @@ import type { CastProvenanceTest } from "../cards/castProvenance";
 import type {
     ActivatedAbility,
     AlternativeCost,
+    EscapeCost,
     CardDefinition,
     ExpandedCardDefinition,
     AbilityMode,
@@ -37,14 +38,17 @@ import type {
     ChapterAbilityDefinition,
 } from "../cards/types";
 import { printedSelfName, SELF_MARKER } from "./normalize";
-import type { CompiledStaticEffect } from "../cards/compiledStatics";
+import type {
+    CompiledCdaTerm,
+    CompiledStaticEffect,
+} from "../cards/compiledStatics";
 import type { CompiledReplacementEffect } from "../cards/compiledReplacements";
 import type {
     CompiledControlsCondition,
     TriggerDescriptor,
     TriggerCondition,
 } from "../cards/compiledTriggers";
-import { MODAL_TRIGGER_HEADS } from "../cards/compiledTriggers";
+import { headTakesModes } from "../cards/compiledTriggers";
 import { affinity } from "../cards/abilities/affinity";
 import { asEntersColorModes } from "../cards/abilities/chooseColor";
 import { lowerActivatedAbility, lowerManaAbility } from "./lowerActivated";
@@ -224,7 +228,8 @@ interface Accumulator {
             | "additionalCostMv"
             | { additionalCostPaid: string }
             | { ifOpponentLostLifeThisTurn: number }
-            | { ifCast: CastProvenanceTest; count: number };
+            | { ifCast: CastProvenanceTest; count: number }
+            | { countedSet: CompiledCdaTerm };
     }[];
     /** CR 702.33e — how each kicker-counted entry rider reads the tally, and
      *  (CR 702.33f) which one kicker a "with its {A} kicker" rider names. */
@@ -244,6 +249,9 @@ interface Accumulator {
     /** CR 608.2c — every spell-text sentence read so far, in printed order;
      *  `spellEffects` is always this list lowered as one body. */
     spellSentences?: EffectSentenceIR[];
+    /** CR 113.1a — the template ids the spell body's quoted grants put on
+     *  the card, taken back before the body is lowered again. */
+    spellGrantIds?: string[];
     spellTargetRequirement?: TargetRequirement;
     /** CR 115.3 — the spell's SECOND and later target groups ("… Another
      *  target creature gets -2/-2"), chosen after the primary one. */
@@ -302,6 +310,10 @@ interface Accumulator {
     impending?: AlternativeCost;
     /** CR 702.185a — the card's warp alternative cost. */
     warp?: AlternativeCost;
+    /** CR 702.103a — the "Bestow [cost]" alternative cost. */
+    bestow?: AlternativeCost;
+    /** CR 702.138a — the card's escape cost (mana + other cards exiled). */
+    escape?: EscapeCost;
     echo?: MayPayCost;
     cumulativeUpkeep?: MayPayCost;
     /** CR 702.6a — the equip line, checked against the Equipment subtype. */
@@ -651,7 +663,8 @@ function quotedGrants(
     acc: Accumulator
 ): {
     readonly grantQuotedAbility: NonNullable<SiteOptions["grantQuotedAbility"]>;
-    readonly commit: () => void;
+    /** Puts the held templates on the card; returns their ids. */
+    readonly commit: () => string[];
 } {
     const activated: ActivatedAbility[] = [];
     const triggered: TriggerDescriptor[] = [];
@@ -677,8 +690,22 @@ function quotedGrants(
         commit: () => {
             acc.grantTemplates.push(...activated);
             acc.triggeredGrantTemplates.push(...triggered);
+            return [...activated, ...triggered].map((a) => a.id);
         },
     };
+}
+
+/** CR 113.1a — takes the spell body's granted templates off the card, and
+ *  their ids out of the minted set, before the body is lowered again. */
+function retractSpellGrants(acc: Accumulator): void {
+    const ids = new Set(acc.spellGrantIds ?? []);
+    if (ids.size === 0) return;
+    acc.grantTemplates = acc.grantTemplates.filter((a) => !ids.has(a.id));
+    acc.triggeredGrantTemplates = acc.triggeredGrantTemplates.filter(
+        (a) => !ids.has(a.id)
+    );
+    for (const id of ids) acc.mintedIds.delete(id);
+    acc.spellGrantIds = undefined;
 }
 
 function lowerLine(
@@ -840,7 +867,7 @@ function lowerLine(
                 !printedSource.parsed.subtypes.includes("Aura")
                     ? { sourceNotAura: true as const }
                     : {}),
-                castX: hasVariableX(card.manaCost),
+                castX: castAnnouncesX(card.manaCost, acc),
                 head: ir.head,
                 ...(ir.condition !== undefined
                     ? { condition: ir.condition }
@@ -900,17 +927,17 @@ function lowerLine(
                 id,
                 oracleText: parsed.line,
                 cardName: card.name,
-                castX: hasVariableX(card.manaCost),
+                castX: castAnnouncesX(card.manaCost, acc),
                 head: ir.head,
                 effects: [],
                 ...linkedCostKickers(acc),
             });
             if (!lowered.ok) return lowered.reason;
-            // CR 700.2b — modes are chosen as the ability is put on the
-            // stack, whatever its trigger event; the gate is the engine's:
-            // only the trigger factories that carry modes take them.
-            if (!MODAL_TRIGGER_HEADS.has(lowered.ability.head.kind))
-                return "a modal trigger is read behind an entered, attacks, enters-or-attacks, tapped or damage-dealt head only";
+            // CR 700.2b / 603.3c — modes are chosen as the ability is put on
+            // the stack, whatever its trigger event; the gate is the
+            // engine's: a mana ability or a state trigger is never announced.
+            if (!headTakesModes(lowered.ability.head.kind))
+                return "a modal trigger needs a head whose ability is announced on the stack (CR 603.3c)";
             const modes: AbilityMode[] = [];
             for (const [at, mode] of ir.modes.entries()) {
                 censusGrantedKeywords(mode.effects, acc);
@@ -918,7 +945,7 @@ function lowerLine(
                     id,
                     oracleText: parsed.line,
                     cardName: card.name,
-                    castX: hasVariableX(card.manaCost),
+                    castX: castAnnouncesX(card.manaCost, acc),
                     head: ir.head,
                     effects: mode.effects,
                     ...linkedCostKickers(acc),
@@ -1247,7 +1274,13 @@ function lowerLine(
                 return "a card declares spell text twice (CR 113.3a)";
             censusGrantedKeywords(ir.effects, acc);
             const sentences = [...(acc.spellSentences ?? []), ...ir.effects];
+            // CR 113.1a — the whole body is lowered again, so the templates
+            // its earlier lines granted are taken back first and minted anew
+            // under the same ids.
+            retractSpellGrants(acc);
+            const grants = quotedGrants(card, acc);
             const body = lowerSpellBody(sentences, {
+                grantQuotedAbility: grants.grantQuotedAbility,
                 // CR 107.3 — a spell announces X for the `{X}` pip in its own
                 // printed mana cost, and only then. Judged HERE because it is
                 // a fact about the cost rather than about the sentence
@@ -1269,6 +1302,7 @@ function lowerLine(
                     : {}),
             });
             if (!body.ok) return body.reason;
+            acc.spellGrantIds = grants.commit();
             acc.spellSentences = sentences;
             acc.spellEffects = body.value.effects;
             if (body.value.targetRequirement !== undefined)
@@ -1499,6 +1533,16 @@ function lowerLine(
             acc.staticAbilities.push("warp");
             return null;
         }
+        case "bestow": {
+            if (acc.bestow !== undefined)
+                return "a card declares bestow twice (CR 702.103a)";
+            acc.bestow = {
+                id: "bestow",
+                description: ir.description,
+                mana: ir.cost,
+            };
+            return null;
+        }
         case "spectacle": {
             // CR 702.137a — the alternative cost, gated on an opponent's life
             // loss this turn. The id is the key `announceCast` names.
@@ -1642,6 +1686,14 @@ function lowerLine(
             acc.activatedAbilities.push(
                 transmuteAbility(ir.cost, printedManaValue)
             );
+            return null;
+        }
+        case "escape": {
+            // CR 702.138a — cast from the graveyard for the mana plus the
+            // exile of N OTHER cards from that graveyard.
+            if (acc.escape !== undefined)
+                return "a card declares escape twice (CR 702.138a)";
+            acc.escape = { mana: ir.cost, exile: { count: ir.exileCount } };
             return null;
         }
         case "unearth": {
@@ -1809,6 +1861,22 @@ function colorAndOpponentLine(acc: Accumulator): boolean {
  */
 function hasVariableX(printedManaCost: string): boolean {
     return printedManaCost.includes("{X}");
+}
+
+/**
+ * CR 107.3m — whether an entering permanent's triggered ability has a cast-time
+ * X to read: the spell chose one for ANY of its costs, the printed mana cost
+ * or a Kicker whose mana names {X} ("Kicker {X}{2}"). The kicker line is
+ * printed first, so `acc` already holds it when a trigger is lowered.
+ */
+function castAnnouncesX(
+    printedManaCost: string,
+    acc: { kickers?: readonly KickerCost[] }
+): boolean {
+    return (
+        hasVariableX(printedManaCost) ||
+        (acc.kickers ?? []).some((kicker) => kicker.mana?.X === "X")
+    );
 }
 
 /**
@@ -2618,8 +2686,17 @@ export function lowerCard(
     // without an enchant line has no host we read, and a noun its enchant
     // restriction can never satisfy ("Enchant land" + "Enchanted creature")
     // names an object the Aura cannot be attached to — both misreads.
+    // CR 702.103b — a bestowed spell "gains enchant creature": the host a
+    // bestow card's "enchanted creature" names, with no enchant line printed.
     if (acc.hostNouns.length > 0) {
-        const requirement = acc.enchantRequirement;
+        const requirement =
+            acc.enchantRequirement ??
+            (acc.bestow !== undefined
+                ? ({ type: "Creature" } satisfies Pick<
+                      TargetRequirement,
+                      "type"
+                  >)
+                : undefined);
         if (requirement === undefined)
             return {
                 ok: false,
@@ -2765,6 +2842,8 @@ export function lowerCard(
     if (acc.morph !== undefined) definition.morph = acc.morph;
     if (acc.impending !== undefined) definition.impending = acc.impending;
     if (acc.warp !== undefined) definition.warp = acc.warp;
+    if (acc.bestow !== undefined) definition.bestow = acc.bestow;
+    if (acc.escape !== undefined) definition.escape = acc.escape;
     if (acc.echo !== undefined) definition.echo = acc.echo;
     if (acc.cumulativeUpkeep !== undefined)
         definition.cumulativeUpkeep = acc.cumulativeUpkeep;

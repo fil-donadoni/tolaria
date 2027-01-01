@@ -13,6 +13,10 @@ import {
     reportMutationFailures,
     sendableErrorEvent,
 } from "~/lib/diagnostics/mutation-failures";
+import {
+    enableHandledErrorReports,
+    reportHandledError,
+} from "~/lib/diagnostics/handled-errors";
 import { sampleStorageFacts } from "~/lib/diagnostics/environment";
 import {
     sendableTransaction,
@@ -65,14 +69,19 @@ Sentry.init({
     // page URL and the user-agent header the SDK adds to every transaction
     // — `~/lib/diagnostics/tracing`.
     tracesSampler: tracesSamplerFor(import.meta.env.PROD),
-    beforeSend: (event) => sendableErrorEvent(event),
+    beforeSend: (event, hint) => sendableErrorEvent(event, hint),
     beforeSendTransaction: (event) => sendableTransaction(event),
 });
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
-// The pages catch a failed mutation to show it, so the SDK never sees it as an
-// uncaught error (issue #15346).
-if (import.meta.env.PROD) reportMutationFailures(convex);
+// Every production error reaches Sentry, handled or not (issue #15354). The
+// pages catch a failed mutation or action to show it, so the SDK never sees it
+// as an uncaught error (issue #15346); a boundary, a Worker and a `catch` report
+// through `reportHandledError`.
+if (import.meta.env.PROD) {
+    reportMutationFailures(convex);
+    enableHandledErrorReports();
+}
 
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -85,11 +94,24 @@ if ("serviceWorker" in navigator) {
             .then(() => sampleStorageFacts())
             .catch((err) => {
                 console.warn("[sw-cards] registration failed", err);
+                reportHandledError(err, "service-worker");
             });
     });
 }
 
-createRoot(document.getElementById("root")!).render(
+createRoot(document.getElementById("root")!, {
+    // An error a boundary catches (the router has one per route, so a failed
+    // query lands here): React reports it to this callback, never to the SDK.
+    // A warning, so the console ring still shows it and Sentry sees it once.
+    // Production only, like every report: elsewhere React's own log stays.
+    ...(import.meta.env.PROD
+        ? {
+              onCaughtError: Sentry.reactErrorHandler((error) =>
+                  console.warn("[react] a boundary caught", error)
+              ),
+          }
+        : {}),
+}).render(
     <StrictMode>
         <ConvexAuthProvider client={convex}>
             <TooltipProvider>

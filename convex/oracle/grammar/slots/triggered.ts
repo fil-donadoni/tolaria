@@ -389,9 +389,14 @@ const triggeredBody: Rule<SlotIR> = rule("triggered body", (span, ctx) => {
  * (`modeCount.ts`) are read; every other count stays refused rather than
  * shipped as one.
  */
-const MODAL_TRIGGER_HEAD = /^(.+?), (choose one(?: \u2014|\. If .+))$/;
+const MODAL_TRIGGER_HEAD =
+    /^(.+?), (choose (?:up to )?one(?: \u2014|\. If .+))$/;
 
 const CHOOSE_ONE = "choose one \u2014";
+
+/** CR 700.2b — "choose up to one —": one mode or none; with none the ability
+ *  is removed from the stack. */
+const CHOOSE_UP_TO_ONE = "choose up to one \u2014";
 
 const modalTriggeredBody: Rule<SlotIR> = rule(
     "modal triggered body",
@@ -411,8 +416,9 @@ const modalTriggeredBody: Rule<SlotIR> = rule(
         const head = triggerHeadRule.run(match[1]!, ctx);
         if (!head.ok) return head;
         const bullets = parts.slice(1);
+        const upToOne = match[2] === CHOOSE_UP_TO_ONE;
         const when =
-            match[2] === CHOOSE_ONE
+            match[2] === CHOOSE_ONE || upToOne
                 ? undefined
                 : modeCountUpgradeRule("trigger", bullets.length).run(
                       match[2]!,
@@ -425,6 +431,7 @@ const modalTriggeredBody: Rule<SlotIR> = rule(
             kind: "triggered-modal" as const,
             head: head.value,
             modes: modes.value,
+            ...(upToOne ? { selection: { min: 0, max: 1 } } : {}),
             ...(when !== undefined
                 ? { selection: { min: 1, max: 1, when: when.value } }
                 : {}),

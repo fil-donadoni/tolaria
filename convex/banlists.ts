@@ -14,7 +14,7 @@
 
 import { v } from "convex/values";
 import { query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { tryGetPlaceableCardByName } from "./cards";
+import { placeableCatalogueIdByName } from "./cards/catalogue";
 import {
     BANLIST_SEEDS,
     isBanlistFormatId,
@@ -40,7 +40,8 @@ export const banlistFormatValidator = v.union(
     v.literal("pioneer"),
     v.literal("standard"),
     v.literal("legacy"),
-    v.literal("vintage")
+    v.literal("vintage"),
+    v.literal("pauper")
 );
 
 export const banlistEntryValidator = v.object({
@@ -168,7 +169,7 @@ export const getBanlist = query({
 
 /**
  * Enforcement cardId sets for `format` (PRD #1138 User Story 4): names are
- * resolved to `CardDefinition.id` LIVE on every read via `tryGetPlaceableCardByName`
+ * resolved to `CardDefinition.id` LIVE on every read via `placeableCatalogueIdByName`
  * (the `nameRegistry` authority, `convex/cards/index.ts`), so a card banned
  * on a prior sync starts being enforced the instant it ships — no migration,
  * no stale window. Consumed by the client's `validateDeck` call sites and by
@@ -187,7 +188,7 @@ export const getBanlistEnforcement = query({
         const { banned, restricted } = resolveBanlistEnforcementForFormat(
             format,
             rows,
-            tryGetPlaceableCardByName
+            placeableCatalogueIdByName
         );
         return { banned: [...banned], restricted: [...restricted] };
     },
@@ -219,7 +220,7 @@ export async function loadBanlistOverrides(
     return resolveBanlistEnforcementForFormat(
         format,
         rows,
-        tryGetPlaceableCardByName
+        placeableCatalogueIdByName
     );
 }
 

@@ -70,6 +70,9 @@ vi.mock("convex/react", () => ({
     useQuery: (query: { _name: string }) => {
         if (query._name === "listDebugScenarios") return SCENARIOS;
         if (query._name === "list") return PRESETS;
+        // The list rows carry no cards (issue #15505): the scenario deck is
+        // read by slug.
+        if (query._name === "getPreset") return PRESETS[0];
         if (query._name === "myActiveGame") return activeGame;
         return undefined;
     },

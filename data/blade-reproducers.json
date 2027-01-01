@@ -9804,6 +9804,48 @@
         ]
     },
     "emerge: sacrifices Howling Mine for Crabomination to take the known Shivan Dragon, instead of casting Sengir Vampire": null,
+    "Enchant opponent: casts the attack tax whose ETB gives the enchanted opponent its tokens": {
+        "cards": [
+            {
+                "name": "Overencumbered",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 2
+            },
+            {
+                "name": "Craw Wurm",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 2
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landsPlayed": {
+            "me": 1
+        },
+        "landCount": 0,
+        "libraryCount": 30,
+        "life": {
+            "me": 9,
+            "opp": 20
+        }
+    },
     "end-step self-sacrifice: casts Ball Lightning precombat, into a lone Grizzly Bears": {
         "cards": [
             {
@@ -30511,6 +30553,44 @@
         "landCount": 0,
         "libraryCount": 0
     },
+    "removal: Dust to Dust exiles the opponent's two artifact creatures": {
+        "cards": [
+            {
+                "name": "Dust to Dust",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Juggernaut",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Su-Chi",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "activePlayer": "me",
+        "priority": "me",
+        "turn": 6,
+        "landsPlayed": {
+            "me": 1
+        },
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 10,
+            "opp": 20
+        }
+    },
     "removal: Reclamation Sage destroys the Moat, not the Solitary Confinement the empty hand cannot keep": null,
     "removal: Shatter takes the tapped Nevinyrral's Disk in the last window before it untaps, not the Weakstone": {
         "libraryCount": 0,
@@ -31176,6 +31256,30 @@
             }
         ]
     },
+    "ritual: casts Seething Song when only its mana pays for the five-drop in hand (issue #14515)": {
+        "cards": [
+            {
+                "name": "Seething Song",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Fire Elemental",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "ritual: Pyretic Ritual pays for the creature that kills the lethal flier": {
         "cards": [
             {
@@ -31676,6 +31780,68 @@
             "me": 1
         },
         "libraryCount": 20
+    },
+    "sacrifice-and-search: casts Transmute Artifact and pays the difference for a dearer artifact": {
+        "cards": [
+            {
+                "name": "Transmute Artifact",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Ornithopter",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Island",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Juggernaut",
+                "owner": "me",
+                "zone": "library"
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 3,
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 20,
+            "opp": 20
+        }
     },
     "sacrificed mana value: Transmute Artifact gives up Icy Manipulator to reach Myr Battlesphere": null,
     "sacrifices Tinder Farm for the white mana of the Armadillo Cloak that keeps it alive": {
@@ -37903,6 +38069,50 @@
                 "controller": "opp"
             }
         ]
+    },
+    "tokens for the opponent: casts Hunted Lammasu, a 5/5 flier for a 4/4": {
+        "cards": [
+            {
+                "name": "Hunted Lammasu",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 4
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Forest",
+                "owner": "opp",
+                "zone": "battlefield",
+                "count": 4
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "activePlayer": "me",
+        "priority": "me",
+        "turn": 6,
+        "landsPlayed": {
+            "me": 1
+        },
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 20,
+            "opp": 20
+        }
     },
     "training: swings both for the lethal only the counter provides": {
         "cards": [

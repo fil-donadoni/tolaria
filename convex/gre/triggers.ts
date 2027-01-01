@@ -590,6 +590,50 @@ function collectZoneTriggers(
     }
 }
 
+/** CR 603.7a / 603.7b — the `control-lost` pass of `collectTriggers`: each
+ *  watch fires on the first event of the batch in which its controller stops
+ *  controlling the watched permanent (a control change away from them, or a
+ *  departure while theirs), is pushed onto `out` and dequeued. A departure
+ *  under another controller drops the watch unfired — read off the RAW batch,
+ *  since a suppressed departure still ends the object (CR 400.7). Returns the
+ *  delayed triggers that stay queued. */
+function fireControlLostWatches(
+    state: GameState,
+    events: readonly GameEvent[],
+    rawEvents: readonly GameEvent[],
+    out: StackItem[]
+): DelayedTriggerInstance[] | undefined {
+    const remaining: DelayedTriggerInstance[] = [];
+    const pending = state.delayedTriggers ?? [];
+    for (let i = 0; i < pending.length; i++) {
+        const t = pending[i];
+        if (t.timing !== "control-lost" || t.watchInstanceId === undefined) {
+            remaining.push(t);
+            continue;
+        }
+        const watched = t.watchInstanceId;
+        const lost = events.find(
+            (e) =>
+                (e.type === "PERMANENT_CONTROL_CHANGED" &&
+                    e.instanceId === watched &&
+                    e.previousControllerId === t.controller &&
+                    e.controllerId !== t.controller) ||
+                (e.type === "PERMANENT_LEFT" &&
+                    e.instanceId === watched &&
+                    e.controllerId === t.controller)
+        );
+        if (lost) {
+            out.push(buildDelayedTriggerStackItem(state, t));
+            continue;
+        }
+        const gone = rawEvents.some(
+            (e) => e.type === "PERMANENT_LEFT" && e.instanceId === watched
+        );
+        if (!gone) remaining.push(t);
+    }
+    return remaining.length > 0 ? remaining : undefined;
+}
+
 /** Scans all battlefield permanents for triggered abilities matching `events`.
  *  Returns new StackItems in the order they should be placed on the stack.
  *
@@ -935,6 +979,20 @@ export function collectTriggers(
             }
         }
         state.delayedTriggers = remaining.length > 0 ? remaining : undefined;
+    }
+
+    // CR 603.7a / 603.7b — "when you lose control of this creature" watches
+    // (`control-lost`): fire when the trigger's controller stops controlling
+    // the watched permanent, by a control change away from them or by its
+    // leaving the battlefield while theirs; a departure under another
+    // controller ends the watch unfired (CR 400.7).
+    if (state.delayedTriggers?.some((t) => t.timing === "control-lost")) {
+        state.delayedTriggers = fireControlLostWatches(
+            state,
+            events,
+            rawEvents,
+            out
+        );
     }
 
     // CR 603.7a / 700.4 — instance DIES-watch delayed triggers. A

@@ -59,6 +59,7 @@ import {
     readProposalStore,
     writeProposalStore,
 } from "./verdict-proposal-persistence";
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 
 /** One human decision: what the seat saw, and what it submitted on it. */
 export type CapturedDecision = {
@@ -360,7 +361,8 @@ async function hydrate(c: GameCapture): Promise<void> {
     let base: CaptureState;
     try {
         base = restoredState(c, rows) ?? freshState();
-    } catch {
+    } catch (cause: unknown) {
+        reportHandledError(cause, "human-decision-restore");
         base = freshState();
     }
     Object.assign(c, base);
@@ -471,6 +473,7 @@ function announceClosed(
         } catch (cause: unknown) {
             // A listener never costs the capture its decision.
             console.error("human decision capture: listener failed", cause);
+            reportHandledError(cause, "human-decision-listener");
         }
     }
 }

@@ -591,6 +591,16 @@ export type SlotIR =
           readonly description: string;
       }
     /**
+     * CR 702.103a — a "Bestow [cost]" line: the alternative cost, lowered onto
+     * `CardDefinition.bestow`, which the `getDefinition` seam expands into the
+     * bestowed Aura's characteristics. `description` is the printed line.
+     */
+    | {
+          readonly kind: "bestow";
+          readonly cost: ManaCost;
+          readonly description: string;
+      }
+    /**
      * CR 702.137a — a "Spectacle [cost]" line: an alternative cost available
      * only if an opponent lost life this turn, lowered onto one
      * `CardDefinition.alternativeCosts` entry. `description` is the printed
@@ -669,6 +679,16 @@ export type SlotIR =
      * the graveyard, lowered through the catalogue's `unearthAbility` factory.
      */
     | { readonly kind: "unearth"; readonly cost: ManaCost }
+    /**
+     * CR 702.138a — an "Escape—[mana], Exile N other cards from your
+     * graveyard" line: the graveyard-cast permission, lowered onto
+     * `CardDefinition.escape` with a fixed exile count.
+     */
+    | {
+          readonly kind: "escape";
+          readonly cost: ManaCost;
+          readonly exileCount: number;
+      }
     /**
      * CR 702.175a — an "Offspring [cost]" line: the additional cost (a
      * `kickers[]` entry with `keyword: "offspring"`) and its token-copy

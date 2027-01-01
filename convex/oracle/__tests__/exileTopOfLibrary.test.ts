@@ -236,9 +236,10 @@ describe("exile the top, then play those cards until your next end step (CR 513.
 
 describe("exile the top of a library — refusals (fail-closed)", () => {
     it.each([
-        // "those cards" is read only in the leading next-turn window
-        "Exile the top two cards of your library. You may play those cards this turn.",
+        // "those cards" is not read in the leading end-of-turn window, nor as
+        // "them" in the trailing this-turn one
         "Exile the top two cards of your library. Until end of turn, you may play those cards.",
+        "Exile the top two cards of your library. You may play them this turn.",
         // one card exiled, several named
         "Exile the top card of your library. You may play those cards this turn.",
         "Exile the top card of your library. Until the end of your next turn, you may play those cards.",

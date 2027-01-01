@@ -102,12 +102,14 @@ const TURN_LEDGERS: ScenarioSpec = {
             lifeLostThisTurn: 3,
             leftGraveyardThisTurn: 1,
             cardsPutIntoGraveyardThisTurn: 3,
+            cardsDiscardedThisTurn: 2,
             sacrificedThisTurn: [{ types: ["Artifact"], subtypes: ["Food"] }],
             enteredUnderControlThisTurn: [
                 { types: ["Creature"], subtypes: ["Bird"], count: 2 },
             ],
         },
         speedTriggeredOnTurn: 7,
+        lastSpellCastColors: ["U", "R"],
     },
     companion: { name: "Lurrus of the Dream-Den", owner: "me", used: true },
     outsideGame: [{ name: BOLT, owner: "me" }],
@@ -329,6 +331,12 @@ const PERMANENTS: ScenarioSpec = {
                 typeLineSets: [["Creature", "Artifact"]],
                 textChanges: [
                     { kind: "color-word", from: "White", to: "Black" },
+                    {
+                        kind: "land-type",
+                        from: "Swamp",
+                        to: "Island",
+                        duration: END_OF_TURN,
+                    },
                 ],
                 colorSets: [{ colors: ["U"], duration: END_OF_TURN }],
                 subtypeSets: [
@@ -824,6 +832,7 @@ const COMBAT_RULES: ScenarioSpec = {
         playerAttackRequirements: "opp",
         allCreaturesMustAttack: "opp",
         cantAttackThisTurn: true,
+        cantAttackThisCombat: true,
         allCreaturesCantBlockThisTurn: true,
     },
 };

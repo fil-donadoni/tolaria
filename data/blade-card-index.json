@@ -578,6 +578,13 @@
             "needsSetup": false
         }
     ],
+    "Dust to Dust": [
+        {
+            "label": "removal: Dust to Dust exiles the opponent's two artifact creatures",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Elvish Warrior": [
         {
             "label": "lethal reach: blocks the Hill Giant instead of the free kill, because the on-board Pyrite Spellbomb would finish it",
@@ -1045,6 +1052,13 @@
     "Hour of Promise": [
         {
             "label": "held condition: casts Hour of Promise for its lands with no Desert out and a six-drop in hand",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Hunted Lammasu": [
+        {
+            "label": "tokens for the opponent: casts Hunted Lammasu, a 5/5 flier for a 4/4",
             "tier": "must",
             "needsSetup": false
         }
@@ -1627,6 +1641,13 @@
             "needsSetup": true
         }
     ],
+    "Overencumbered": [
+        {
+            "label": "Enchant opponent: casts the attack tax whose ETB gives the enchanted opponent its tokens",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Pacifism": [
         {
             "label": "keyword relevance (protection): Pacifism goes on the small creature green blockers cannot block, not on the bigger one with protection from red",
@@ -1931,6 +1952,13 @@
     "Seal of Doom": [
         {
             "label": "sorcery-speed permanent: deploys a Seal with the mana open and nothing else to do",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Seething Song": [
+        {
+            "label": "ritual: casts Seething Song when only its mana pays for the five-drop in hand (issue #14515)",
             "tier": "must",
             "needsSetup": false
         }
@@ -2534,6 +2562,13 @@
         },
         {
             "label": "race: attacks with the deathtouch creature too, because it cannot block the flyer",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Transmute Artifact": [
+        {
+            "label": "sacrifice-and-search: casts Transmute Artifact and pays the difference for a dearer artifact",
             "tier": "must",
             "needsSetup": false
         }

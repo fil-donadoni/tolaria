@@ -50,6 +50,7 @@ import { manaValue } from "../constants";
 import { targetSlotBeneficence } from "./beneficence";
 import { childOpArrays } from "./effectOpChildren";
 import { etbAbilities } from "./botReachTriggers";
+import { sweepScope } from "./sweepScope";
 import { sweepPermanentFilter, UNREADABLE_SWEEP_FILTER } from "./latentBoard";
 
 /** The plain creature every generated position seeds (both sides), and the
@@ -1046,15 +1047,15 @@ function tapSweeps(def: CardDefinition): TapSweep[] {
         if (
             record.op === "forEach" &&
             select?.set === "permanents" &&
-            (select.controller === undefined ||
-                select.controller === "opponent") &&
+            (sweepScope(select) === undefined ||
+                sweepScope(select) === "opponent") &&
             tapsEach(record.effects)
         ) {
             const filter = pumpFilter(select.filter);
             if (filter !== null)
                 found.push({
                     filter,
-                    reachesHolder: select.controller === undefined,
+                    reachesHolder: sweepScope(select) === undefined,
                 });
         }
         Object.values(record).forEach(visit);
@@ -1504,16 +1505,53 @@ function pairSplitPose(
     };
 }
 
+/** An artifact, for artifact targets: each side of the generated position
+ *  holds one. NOT a noncreature one: Ornithopter is an artifact CREATURE, so
+ *  a surplus of it is a surplus of bodies too. */
+export const FILLER_ARTIFACT = "Ornithopter";
+/** A global enchantment, for enchantment targets: each side holds one. It
+ *  gives its controller's untapped creatures +0/+2, so it is not inert to a
+ *  toughness shrink and the shrink pose leaves it out. */
+export const FILLER_ENCHANTMENT = "Castle";
+/** The filler each side of the position already holds one of, by the type a
+ *  plain battlefield requirement names. */
+const PAIR_FILLER: Readonly<Record<string, string>> = {
+    Creature: BASE_CREATURE,
+    Artifact: FILLER_ARTIFACT,
+    Enchantment: FILLER_ENCHANTMENT,
+};
+
+/** The battlefield requirement a hostile pair is posed on — a creature one
+ *  (it may narrow: the plain body still meets it, or {@link requirementPose}
+ *  never reaches here), or a plain artifact or enchantment one. */
+function pairRequirement(
+    target: CardDefinition["targetRequirement"]
+): TargetRequirement | null {
+    const creature = creatureRequirement(target);
+    if (creature) return creature;
+    if (!target || Array.isArray(target) || target.zone === "graveyard")
+        return null;
+    const types = Array.isArray(target.type) ? target.type : [target.type];
+    return types.length === 1 &&
+        PAIR_FILLER[types[0]] !== undefined &&
+        !narrows(target) &&
+        target.excludeTypes === undefined &&
+        target.requireTypes === undefined
+        ? target
+        : null;
+}
+
 /**
- * A spell that announces a fixed two or more creature targets and harms every
- * one of them ("destroy two target creatures") is aimed at the opponent's
- * board alone. The position seeds each side ONE plain creature, so every such
- * cast pairs the opponent's body with one of the holder's own and the Bot
- * rightly keeps the card. One more copy of the opponent's plain body per extra
- * target poses it: identical bodies also meet any resolution-time comparison
- * the spell draws between its targets (the same colours, CR 105.2). `null`
- * for a range count ("up to two" may announce one), a target the holder
- * controls, or a slot the spell does not harm.
+ * A spell that announces a fixed two or more permanent targets and harms every
+ * one of them ("destroy two target creatures", "exile two target artifacts")
+ * is aimed at the opponent's board alone. The position seeds each side ONE
+ * filler of each type, so every such cast pairs the opponent's permanent with
+ * one of the holder's own and the Bot rightly keeps the card. One more copy of
+ * the opponent's filler per extra target poses it: identical permanents also
+ * meet any resolution-time comparison the spell draws between its targets
+ * (the same colours, CR 105.2). `null` for a range count ("up to two" may
+ * announce one), a target the holder controls, or a slot the spell does not
+ * harm.
  */
 function hostilePairPose(
     def: CardDefinition,
@@ -1522,6 +1560,10 @@ function hostilePairPose(
     const count = req?.count;
     if (!req || typeof count !== "number" || count < 2) return null;
     if (namesOnlyYours(req)) return null;
+    const types = Array.isArray(req.type) ? req.type : [req.type];
+    const filler = types.includes("Creature")
+        ? BASE_CREATURE
+        : PAIR_FILLER[types[0]];
     const expanded = expandDefinition(def);
     for (let slot = 0; slot < count; slot++)
         if (targetSlotBeneficence(expanded, undefined, slot) !== "harmful")
@@ -1529,7 +1571,7 @@ function hostilePairPose(
     return {
         cards: [
             {
-                name: BASE_CREATURE,
+                name: filler,
                 owner: "opp",
                 zone: "battlefield",
                 count: count - 1,
@@ -1597,6 +1639,74 @@ function graveyardCardPose(req: TargetRequirement): TargetPose {
     };
 }
 
+/** The requirement a single-target spell states on a card of a SUBTYPE in a
+ *  graveyard ("return target Villain card from your graveyard", "target Zombie
+ *  creature card"), if it is one. */
+function graveyardSubtypeRequirement(
+    req: CardDefinition["targetRequirement"]
+): TargetRequirement | null {
+    if (!req || Array.isArray(req) || req.zone !== "graveyard") return null;
+    return asList(req.subtypeFilter).length > 0 ? req : null;
+}
+
+const graveyardSubtypeCache = new Map<string, string | null>();
+
+/** The catalogue card a subtype graveyard requirement is posed with: one of a
+ *  type the requirement names ("card" names every type) carrying one of its
+ *  subtypes — a plain body first ({@link plainRank}), then by name, because
+ *  the registry's load order must not move a verdict. `null` when the
+ *  catalogue holds none. */
+function graveyardSubtypeCardFor(req: TargetRequirement): string | null {
+    const types: readonly string[] = asList(req.type);
+    const subtypes: readonly string[] = asList(req.subtypeFilter);
+    const key = JSON.stringify([types, subtypes]);
+    const cached = graveyardSubtypeCache.get(key);
+    if (cached !== undefined) return cached;
+    let found: { def: CardDefinition; rank: number } | null = null;
+    // oxlint-disable-next-line tolaria/no-for-of -- an iterable or generator, not an array (issue #10126)
+    for (const def of registeredDefinitions()) {
+        if (def.id.startsWith(SWEEP_ID_PREFIX)) continue;
+        if (tryGetCardByName(def.name)?.id !== def.id) continue;
+        if (
+            !types.includes("card") &&
+            !def.types.some((t) => types.includes(t))
+        )
+            continue;
+        if (!subtypes.some((s) => (def.subtypes ?? []).includes(s))) continue;
+        const rank = plainRank(def) ?? 2;
+        if (
+            found === null ||
+            rank < found.rank ||
+            (rank === found.rank && def.name < found.def.name)
+        )
+            found = { def, rank };
+    }
+    const name = found?.def.name ?? null;
+    graveyardSubtypeCache.set(key, name);
+    return name;
+}
+
+/** The card a subtype recursion spell is cast at. The position's graveyards
+ *  hold only the base creature, whose subtype the requirement rarely names, so
+ *  the engine refuses a HUMAN the cast too — no mode or spell with a legal
+ *  target (CR 700.2a). The card sits in the graveyard of the side the
+ *  requirement names, as {@link graveyardCardPose} places it. */
+function graveyardSubtypePose(req: TargetRequirement): TargetPose {
+    const name = graveyardSubtypeCardFor(req);
+    if (name === null) return NO_POSE;
+    return {
+        cards: [
+            {
+                name,
+                owner: req.controller === "opponent" ? "opp" : "me",
+                zone: "graveyard",
+            },
+        ],
+        omitToughnessBoost: false,
+        position: {},
+    };
+}
+
 /** The pose for ONE target requirement — the spell's own, or a mode's; `slot`
  *  is the announced target it fills, whose sign picks the side. */
 function requirementPose(
@@ -1607,6 +1717,9 @@ function requirementPose(
 ): TargetPose {
     const landReq = landRequirement(target);
     if (landReq) return landPose(def, landReq, modeId);
+    // A subtype narrows past the type's stand-in card: it is read first.
+    const subtypeReq = graveyardSubtypeRequirement(target);
+    if (subtypeReq) return graveyardSubtypePose(subtypeReq);
     const graveyardReq = graveyardCardRequirement(target);
     if (graveyardReq) return graveyardCardPose(graveyardReq);
     const req = creatureRequirement(target);
@@ -1618,7 +1731,7 @@ function requirementPose(
                 ? (untapPose(def) ??
                   exchangePose(def) ??
                   pairSplitPose(def, req) ??
-                  hostilePairPose(def, req))
+                  hostilePairPose(def, pairRequirement(target)))
                 : null) ?? NO_POSE
         );
     const owner = favoursItsTarget(def, req, modeId, slot) ? "me" : "opp";

@@ -2,59 +2,59 @@
     "corpusUpdatedAt": "2026-12-20T22:02:14.974+00:00",
     "total": {
         "cards": 35423,
-        "grammar": 13424,
-        "handWritten": 1794,
-        "botGap": 314,
-        "untested": 6
+        "grammar": 13815,
+        "handWritten": 1804,
+        "botGap": 327,
+        "untested": 1
     },
     "formats": [
         {
             "format": "standard",
             "cards": 5473,
-            "grammar": 2394,
-            "handWritten": 238,
-            "botGap": 31,
+            "grammar": 2448,
+            "handWritten": 239,
+            "botGap": 32,
             "untested": 0
         },
         {
             "format": "pioneer",
             "cards": 15412,
-            "grammar": 6805,
-            "handWritten": 389,
-            "botGap": 105,
-            "untested": 2
+            "grammar": 7001,
+            "handWritten": 392,
+            "botGap": 113,
+            "untested": 0
         },
         {
             "format": "modern",
             "cards": 23064,
-            "grammar": 10248,
-            "handWritten": 747,
-            "botGap": 194,
-            "untested": 4
+            "grammar": 10569,
+            "handWritten": 752,
+            "botGap": 202,
+            "untested": 0
         },
         {
             "format": "premodern",
             "cards": 5408,
-            "grammar": 2533,
-            "handWritten": 963,
-            "botGap": 78,
+            "grammar": 2569,
+            "handWritten": 966,
+            "botGap": 83,
             "untested": 1
         },
         {
             "format": "legacy",
             "cards": 32605,
-            "grammar": 13326,
-            "handWritten": 1794,
-            "botGap": 311,
-            "untested": 6
+            "grammar": 13716,
+            "handWritten": 1804,
+            "botGap": 324,
+            "untested": 1
         },
         {
             "format": "vintage",
             "cards": 32605,
-            "grammar": 13326,
-            "handWritten": 1794,
-            "botGap": 311,
-            "untested": 6
+            "grammar": 13716,
+            "handWritten": 1804,
+            "botGap": 324,
+            "untested": 1
         }
     ]
 }

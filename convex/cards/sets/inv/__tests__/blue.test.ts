@@ -70,8 +70,11 @@ import {
 import { resolveTrigger } from "./set.helper";
 import { buildActivatedAbilityStackItem } from "../../../../gre/activationCommit";
 import type { CardDefinition } from "../../../types";
-import { getDefinition } from "../../../index";
+import { getDefinition, preloadDefinitions } from "../../../index";
+import { breakingWave as breakingWaveCard } from "../blue.cards";
 
+preloadDefinitions([breakingWaveCard()]);
+const breakingWave = getDefinition("1b39cd77-97aa-4099-8405-366f82079758");
 const blindSeer = getDefinition("5c54ec26-c7f1-4258-9cc9-1709987f293c");
 const collectiveRestraint = getDefinition(
     "d71daa57-ac02-4dd9-8c90-d38bdd45fb51"
@@ -2136,5 +2139,82 @@ describe("Teferi's Response (issue #2708)", () => {
             "icy"
         );
         expect(projected.players[0].hand).toHaveLength(2);
+    });
+});
+
+describe("Breaking Wave — simultaneously untap all tapped creatures and tap all untapped creatures (CR 701.26a, CR 701.26b)", () => {
+    function board() {
+        const tappedMine = makeInstance(grizzlyBears.id, {
+            id: "tapped-mine",
+            controllerId: "p1",
+            ownerId: "p1",
+            isTapped: true,
+        });
+        const untappedMine = makeInstance(grizzlyBears.id, {
+            id: "untapped-mine",
+            controllerId: "p1",
+            ownerId: "p1",
+        });
+        const tappedTheirs = makeInstance(grizzlyBears.id, {
+            id: "tapped-theirs",
+            controllerId: "p2",
+            ownerId: "p2",
+            isTapped: true,
+        });
+        const untappedTheirs = makeInstance(grizzlyBears.id, {
+            id: "untapped-theirs",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const tappedLand = makeInstance(plains.id, {
+            id: "tapped-land",
+            controllerId: "p1",
+            ownerId: "p1",
+            isTapped: true,
+        });
+        const untappedLand = makeInstance(plains.id, {
+            id: "untapped-land",
+            controllerId: "p2",
+            ownerId: "p2",
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [tappedMine, untappedMine, tappedLand],
+                }),
+                makePlayer("p2", {
+                    battlefield: [tappedTheirs, untappedTheirs, untappedLand],
+                }),
+            ],
+        });
+        return state;
+    }
+
+    const tappedOf = (state: GameState) =>
+        Object.fromEntries(
+            state.players.flatMap((p) =>
+                p.battlefield.map((c) => [c.id, c.isTapped === true])
+            )
+        );
+
+    it("flips every creature's status from the status it had before the spell, and leaves noncreatures alone", () => {
+        const state = board();
+        pushSpell(state, breakingWave.id, "p1");
+        resolveTopOfStack(state);
+        expect(tappedOf(state)).toEqual({
+            // A creature untapped by the spell is NOT re-tapped by its
+            // second clause: both sets are fixed before either changes.
+            "tapped-mine": false,
+            "untapped-mine": true,
+            "tapped-land": true,
+            "tapped-theirs": false,
+            "untapped-theirs": true,
+            "untapped-land": false,
+        });
+        const projected = projectPublicState(state, 1, "p2");
+        const slim = projected.players[0].battlefield.find(
+            (c) => c.id === "untapped-mine"
+        )!;
+        expect(slim.isTapped).toBe(true);
     });
 });

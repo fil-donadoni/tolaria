@@ -65,6 +65,7 @@ import {
     CONDITION_FILTER_FIELDS,
     MATERIALISED_FILTER_FIELDS,
     STATIC_FILTER_FIELDS,
+    type CompiledCdaTerm,
     type CompiledStaticCondition,
     type CompiledStaticEffect,
 } from "../cards/compiledStatics";
@@ -221,7 +222,8 @@ export interface LoweredStatic {
             | number
             | "X"
             | { ifOpponentLostLifeThisTurn: number }
-            | { ifCast: CastProvenanceTest; count: number };
+            | { ifCast: CastProvenanceTest; count: number }
+            | { countedSet: CompiledCdaTerm };
     };
     /** CR 614.12a / 205.3m — "As this enters, choose a creature type". */
     readonly asEntersCreatureType?: true;
@@ -475,6 +477,10 @@ export function lowerStaticClause(
                                       },
                                   }
                                 : {}),
+                            // CR 122.1 — per counter of the kind on the source.
+                            ...(clause.perSourceCounter !== undefined
+                                ? { count: clause.perSourceCounter }
+                                : {}),
                         },
                     ],
                 },
@@ -532,6 +538,21 @@ export function lowerStaticClause(
                 },
             };
         }
+        case "self-pt-buff-counted":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "pt-buff",
+                            appliesTo: "self",
+                            power: clause.power,
+                            toughness: clause.toughness,
+                            count: clause.count,
+                        },
+                    ],
+                },
+            };
         case "self-pt-buff-per-graveyard-card":
             return {
                 ok: true,
@@ -1130,6 +1151,22 @@ export function lowerStaticClause(
                     ],
                 },
             };
+        // CR 601.3 + CR 105.2 — the read-time cast gate on every player,
+        // against the colours of the last spell cast this turn.
+        case "last-spell-colour-cast-lock":
+            return {
+                ok: true,
+                lowered: {
+                    effects: [
+                        {
+                            kind: "cast-restriction",
+                            id: nextId("last-spell-colour-lock"),
+                            oracleText,
+                            sharesColorWithLastSpellCast: true,
+                        },
+                    ],
+                },
+            };
         // CR 121.2b — the cap the draw seam reads (`gre/drawCaps.ts`).
         case "per-turn-draw-cap":
             return {
@@ -1236,7 +1273,9 @@ export function lowerStaticClause(
                             kind: "block-restriction",
                             id: nextId("cant-be-blocked-by"),
                             oracleText: clause.sentence,
-                            neverAgainst: clause.neverAgainst,
+                            ...("neverAgainst" in clause
+                                ? { neverAgainst: clause.neverAgainst }
+                                : { onlyBlockedBy: clause.onlyBlockedBy }),
                         },
                     ],
                 },
@@ -1729,6 +1768,18 @@ export function lowerStaticClause(
                                 ? { orHasAdventure: true as const }
                                 : {}),
                             zones: [...clause.zones],
+                        },
+                    },
+                },
+            };
+        case "turn-tally-self-cost-reduction":
+            return {
+                ok: true,
+                lowered: {
+                    selfCostReduction: {
+                        costReduction: {
+                            perCount: { X: clause.generic },
+                            countMode: clause.countMode,
                         },
                     },
                 },
@@ -2483,6 +2534,18 @@ function lowerHostClause(
         clause.kind === "set-characteristics"
             ? { filter: clause.filter }
             : { appliesTo: "host" as const };
+    // CR 611.3a — a host-colour gate ("As long as enchanted permanent is red
+    // or green, …") rides the one effect kind that carries it.
+    const hostColors =
+        clause.kind === "enchanted-host" ? clause.hostColors : undefined;
+    if (
+        hostColors !== undefined &&
+        clause.effects.some((effect) => effect.kind !== "triggered-grant")
+    )
+        return {
+            ok: false,
+            reason: "a host-colour gate on an effect other than a triggered grant",
+        };
     const effects: CompiledStaticEffect[] = [];
     const keywords: { ability: string; status: string }[] = [];
     const quotedAbilities: {
@@ -2498,6 +2561,10 @@ function lowerHostClause(
                     ...scope,
                     power: effect.power,
                     toughness: effect.toughness,
+                    // CR 613.4c — "for each <set>", re-read at every stat read.
+                    ...(effect.count !== undefined
+                        ? { count: effect.count }
+                        : {}),
                 });
                 break;
             case "keyword-grant":
@@ -2507,6 +2574,21 @@ function lowerHostClause(
                     ...scope,
                     keyword: effect.keyword.ability,
                 });
+                break;
+            // CR 702.16i — one protection per colour, each behind the
+            // condition that puts its colour in the set (CR 611.3a).
+            case "controlled-color-protection":
+                for (const grant of effect.grants) {
+                    const gate = lowerStaticCondition(grant.condition);
+                    if (!gate.ok) return gate;
+                    keywords.push(grant.keyword);
+                    effects.push({
+                        kind: "keyword-grant",
+                        ...scope,
+                        keyword: grant.keyword.ability,
+                        condition: gate.condition,
+                    });
+                }
                 break;
             case "activated-grant": {
                 const id = nextId("granted");
@@ -2533,6 +2615,14 @@ function lowerHostClause(
                     kind: "triggered-grant",
                     ...scope,
                     abilityId: id,
+                    ...(hostColors !== undefined
+                        ? {
+                              condition: {
+                                  kind: "host-matches" as const,
+                                  filter: { colors: [...hostColors] },
+                              },
+                          }
+                        : {}),
                 });
                 break;
             }

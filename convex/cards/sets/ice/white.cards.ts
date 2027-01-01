@@ -1629,11 +1629,8 @@ export const sacredBoon = defineCard(() => ({
 // at the beginning of the next end step." (CR 603.2 death trigger keyed on
 // `damagedBySources` — the Sengir/Krovikan Vampire check — composed with a
 // next-end-step delayed reanimation, CR 603.7c, exactly like Krovikan Vampire.)
-//
-// Identical to Krovikan Vampire: the "Sacrifice the creature when you lose control of this
-// creature" clause needs per-permanent control-loss tracking; it is not modelled, tracked-by: #7631.
-// The reanimation (the card's main effect) is faithful; the clause is only reachable via a
-// control-change effect on Seraph.
+// "Sacrifice the creature when you lose control of this creature" is a
+// `control-lost` delayed trigger created with the return, watching Seraph.
 const SERAPH_ID = "ab675291-3189-43f3-b11b-0724eca8b941";
 export const seraph = defineCard(() => ({
     id: SERAPH_ID,
@@ -1667,7 +1664,10 @@ export const seraph = defineCard(() => ({
                     timing: "next-end-step",
                     oracleText:
                         "Put that card onto the battlefield under your control at the beginning of the next end step.",
-                    capture: { $dead: { ref: "$event.card" } },
+                    capture: {
+                        $dead: { ref: "$event.card" },
+                        $self: { ref: "$source" },
+                    },
                     effects: [
                         {
                             op: "moveZone",
@@ -1675,6 +1675,25 @@ export const seraph = defineCard(() => ({
                             from: "graveyard",
                             to: "battlefield",
                             controller: "controller",
+                            bind: "$returned",
+                        },
+                        // CR 603.7a — the returned card is linked to this
+                        // creature: sacrificed the next time its controller
+                        // stops controlling it (a steal, or its leaving the
+                        // battlefield). Not created if it is already gone.
+                        {
+                            op: "delayedTrigger",
+                            timing: "control-lost",
+                            oracleText:
+                                "Sacrifice the creature when you lose control of this creature.",
+                            watch: { ref: "$self" },
+                            capture: { $returned: { ref: "$returned" } },
+                            effects: [
+                                {
+                                    op: "sacrifice",
+                                    target: { ref: "$returned" },
+                                },
+                            ],
                         },
                     ],
                 },

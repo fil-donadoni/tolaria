@@ -23,6 +23,10 @@ vi.mock("convex/react", async () => {
 });
 
 import { useResilientQuery } from "../useResilientQuery";
+import {
+    enableHandledErrorReports,
+    wasReported,
+} from "~/lib/diagnostics/handled-errors";
 
 /** A plain name is a legal function reference to `getFunctionName`, which is
  *  all this hook asks of it. */
@@ -78,6 +82,15 @@ describe("useResilientQuery (issue #3266)", () => {
         expect(result.current.data).toEqual({ seq: 1 });
         expect(result.current.error).toBe(null);
         expect(result.current.retrying).toBe(true);
+    });
+
+    it("reports a failure the player never sees (issue #15354)", () => {
+        enableHandledErrorReports();
+        const failure = timeout();
+        h.result = failure;
+        mount();
+        enableHandledErrorReports(false);
+        expect(wasReported(failure)).toBe(true);
     });
 
     it("re-subscribes after the backoff and recovers", () => {

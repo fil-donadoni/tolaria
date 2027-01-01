@@ -121,7 +121,6 @@ describe("can't be blocked except by N or more creatures — refusals (fail-clos
         "This creature can't be blocked except by three or more creatures with flying.",
         "This creature can't be blocked except by two or more creatures and/or Walls.",
         // A filtered blocker set, not a count.
-        "This creature can't be blocked except by creatures with flying.",
         "This creature can't be blocked except by Walls.",
         // A grant to other creatures is a different slot shape (issue #9937
         // "Out of this ticket").

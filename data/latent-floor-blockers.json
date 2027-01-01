@@ -114,6 +114,10 @@
         "issue": 11483
     },
     {
+        "class": "field:escape",
+        "issue": 11483
+    },
+    {
         "class": "field:exemptFromProtectionDetach",
         "issue": 11483
     },
@@ -290,6 +294,10 @@
     },
     {
         "class": "op:addCardType",
+        "issue": 11483
+    },
+    {
+        "class": "op:addTextChange",
         "issue": 11483
     },
     {

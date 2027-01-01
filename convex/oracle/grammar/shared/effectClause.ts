@@ -31,6 +31,7 @@ import type {
     Color,
     EffectCardFilter,
     EffectManaPool,
+    ManaValueBound,
     MayPayCost,
     TargetRequirement,
 } from "../../../cards/types";
@@ -58,6 +59,7 @@ import {
     frameOf,
     readFrameChain,
     readOwnPermanentChoice,
+    REVEAL_UNTIL_FILTERS,
     replacementBody,
     withoutInstead,
     type ExiledCardGateIR,
@@ -127,9 +129,11 @@ import {
     ownPermanentChoiceFilterFromDescriptor,
     dividedTargetsRule,
     narrowedStackRequirement,
+    permanentFilterFromDescriptor,
     foldDistributedBound,
     isUpToOneTarget,
     opensTargetPhrase,
+    opensOtherTargetPhrase,
     sacrificeFilterFromDescriptor,
     unqualifiedPermanentChoiceFilter,
     targetDescriptorRule,
@@ -152,6 +156,7 @@ import {
 import {
     createTokenRule,
     readTokenFollowUp,
+    withQuotesOnToken,
     withTokenQuotes,
     type TokenQuotesIR,
     investigateRule,
@@ -166,6 +171,7 @@ import {
     printsRevealedPickOffer,
     printsCategoryPick,
     readAmongBattlefieldRoute,
+    readAmongHandRoute,
     readAmongBattlefieldSentence,
     readAmongPickSentence,
     readAmongRevealSentence,
@@ -174,6 +180,7 @@ import {
     type AmongPickSentenceIR,
     type CategoryAxis,
 } from "./fromAmong";
+import { readRemainExiledSentence, type RemainExiledIR } from "./remainExiled";
 import {
     CHOOSE_ONE_OF_THEM,
     readImpulsePlaySentence,
@@ -188,6 +195,11 @@ import {
     type TopCardStepIR,
     type TopCardWindowIR,
 } from "./topCardSentence";
+import {
+    foldLifeBidding,
+    readLifeBiddingSentence,
+    type LifeBiddingStep,
+} from "./lifeBidding";
 import {
     EXILED_CARD_TO_HAND,
     readExiledCardOffer,
@@ -346,14 +358,16 @@ export type AmountIR =
           readonly characteristic: "power";
       }
     /**
-     * CR 608.2h — "the sacrificed creature's power": the permanent this
-     * ability's own cost sacrificed, its last known characteristics riding on
-     * the stack item. Only a site whose cost sacrificed one creature binds it
-     * (`SiteOptions.costSacrificedCreature`).
+     * CR 608.2h — "the sacrificed <noun>'s power, toughness or mana value":
+     * the one permanent this object's own cost sacrificed, its last known
+     * characteristics riding on the stack item. `noun` is the printed word
+     * ("creature", "artifact", "permanent", …); only a site whose cost
+     * sacrificed exactly one permanent that word names binds it.
      */
     | {
           readonly kind: "cost-victim-characteristic";
-          readonly characteristic: "power";
+          readonly noun: SacrificedNoun;
+          readonly characteristic: SacrificedCharacteristic;
       }
     /**
      * CR 202.3 + CR 608.2h — "the exiled card's mana value" where the card is
@@ -567,6 +581,14 @@ export type SubjectIR =
            * mean, and refuses the site that can mean neither.
            */
           readonly another?: true;
+          /**
+           * CR 115.3 — the sentence printed "up to N OTHER target …". The
+           * requirement already carries `excludeSource` (the first-group
+           * reading on a permanent's ability); in a LATER group the lowering
+           * swaps it for `excludePriorTargets`, the same exclusion "another"
+           * gets there.
+           */
+          readonly other?: true;
       }
     /** A player named without targeting (CR 109.5 — "you"). */
     | { readonly kind: "player"; readonly player: PlayerRefIR }
@@ -1973,6 +1995,11 @@ export type EffectSentenceIR =
           /** CR 508.4 — "… tapped and attacking": its controller chooses what
            *  it attacks as it enters. Never printed without `tapped`. */
           readonly attacking?: true;
+          /** CR 603.7a — "… at the beginning of the next end step": the
+           *  return is a delayed triggered ability this one creates, acting
+           *  on the card still in the graveyard then (CR 603.7c). Only the
+           *  tapped battlefield form carries it. */
+          readonly delayed?: "next-end-step";
       }
     | {
           /**
@@ -2297,6 +2324,13 @@ export type EffectSentenceIR =
            * trigger's shown text keeps the printed words.
            */
           readonly printed?: "that creature" | "that token";
+          /**
+           * CR 701.21a — printed "Its controller sacrifices it": the object's
+           * controller as the trigger resolves sacrifices it. The referent is
+           * the same anaphora, or the ONE announced target an earlier
+           * sentence read (CR 608.2h).
+           */
+          readonly subject?: "its controller";
       }
     | {
           /**
@@ -2320,6 +2354,12 @@ export type EffectSentenceIR =
            * words still name one object where "it" names two.
            */
           readonly printedThatCard?: true;
+          /**
+           * CR 400.3 — printed "your hand", not "its owner's hand": a card
+           * goes to its owner's hand whatever the sentence names, so the move
+           * is the same; the trigger's shown text keeps the printed words.
+           */
+          readonly printedYourHand?: true;
           readonly destination: "hand" | "battlefield";
           /** CR 122.6 — the counter kind the returned card enters with. */
           readonly entryCounter?: string;
@@ -2876,6 +2916,29 @@ export const EFFECT_SENTENCE_KINDS_MATCH_UNION: KindsAgree<
 export type LibraryRouteIR =
     | { readonly kind: "all-of-subtype"; readonly subtype: string }
     | {
+          /**
+           * CR 701.20a + CR 205.2a — "Put all land cards revealed this way
+           * into your hand and the rest into your graveyard": every card of
+           * one card type goes to the hand, with no choice; the rest go to
+           * the graveyard.
+           */
+          readonly kind: "all-of-type";
+          readonly type: CardType;
+      }
+    | {
+          /**
+           * CR 608.2d + CR 205.2a — "Choose creature or land. Reveal the top
+           * four cards … Put all cards of the chosen type revealed this way
+           * into your hand and the rest into your graveyard": the same route
+           * over the type a "Choose …" sentence before the window named.
+           * `types` and `prompt` are that sentence's, filled by
+           * `assembleSentences`; empty = no choice in front of the window.
+           */
+          readonly kind: "all-of-chosen-type";
+          readonly types: readonly CardType[];
+          readonly prompt: string;
+      }
+    | {
           readonly kind: "take";
           readonly count: AmountIR;
           readonly rest: LibraryRestIR;
@@ -3149,6 +3212,8 @@ export type SentenceIR =
           readonly role: "token-abilities";
           readonly plural: boolean;
           readonly quotes: TokenQuotesIR;
+          /** The printed sentence, kept for a delayed trigger's text. */
+          readonly text: string;
       }
     /**
      * CR 101.4 — "Each player chooses a land they control of each basic land
@@ -3377,6 +3442,17 @@ export type SentenceIR =
      * effect by `assembleSentences`.
      */
     | { readonly role: "choose-number" }
+    /**
+     * A sentence of a life bidding (`lifeBidding.ts`, the `bidLife` Op): the
+     * run names "the bidding" and "the high bid" only for the next sentence,
+     * so no step is an effect alone. Folded into one `bidLife` frame by
+     * `foldLifeBidding` before assembly.
+     */
+    | {
+          readonly role: "life-bidding";
+          readonly step: LifeBiddingStep;
+          readonly openingBid?: number;
+      }
     | { readonly role: "coin-flip-series" }
     | { readonly role: "coin-flip" }
     | { readonly role: "coin-flip-until-loss" }
@@ -3442,6 +3518,13 @@ export type SentenceIR =
      * antecedent by `assembleSentences`; alone it points at nothing.
      */
     | { readonly role: "impulse-play"; readonly play: ImpulsePlayIR }
+    /**
+     * CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any
+     * of those cards remain exiled, …" (`remainExiled.ts`): the delayed
+     * trigger behind an impulse grant of several cards. Folded onto that
+     * grant by `assembleSentences`; alone "those cards" names nothing.
+     */
+    | { readonly role: "remain-exiled"; readonly remain: RemainExiledIR }
     /** CR 608.2d — "Choose one of them." (`impulsePlay.ts`): folded onto the
      *  exile of several cards of a library's top before it. */
     | { readonly role: "choose-one-exiled" }
@@ -4300,13 +4383,21 @@ export function assembleSentences(
         SentenceIR,
         { role: "chosen-player-if" }
     > | null = null;
-    const folded = foldTopCardRuns(sentences);
+    const bidding = foldLifeBidding(sentences);
+    if (typeof bidding === "string") return { ok: false, reason: bidding };
+    const folded = foldTopCardRuns(bidding);
     if (typeof folded === "string") return { ok: false, reason: folded };
     const gated = foldLeadingGates(folded, opts);
     if (typeof gated === "string") return { ok: false, reason: gated };
     const actions = foldOptionalActions(gated);
     if (typeof actions === "string") return { ok: false, reason: actions };
     for (const sentence of actions) {
+        // `foldLifeBidding` consumed every life-bidding marker above.
+        if (sentence.role === "life-bidding")
+            return {
+                ok: false,
+                reason: "a life-bidding sentence is not part of a bidding run",
+            };
         if (combatDamageWatch) {
             if (
                 sentence.role !== "if-you-do" ||
@@ -5197,6 +5288,30 @@ export function assembleSentences(
                 reason: '"Create a token that\'s a copy of it" follows no chosen permanent',
             };
         if (chosenCardType !== null) {
+            // CR 608.2d — the chosen type may instead be read by the route of
+            // the REVEAL that follows it: the window waits, the route reads
+            // the choice, and the three sentences fold into one effect.
+            if (sentence.role === "library-look" && window === null) {
+                window = sentence;
+                continue;
+            }
+            if (
+                window !== null &&
+                sentence.role === "library-route" &&
+                sentence.route.kind === "all-of-chosen-type"
+            ) {
+                const folded = foldLibraryRoute(window, {
+                    ...sentence.route,
+                    types: chosenCardType.types,
+                    prompt: chosenCardType.prompt,
+                });
+                if (typeof folded === "string")
+                    return { ok: false, reason: folded };
+                effects.push(folded);
+                window = null;
+                chosenCardType = null;
+                continue;
+            }
             if (sentence.role !== "destroy-chosen-card-type")
                 return {
                     ok: false,
@@ -5578,6 +5693,38 @@ export function assembleSentences(
             };
         // CR 111.3 — the abilities belong to the token just created.
         if (sentence.role === "token-abilities") {
+            // CR 111.3 — "Those tokens" are the ones the delayed trigger
+            // before it creates, one per card it put into the graveyard.
+            const delayed =
+                sentences[sentences.indexOf(sentence) - 1]?.role ===
+                "remain-exiled"
+                    ? effects[effects.length - 1]
+                    : undefined;
+            if (
+                delayed?.kind === undefined &&
+                delayed?.remainExiled !== undefined
+            ) {
+                const perCard = sentence.plural
+                    ? withQuotesOnToken(
+                          delayed.remainExiled.perCard,
+                          sentence.quotes
+                      )
+                    : null;
+                if (perCard === null)
+                    return {
+                        ok: false,
+                        reason: '"Those tokens have …" follows no token creation it could describe',
+                    };
+                effects[effects.length - 1] = {
+                    ...delayed,
+                    remainExiled: {
+                        ...delayed.remainExiled,
+                        perCard,
+                        followUp: sentence.text,
+                    },
+                };
+                continue;
+            }
             const created =
                 sentences[sentences.indexOf(sentence) - 1]?.role === "effect"
                     ? effects[effects.length - 1]
@@ -5886,6 +6033,16 @@ export function assembleSentences(
                     ok: false,
                     reason: '"You may put … from among them onto the battlefield" follows no look',
                 };
+            // A mill's pick takes one card; "up to two" or "any number of"
+            // the milled cards is a pick count no fixture pins.
+            if (
+                sentence.pick.upTo !== undefined ||
+                sentence.pick.anyNumber === true
+            )
+                return {
+                    ok: false,
+                    reason: "a plural pick from among milled cards is not in this grammar",
+                };
             if (
                 previous === undefined ||
                 previous.kind !== "mill" ||
@@ -6016,6 +6173,30 @@ export function assembleSentences(
             effects[effects.length - 1] = {
                 ...previous,
                 chooseOneExiled: true as const,
+            };
+            continue;
+        }
+        if (sentence.role === "remain-exiled") {
+            // CR 608.2c — "those cards" are the cards the impulse grant before
+            // it let the controller play this turn; after anything else they
+            // name no cards this grammar can bind. A permission outliving the
+            // trigger would leave "remain exiled" cards still playable.
+            const previous = effects[effects.length - 1];
+            if (
+                previous === undefined ||
+                previous.kind !== undefined ||
+                previous.play?.referent !== "several" ||
+                previous.play.window !== "this-turn" ||
+                previous.chooseOneExiled !== undefined ||
+                previous.remainExiled !== undefined
+            )
+                return {
+                    ok: false,
+                    reason: '"if any of those cards remain exiled" follows no grant to play the exiled cards this turn',
+                };
+            effects[effects.length - 1] = {
+                ...previous,
+                remainExiled: sentence.remain,
             };
             continue;
         }
@@ -6856,6 +7037,8 @@ export function assembleSentences(
             ok: false,
             reason: "a chosen card name is never read back",
         };
+    const chosenNumber = chosenNumberRefusal(effects);
+    if (chosenNumber !== null) return { ok: false, reason: chosenNumber };
     if (landTypePick)
         return {
             ok: false,
@@ -6963,8 +7146,15 @@ function foldLibraryRoute(
     window: Extract<SentenceIR, { role: "library-look" }>,
     route: LibraryRouteIR
 ): EffectSentenceIR | string {
-    if (route.kind === "all-of-subtype" && !window.reveal)
+    if (
+        (route.kind === "all-of-subtype" ||
+            route.kind === "all-of-type" ||
+            route.kind === "all-of-chosen-type") &&
+        !window.reveal
+    )
         return '"revealed this way" follows a look, not a reveal (CR 701.20a)';
+    if (route.kind === "all-of-chosen-type" && route.types.length === 0)
+        return '"the chosen type" follows no chosen card type (CR 608.2d)';
     if (route.kind === "take" && window.reveal)
         return "a pick from a revealed window is not in this grammar";
     // CR 701.20e — "one of them" three times splits a private look of exactly
@@ -7165,6 +7355,9 @@ export const subjectRule: Rule<SubjectIR> = rule<SubjectIR>(
                 kind: "target" as const,
                 requirement: requirement.value,
                 ...(another ? { another: true as const } : {}),
+                ...(!another && opensOtherTargetPhrase(phrase)
+                    ? { other: true as const }
+                    : {}),
             });
         }
         const player = playerRefRule.run(span, ctx);
@@ -8824,7 +9017,35 @@ const RETURN_UP_TO_X_BOUNDED =
  * player's speed under start your engines! (CR 702.179f).
  */
 const WHERE_X_IS =
-    /^(.+), where X is ((?:twice )?the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard|the amount of life you gained this turn)$/;
+    /^(.+), where X is ((?:twice )?the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|the sacrificed [a-z]+(?:'|’)s (?:power|toughness|mana value)|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard|the amount of life you gained this turn)$/;
+/** The nouns "the sacrificed <noun>" names a cost's victim by. */
+export type SacrificedNoun =
+    | "creature"
+    | "artifact"
+    | "enchantment"
+    | "land"
+    | "permanent";
+/** The characteristics read off a cost victim's snapshot (CR 208.1, 202.3). */
+export type SacrificedCharacteristic = "power" | "toughness" | "manaValue";
+/**
+ * CR 608.2h — "the sacrificed <noun>'s power, toughness or mana value". Power
+ * and toughness are a creature's only (CR 208.3): any other noun prints the
+ * mana value.
+ */
+const SACRIFICED_CHARACTERISTIC =
+    /^the sacrificed (creature|artifact|enchantment|land|permanent)(?:'|’)s (power|toughness|mana value)$/;
+
+/** The cost-victim amount a phrase names, or `null` when it names none. */
+export function readSacrificedCharacteristic(phrase: string): AmountIR | null {
+    const m = phrase.match(SACRIFICED_CHARACTERISTIC);
+    if (m === null) return null;
+    const noun = m[1] as SacrificedNoun;
+    const characteristic: SacrificedCharacteristic =
+        m[2] === "mana value" ? "manaValue" : (m[2] as "power" | "toughness");
+    if (characteristic !== "manaValue" && noun !== "creature") return null;
+    return { kind: "cost-victim-characteristic", noun, characteristic };
+}
+
 /** CR 202.3 + CR 404.1 — the largest mana value in the controller's graveyard. */
 const GREATEST_GRAVEYARD_MANA_VALUE =
     "the greatest mana value among cards in your graveyard";
@@ -9128,14 +9349,6 @@ const ACTED_ON_DEALS_DAMAGE_EQUAL_MANA_VALUE =
  *  recipient, so no single counted amount (`countedAmount.ts`) says it. */
 const DAMAGE_EACH_PLAYER_COUNT =
     /^(.+) deals damage to each player equal to (twice )?(the number of .+?) that player controls$/;
-/** CR 120.1 + CR 608.2h — "<self> deals damage equal to the sacrificed
- *  creature's power to <recipient>". */
-const DAMAGE_EQUAL_VICTIM_POWER =
-    /^(.+) deals damage equal to the sacrificed creature(?:'|’)s power to (.+)$/;
-/** CR 121.1 + CR 608.2h — "Draw cards equal to the sacrificed creature's
- *  power." */
-const DRAW_EQUAL_VICTIM_POWER =
-    /^Draw cards equal to the sacrificed creature(?:'|’)s power$/;
 /**
  * CR 608.2h + CR 208.1 — "{self} deals damage equal to its power to target
  * creature" (Cinder Shade): the dealer's OWN power, last known because the
@@ -9247,10 +9460,11 @@ const DELAYED_DRAW_NEXT_UPKEEP =
 /**
  * CR 603.7a — "Return it to its owner's hand at the beginning of the next end
  * step" / "… cleanup step" and "Return that card to the battlefield under its
- * owner's control at the beginning of the next end step".
+ * owner's control at the beginning of the next end step". CR 400.3 — "Return
+ * it to your hand …" (Cauldron Dance) names the same hand.
  */
 const DELAYED_RETURN =
-    /^Return (it|that card|this (?:land|artifact|creature|permanent|enchantment)) to (?:its owner(?:'|’)s hand at the beginning of (?:the|(your)) next (end|cleanup) step|the battlefield under its owner(?:'|’)s control( with an? .+? counter on it)? at the beginning of the next (end) step)$/;
+    /^Return (it|that card|this (?:land|artifact|creature|permanent|enchantment)) to (?:(its owner(?:'|’)s|your) hand at the beginning of (?:the|(your)) next (end|cleanup) step|the battlefield under its owner(?:'|’)s control( with an? .+? counter on it)? at the beginning of the next (end) step)$/;
 /**
  * CR 400.7 + CR 608.2h — the flicker, whole: "Exile <target>, then return it /
  * that card to the battlefield under its owner's control".
@@ -9260,11 +9474,12 @@ const EXILE_THEN_RETURN =
 /**
  * CR 603.7a — "Exile it at the beginning of the next end step" / "Sacrifice it
  * …" / "Sacrifice that creature …" (Through the Breach) / "Exile that token …"
- * (Stormsplitter). "Exile that creature …" and "Sacrifice that token …" have
- * no fixture and stay refused.
+ * (Stormsplitter) / "Its controller sacrifices it …" (Cauldron Dance,
+ * Celestial Sword). "Exile that creature …", "Sacrifice that token …" and
+ * "Its controller exiles it …" have no fixture and stay refused.
  */
 const DELAYED_REMOVAL_NEXT_END_STEP =
-    /^(Exile it|Sacrifice it|Sacrifice (that creature)|Exile (that token)) at the beginning of the next end step$/;
+    /^(Exile it|Sacrifice it|Sacrifice (that creature)|Exile (that token)|(Its controller) sacrifices it) at the beginning of the next end step$/;
 /** CR 201.4a — "Choose a card name" and its two printed restrictions. */
 /** CR 201.4 + CR 701.20a — the Cursed Scroll sentence, whole. */
 const NAME_THEN_REVEAL_RANDOM =
@@ -9358,6 +9573,12 @@ const RETURN_SELF_FROM_GRAVEYARD =
  *  entering as the rider says. */
 const RETURN_SELF_FROM_GRAVEYARD_TO_BATTLEFIELD =
     /^Return this card (?:from your graveyard )?to the battlefield( tapped( and attacking)?)?$/;
+/** CR 603.7a + CR 113.6m — "Return this card from your graveyard to the
+ *  battlefield tapped at the beginning of the next end step": the source's own
+ *  return, delayed. "From your graveyard" is required, it names the zone the
+ *  delayed ability looks in; an entry-counter rider is a different form. */
+const RETURN_SELF_FROM_GRAVEYARD_NEXT_END_STEP =
+    /^Return this card from your graveyard to the battlefield tapped at the beginning of the next end step$/;
 /** CR 303.4f — "return this card from your graveyard to the battlefield attached to that creature". */
 const RETURN_SELF_FROM_GRAVEYARD_ATTACHED =
     /^Return this card from your graveyard to the battlefield attached to that creature$/;
@@ -9696,13 +9917,6 @@ const SEARCH_PILE_ROUTE_CHOSEN =
 /** CR 701.24a — the shuffle that ends the search. */
 const SEARCH_PILE_SHUFFLE = /^Then shuffle$/;
 
-const REVEAL_UNTIL_FILTERS = new Map<string, EffectCardFilter>([
-    ["a basic land card", { type: "Land", supertype: "Basic" }],
-    ["a land card", { type: "Land" }],
-    ["a creature card", { type: "Creature" }],
-    ["a white card", { color: "W" }],
-    ["a nonland card", { excludeType: "Land" }],
-]);
 /** CR 701.24a — the shuffle a "You may" offers after a looked-at library. */
 const SHUFFLE_THAT_PLAYER = "You may have that player shuffle";
 /** CR 701.24a — "Target player shuffles up to two target cards from their graveyard into their library". */
@@ -9756,6 +9970,13 @@ const LIBRARY_REORDER_THAT_PLAYER =
 /** The routing half, every matching card: "Put all Goblin cards revealed …". */
 const ROUTE_ALL_OF_SUBTYPE =
     /^Put all (\S+) cards revealed this way into your hand and the rest on the bottom of your library in any order$/;
+/** The routing half, every card of one card type: "Put all land cards
+ *  revealed this way into your hand and the rest into your graveyard". */
+const ROUTE_ALL_OF_TYPE =
+    /^Put all ([a-z]+) cards revealed this way into your hand and the rest into your graveyard$/;
+/** The same route over the type a "Choose …" sentence named. */
+const ROUTE_ALL_OF_CHOSEN_TYPE =
+    "Put all cards of the chosen type revealed this way into your hand and the rest into your graveyard";
 /** The routing half, a pick: "Put one of them into your hand and the rest …",
  *  or the count spelled "Put X cards from among them …". */
 const ROUTE_TAKE =
@@ -11031,6 +11252,9 @@ const readSentence: Rule<SentenceIR> = subGrammar(
             });
         }
 
+        const lifeBidding = readLifeBiddingSentence(span);
+        if (lifeBidding !== null) return lifeBidding;
+
         const coinFlip = readCoinFlipSentence(span, (clause) =>
             effectSentence(clause, ctx)
         );
@@ -11233,10 +11457,19 @@ const plainSentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
         // verb, so the token rule reads the whole sentence first.
         const quotedToken = readQuotedTokenSentence(span, ctx);
         if (quotedToken !== null) return quotedToken;
+        const remain = readRemainExiledSentence(span, ctx as ParseContext);
+        if (remain !== null)
+            return remain.ok
+                ? ok({ role: "remain-exiled" as const, remain: remain.value })
+                : remain;
         const followUp = readTokenFollowUp(span, ctx as ParseContext);
         if (followUp !== null)
             return followUp.ok
-                ? ok({ role: "token-abilities" as const, ...followUp.value })
+                ? ok({
+                      role: "token-abilities" as const,
+                      ...followUp.value,
+                      text: span,
+                  })
                 : followUp;
         const read = readSentence.run(span, ctx);
         // CR 603.7a — asked only once the whole-sentence readers refused, so
@@ -11387,6 +11620,7 @@ function readReflexiveBodySentence(
                 damage[2] === undefined
                     ? {
                           kind: "cost-victim-characteristic" as const,
+                          noun: "creature" as const,
                           characteristic: "power" as const,
                       }
                     : discarded,
@@ -12684,6 +12918,27 @@ function libraryHalf(span: string, ctx: unknown) {
             role: "pile-route" as const,
             pronoun: pileRoute[1] as "one" | "that",
         } satisfies SentenceIR);
+    if (span === ROUTE_ALL_OF_CHOSEN_TYPE)
+        return ok({
+            role: "library-route" as const,
+            route: {
+                kind: "all-of-chosen-type" as const,
+                types: [],
+                prompt: "",
+            },
+        } satisfies SentenceIR);
+    const allOfType = span.match(ROUTE_ALL_OF_TYPE);
+    if (allOfType !== null) {
+        // CR 205.2a — a card type; a subtype or another word is a different
+        // filter.
+        const types = permanentCardTypeList(allOfType[1]!);
+        if (types === null || types.length !== 1)
+            return fail(`"${allOfType[1]}" is not a card type`, span);
+        return ok({
+            role: "library-route" as const,
+            route: { kind: "all-of-type" as const, type: types[0]! },
+        } satisfies SentenceIR);
+    }
     const all = span.match(ROUTE_ALL_OF_SUBTYPE);
     if (all !== null) {
         // CR 205.3m — a creature type; anything else ("land", "creature")
@@ -12724,6 +12979,19 @@ function libraryHalf(span: string, ctx: unknown) {
                 other: true as const,
             },
         } satisfies SentenceIR);
+    const handRoute = readAmongHandRoute(span, ctx);
+    if (handRoute !== null) {
+        if (!handRoute.ok) return handRoute;
+        const { rest, ...pick } = handRoute.value;
+        return ok({
+            role: "library-route" as const,
+            route: {
+                kind: "pick-from-among" as const,
+                pick,
+                rest: ROUTE_REST.get(rest!)!,
+            },
+        } satisfies SentenceIR);
+    }
     const ontoBattlefield = readAmongBattlefieldRoute(span, ctx);
     if (ontoBattlefield !== null) {
         if (!ontoBattlefield.ok) return ontoBattlefield;
@@ -12790,6 +13058,9 @@ export function whereXAmount(tail: string, ctx: unknown): RuleResult<AmountIR> {
     // graveyard, read as it resolves.
     if (tail === GREATEST_GRAVEYARD_MANA_VALUE)
         return ok({ kind: "greatest-graveyard-mana-value" as const });
+    // CR 608.2h — the permanent a cost sacrificed; the site binds it.
+    const victim = readSacrificedCharacteristic(tail);
+    if (victim !== null) return ok(victim);
     // CR 202.3 — the card the activation cost exiled; the site binds it.
     if (EXILED_CARD_MANA_VALUE.test(tail))
         return ok({
@@ -12923,17 +13194,49 @@ function readCountedLibraryExile(
 
 /** "<zone change of a target with mana value X or less>, where X is <amount>". */
 const WHERE_X_IS_ANY = /^(.+), where X is (.+)$/;
+/** CR 701.6a — "counter target spell with mana value X or less": the counter
+ *  head whose bound a "where X is …" tail defines. */
+const COUNTER_SPELL_X_OR_LESS = /^counter (.+) with mana value X or less$/;
 
 /**
- * CR 107.3 + CR 119.3 — a zone change of ONE announced card whose mana-value
- * bound prints X, the X a "where X is the amount of life you gained this turn"
- * tail defines: "return up to one target creature card with mana value X or
- * less from your graveyard to the battlefield, where X is …". The bound becomes
- * the controller's tally (`TargetRequirement.mvFilter`'s
- * `{ lifeGainedThisTurn }`), read as the target is chosen and again on
- * resolution (CR 608.2b). Only that amount has a target-bound encoding; every
- * other tail, and a head with no X bound, is `null` so the line's own refusal
- * stands.
+ * CR 107.3 — the amount a "where X is …" tail defines, as the target bound
+ * `TargetRequirement.mvFilter` reads: the life the controller gained this turn
+ * (CR 119.3), or the number of permanents they control that a descriptor
+ * matches (CR 109.5). `null` for every other amount, so the line's own
+ * refusal stands: a doubled count, another player's permanents, a count over
+ * a zone or the whole battlefield, a clause the filter cannot carry.
+ */
+function whereXTargetBound(tail: string, ctx: unknown): ManaValueBound | null {
+    const amount = whereXAmount(tail, ctx);
+    if (!amount.ok) return null;
+    if (amount.value.kind === "life-gained-this-turn")
+        return { lifeGainedThisTurn: "controller" };
+    if (amount.value.kind !== "counted" || amount.value.times !== 1)
+        return null;
+    const { set } = amount.value;
+    if (
+        set.kind !== "permanents" ||
+        set.wholeBoard === true ||
+        set.descriptor.controller !== "you"
+    )
+        return null;
+    const { controller: _you, ...descriptor } = set.descriptor;
+    const filter = permanentFilterFromDescriptor(descriptor, {
+        colors: true,
+        excludeSource: true,
+    });
+    return filter.ok ? { controlledCount: filter.value } : null;
+}
+
+/**
+ * CR 107.3 — an announced target whose mana-value bound prints X, the X a
+ * "where X is <amount>" tail defines (`whereXTargetBound`): a zone change of
+ * ONE card ("return up to one target creature card with mana value X or less
+ * from your graveyard to the battlefield, where X is the amount of life you
+ * gained this turn"), or a counter ("counter target spell with mana value X or
+ * less, where X is the number of Faeries you control"). The bound is read as
+ * the target is chosen and again on resolution (CR 608.2b). A head with no X
+ * bound, or an X anywhere else, is `null` so the line's own refusal stands.
  */
 function readWhereXTargetBound(
     span: string,
@@ -12941,9 +13244,10 @@ function readWhereXTargetBound(
 ): RuleResult<SentenceIR> | null {
     const m = span.match(WHERE_X_IS_ANY);
     if (m === null) return null;
-    const amount = whereXAmount(m[2]!, ctx);
-    if (!amount.ok || amount.value.kind !== "life-gained-this-turn")
-        return null;
+    const bound = whereXTargetBound(m[2]!, ctx);
+    if (bound === null) return null;
+    const counter = readWhereXCounter(uncapitalise(m[1]!), bound);
+    if (counter !== null) return counter;
     const head = readFrameChain(m[1]!, ctx);
     if (head === null || !head.ok || head.value.frames.length !== 1)
         return null;
@@ -12979,14 +13283,47 @@ function readWhereXTargetBound(
                             ...subject,
                             requirement: {
                                 ...subject.requirement,
-                                mvFilter: {
-                                    max: { lifeGainedThisTurn: "controller" },
-                                },
+                                mvFilter: { max: bound },
                             },
                         },
                     },
                 },
             ],
+        },
+    });
+}
+
+/**
+ * CR 701.6a + CR 115.2 — "counter <stack target> with mana value X or less":
+ * the stack phrase is the counter verb's own (`narrowedStackRequirement`, the
+ * bare "target spell" included), carrying no mana-value facet of its own; the
+ * bound is the tail's.
+ */
+function readWhereXCounter(
+    head: string,
+    bound: ManaValueBound
+): RuleResult<SentenceIR> | null {
+    const m = head.match(COUNTER_SPELL_X_OR_LESS);
+    if (m === null) return null;
+    const phrase = m[1]!;
+    const narrowed =
+        phrase === "target spell"
+            ? ({ type: "spell", count: 1 } as TargetRequirement)
+            : narrowedStackRequirement(phrase);
+    if (
+        narrowed === null ||
+        narrowed.type !== "spell" ||
+        narrowed.mvFilter !== undefined
+    )
+        return null;
+    return ok({
+        role: "effect" as const,
+        effect: {
+            kind: "counter" as const,
+            subject: {
+                kind: "target" as const,
+                requirement: { ...narrowed, mvFilter: { max: bound } },
+            },
         },
     });
 }
@@ -13016,6 +13353,27 @@ function readWhereXPump(
     const amount = whereXAmount(tail, ctx);
     if (!amount.ok) return amount;
     return ok({ ...pump.value, perX: amount.value });
+}
+
+/**
+ * CR 107.3a — "<subject> gets -X/-X <duration>" with no tail defining X: the X
+ * is the one the source announced (Sickening Shoal), read as a pump whose steps
+ * are the printed signs and whose amount is that X. `null` when the span is no
+ * such pump; a tail ("where X is …", "for each …") is the readers' above.
+ */
+function readAnnouncedXPump(
+    span: string,
+    ctx: unknown
+): RuleResult<EffectSentenceIR> | null {
+    if (WHERE_X_IS.test(span) || equalToAsX(span) !== null) return null;
+    const m = span.match(PUMP_BY_X);
+    if (m === null) return null;
+    const toughness = m[3] === "X" ? "1" : "0";
+    const pump = effectSentence(`${m[1]}1${m[2]}${toughness}${m[4]}`, ctx);
+    if (!pump.ok) return null;
+    if (pump.value.kind !== "pump" || pump.value.perX !== undefined)
+        return null;
+    return ok({ ...pump.value, perX: { kind: "x" as const } });
 }
 
 /**
@@ -13111,7 +13469,9 @@ function effectSentence(
     ctx: unknown
 ): RuleResult<EffectSentenceIR> {
     const counted =
-        readForEachSentence(span, ctx) ?? readDefinedXSentence(span, ctx);
+        readForEachSentence(span, ctx) ??
+        readDefinedXSentence(span, ctx) ??
+        readAnnouncedXPump(span, ctx);
     if (counted === null) return verbSentence(span, ctx);
     if (counted.ok) return counted;
     const verb = verbSentence(span, ctx);
@@ -13190,6 +13550,9 @@ function verbSentence(
                 : delayedRemoval[3] !== undefined
                   ? { printed: "that token" as const }
                   : {}),
+            ...(delayedRemoval[4] !== undefined
+                ? { subject: "its controller" as const }
+                : {}),
         } satisfies EffectSentenceIR);
     }
 
@@ -13197,18 +13560,31 @@ function verbSentence(
     // Before every verb branch for the same reason as the removal above.
     const delayedReturn = span.match(DELAYED_RETURN);
     if (delayedReturn !== null) {
-        const toHand = delayedReturn[3] !== undefined;
-        if (delayedReturn[2] !== undefined && delayedReturn[3] !== "end")
+        const toHand = delayedReturn[4] !== undefined;
+        if (delayedReturn[3] !== undefined && delayedReturn[4] !== "end")
             return fail('"your next" is read on the end step only', span);
+        // CR 400.3 — "your hand" is read on the one form a fixture prints:
+        // "Return it to your hand at the beginning of the next end step".
+        const yourHand = delayedReturn[2] === "your";
+        if (
+            yourHand &&
+            (delayedReturn[1] !== "it" ||
+                delayedReturn[3] !== undefined ||
+                delayedReturn[4] !== "end")
+        )
+            return fail(
+                '"your hand" is read as "Return it to your hand at the beginning of the next end step" only',
+                span
+            );
         // CR 122.6 — the counter the returned card enters with, one kind of
         // the shared entry-counter rider's closed set.
         const rider =
-            delayedReturn[4] === undefined
+            delayedReturn[5] === undefined
                 ? undefined
-                : splitEntryCounter(delayedReturn[4]);
+                : splitEntryCounter(delayedReturn[5]);
         if (rider === null)
             return fail(
-                `"${delayedReturn[4]}" is not an entry counter this grammar reads`,
+                `"${delayedReturn[5]}" is not an entry counter this grammar reads`,
                 span
             );
         return ok({
@@ -13219,11 +13595,12 @@ function verbSentence(
             ...(delayedReturn[1] === "that card"
                 ? { printedThatCard: true as const }
                 : {}),
+            ...(yourHand ? { printedYourHand: true as const } : {}),
             destination: toHand ? ("hand" as const) : ("battlefield" as const),
             ...(rider !== undefined ? { entryCounter: rider.counter } : {}),
-            ...(delayedReturn[2] !== undefined ? { yours: true as const } : {}),
+            ...(delayedReturn[3] !== undefined ? { yours: true as const } : {}),
             timing:
-                (delayedReturn[3] ?? delayedReturn[5]) === "cleanup"
+                (delayedReturn[4] ?? delayedReturn[6]) === "cleanup"
                     ? ("next-cleanup-step" as const)
                     : ("next-end-step" as const),
         } satisfies EffectSentenceIR);
@@ -14034,34 +14411,6 @@ function verbSentence(
     // ── damage equal to the dealer's own power (CR 608.2h) ────────────────
     const reflexiveBody = readReflexiveBodySentence(span, ctx);
     if (reflexiveBody !== null) return reflexiveBody;
-    const damageVictim = span.match(DAMAGE_EQUAL_VICTIM_POWER);
-    if (damageVictim !== null) {
-        const dealer = uncapitalise(damageVictim[1]!);
-        if (!isSelfPhrase(dealer))
-            return fail(
-                `"${dealer}" deals no damage by the sacrificed creature's power`,
-                span
-            );
-        const to = subjectRule.run(damageVictim[2]!, ctx);
-        if (!to.ok) return to;
-        return ok({
-            kind: "deal-damage" as const,
-            amount: {
-                kind: "cost-victim-characteristic" as const,
-                characteristic: "power" as const,
-            },
-            to: to.value,
-        } satisfies EffectSentenceIR);
-    }
-    if (DRAW_EQUAL_VICTIM_POWER.test(span))
-        return ok({
-            kind: "draw" as const,
-            player: { kind: "you" as const },
-            count: {
-                kind: "cost-victim-characteristic" as const,
-                characteristic: "power" as const,
-            },
-        } satisfies EffectSentenceIR);
     const damageToItself = span.match(DAMAGE_TO_ITSELF_EQUAL_POWER);
     if (damageToItself !== null)
         return readDamageByPower(damageToItself[1]!, false, null, span, ctx);
@@ -14863,8 +15212,17 @@ function verbSentence(
     if (targetLock !== null) {
         // A subject this grammar cannot read refuses the WHOLE clause, so the
         // Grammar Gap keeps naming the lock rather than its subject alone.
+        // CR 608.2c — "It" names the one permanent target the ability
+        // announced ("Tap target creature. It doesn't untap …"); that there
+        // is exactly one such target, the lowering checks.
         const subject = subjectRule.run(targetLock[1]!, ctx);
-        if (!subject.ok || !isAnnouncedPermanent(subject.value))
+        if (
+            !subject.ok ||
+            !(
+                isAnnouncedPermanent(subject.value) ||
+                subject.value.kind === "announced-pronoun"
+            )
+        )
             return fail(
                 "only one announced permanent takes its controller's next-untap lock",
                 span
@@ -15293,6 +15651,13 @@ function verbSentence(
             ...(selfToBattlefield[2] !== undefined
                 ? { attacking: true as const }
                 : {}),
+        } satisfies EffectSentenceIR);
+    if (RETURN_SELF_FROM_GRAVEYARD_NEXT_END_STEP.test(span))
+        return ok({
+            kind: "return-self-from-graveyard" as const,
+            to: "battlefield" as const,
+            tapped: true as const,
+            delayed: "next-end-step" as const,
         } satisfies EffectSentenceIR);
     if (RETURN_SELF_FROM_GRAVEYARD_ATTACHED.test(span))
         return ok({
@@ -15835,4 +16200,45 @@ function verbSentence(
     }
 
     return fail("not an effect sentence this grammar knows", span);
+}
+
+/**
+ * CR 107.1c — a lone "Choose a number" (the `chooseNumber` frame) binds a
+ * number only a LATER sentence of the same ability reads back ("that number",
+ * "the number"). Walks the assembled effects in order: a reader with no
+ * nomination before it has no antecedent, and a nomination nobody reads is a
+ * sentence the lowering would drop. `null` when the run is well formed.
+ */
+function chosenNumberRefusal(
+    effects: readonly EffectSentenceIR[]
+): string | null {
+    let nominated = false;
+    let read = false;
+    for (const effect of effects) {
+        if (containsKey(effect, "frame", "chooseNumber")) {
+            if (nominated) return "a second number is chosen";
+            nominated = true;
+            continue;
+        }
+        if (
+            containsKey(effect, "manaValueEqualsChosenNumber", true) ||
+            containsKey(effect, "frame", "revealHandDiscardChosenManaValue")
+        ) {
+            if (!nominated)
+                return '"that number" follows no "Choose a number."';
+            read = true;
+        }
+    }
+    if (nominated && !read) return "a chosen number is never read back";
+    return null;
+}
+
+/** Whether `key: value` appears anywhere in a plain IR value. */
+function containsKey(node: unknown, key: string, value: unknown): boolean {
+    if (typeof node !== "object" || node === null) return false;
+    if (Array.isArray(node))
+        return node.some((item) => containsKey(item, key, value));
+    const record = node as Record<string, unknown>;
+    if (record[key] === value) return true;
+    return Object.values(record).some((item) => containsKey(item, key, value));
 }

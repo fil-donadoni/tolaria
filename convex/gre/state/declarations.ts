@@ -1106,8 +1106,15 @@ export type CardInstanceState = {
      *  `textChanges` is the derived output the read-time transform consumes;
      *  this is what the derivation reads. Each row carries the CR 613.7 stamp
      *  minted when the spell resolved, so CR 612.6's timestamp order survives a
-     *  re-derivation that no longer has array order to rely on. */
-    textChangeHolds?: { change: TextChange; seq: number }[];
+     *  re-derivation that no longer has array order to rely on. A row with a
+     *  `duration` ("until end of turn", Crystal Spray) is spliced out by the
+     *  phase-boundary purge; without one it lasts until the object leaves
+     *  (CR 611.2a, CR 400.7). */
+    textChangeHolds?: {
+        change: TextChange;
+        seq: number;
+        duration?: Duration;
+    }[];
     /** CR 205.1a layer 4 (PRD #2064 S4, issue #2084) — the LEDGER of one-shot
      *  card-type SETs (`SpellContext.setCardTypes`, the DSK "Enduring" cycle's
      *  entry type line). `grantedTypes` / `suppressedTypes` are the derived
@@ -2537,6 +2544,14 @@ export type PlayerState = {
      *  `opponent-cards-put-into-graveyard-this-turn` alternative-cost
      *  condition, as a lower bound. */
     cardsPutIntoGraveyardThisTurn?: number;
+    /** Count of cards THIS player discarded during the current turn (CR
+     *  701.9a). Cycling's cost is a discard (CR 702.29a), so "cycled or
+     *  discarded" is this one count, each card once. A discard a replacement
+     *  routed elsewhere still counts: the card was discarded (CR 614.1a).
+     *  Written at the discard event's one emitter, `emitCardDiscarded`; reset
+     *  at the start of each turn (`advanceTurn`). Read by the
+     *  `cards-discarded-this-turn` cost-reduction census. */
+    cardsDiscardedThisTurn?: number;
     /** Count of NONTOKEN creatures put into THIS player's graveyard from the
      *  battlefield this turn (CR 700.4 — "dies"; a token is not a card
      *  and CR 111.7 has it cease to exist in the graveyard, so it is not
@@ -4418,6 +4433,13 @@ export type PendingChoice = {
      *  correct in substance — a madness card was publicly discarded, a rebound
      *  card was public on the stack. */
     subjectCardId?: string;
+    /** The battlefield permanent this choice is ABOUT, by instance id: the
+     *  board lights it while the prompt is open, so two copies of one card can
+     *  be told apart. Only an id, which the board already shows, so it is safe
+     *  for a face-down permanent too (CR 708.2); the NAME and image ride on
+     *  `subjectCardId`, which a face-down subject never gets. Set by a
+     *  `mayPay` whose gated branch acts on an `$event` object. */
+    subjectInstanceId?: string;
     /** A PRIVATE CHOICE: projected only to a viewer who may act for its
      *  chooser (`viewerMayActForChooser`, `convex/gameProjections.ts`), and
      *  dropped from every other viewer's `pendingChoices`. For a choice whose
@@ -4766,6 +4788,12 @@ export type PendingChoice = {
     /** `number-pick` — the answer is hidden from the other players until it is
      *  used: stored as a secret number (`gre/numberBinding.ts`). */
     secretAnswer?: true;
+    /** For `kind: "number-pick"` only — a BID in a life bidding (the
+     *  `bidLife` Op, issue #15477): `numberMin` is the current high bid, and
+     *  answering exactly it lets that bid stand and ends the bidding, while
+     *  anything higher tops it. Read by the client's stepper label and the
+     *  Bot's candidate generator; the range is still `numberChoiceRange`'s. */
+    bidding?: true;
     /** For `kind: "number-pick"` only — the nominated amount is also PAID, as
      *  generic mana out of the payer's pool (CR 107.3f "you may pay {X}" /
      *  "may pay any amount of mana", issue #1701). The payment rides the
@@ -5145,6 +5173,14 @@ export type PendingTarget = {
      *  unchanged even if illegal by now, or gone; `keepableTargets`
      *  (`pendingTargetOrigin.ts`) is the authority on what may be kept. */
     keepableTargetGroups?: TargetSelection[][];
+    /** CR 115.7a — a raised "change the target(s)" offer: each target changes
+     *  only to another one, and unless every target changes none does. The
+     *  commit (`applyRaisedTargetFinalization`) keeps the old targets when any
+     *  slot names what it already named. */
+    changeEveryTarget?: true;
+    /** A raised change of targets whose effect says it triggers nothing: the
+     *  commit queues no `TARGETS_CHOSEN` (`emitBecameTargetEvents`). */
+    withoutTargetsChosen?: true;
     /** CR 601.2c (issue #4193) — which half of the effect each announced
      *  target of the CURRENT group will receive, index-aligned with the
      *  group's slots ("returned to its owner's hand", "dealt 2 damage" for a
@@ -6757,11 +6793,18 @@ export type GameState = {
      *  become creatures later in the turn". Checked in
      *  `validateAttackerEligibility` ALONGSIDE the per-instance one, it covers
      *  every creature no matter when it entered. Set by
-     *  `SpellContext.setAllCreaturesCantAttackThisTurn`, the GAME-scoped
+     *  `SpellContext.setAllCreaturesCantAttack`, the GAME-scoped
      *  sibling of `setCantAttackThisTurn` — the same relationship
      *  `preventAllCombatDamageThisTurn` bears to a per-source damage shield.
      *  Cleared at CLEANUP (CR 514.2), same boundary as `allCreaturesMustAttack`. */
     cantAttackThisTurn?: boolean;
+    /** The same GLOBAL restriction for the current combat phase only (CR
+     *  508.1c — Overencumbered's "creatures can't attack this combat"). Set
+     *  by `SpellContext.setAllCreaturesCantAttack("combat")`, read by
+     *  `validateAttackerEligibility` beside `cantAttackThisTurn`, cleared by
+     *  `endCombatStep` as the combat phase ends (CR 511.3), so an additional
+     *  combat phase later in the turn (CR 500.8) is free of it. */
+    cantAttackThisCombat?: boolean;
     /** Turn-scoped GLOBAL "creatures can't block this turn" restriction (CR
      *  509.1b / 611.2c — Chaos, of Order // Chaos). The blocking twin of
      *  `cantAttackThisTurn` above: CR 611.2c makes a resolved effect that
@@ -6889,6 +6932,14 @@ export type GameState = {
      *  only on its controller's own turn, so one turn number serves both
      *  players and nothing resets it. */
     speedTriggeredOnTurn?: number;
+    /** CR 601.2i — the colours (CR 105.2, layer 5 included) the spell most
+     *  recently cast this turn had as it became cast, whoever cast it.
+     *  Written by `emitSpellCastEvent`, reset at the start of each turn
+     *  (`advanceTurn`); read by a `cast-shared-color-lock`. Absent: no spell
+     *  cast yet this turn; empty `colors`: the last spell was colourless (a
+     *  record, not a bare array, so the save keeps that claim). A copy is
+     *  not cast (CR 707.10) and never writes it. */
+    lastSpellCastThisTurn?: { colors: Color[] };
     /** CR 614.1c / 614.12a (ADR 0100 D2) — permanents that have left their
      *  origin zone but have NOT yet entered the battlefield because their
      *  controller still owes one or more "as it enters" choices (a matching

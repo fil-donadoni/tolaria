@@ -1,20 +1,20 @@
 // Protection keyword ability primitives (CR 702.16).
 //
 // Protection is stored on a card as `staticAbilities[]` entries of the form
-// `"protection from <quality>"`. FIVE quality families are modelled here, all
+// `"protection from <quality>"`. SIX quality families are modelled here, all
 // behind ONE parser (`parseProtectionQuality`) and ONE predicate
 // (`isProtectedFrom`) so no consult site can honour a family the others drop:
 //
 //   1. COLOUR / colourless (CR 702.16a) — "protection from red", plus the
-//      colourless variant "protection from colorless" (issue #684/#928 —
-//      Giver of Runes; CR 105.2c: a source with no colours at all is
+//      colourless variant "protection from colorless"
+//      (Giver of Runes, CR 105.2c: a source with no colours at all is
 //      colourless). Read through CR 612.6 colour-word text changes (Sleight of
 //      Mind).
 //   2. PLAYER (CR 702.16k) — "protection from each of your opponents" (issue
 //      #1748 — Figure of Fable), whose quality is resolved live against the
 //      protected permanent's OWN controller, so a control-change effect moves
 //      the protection with the permanent.
-//   3. CHARACTERISTIC (CR 702.16a, issue #1120) — a NON-COLOUR quality naming
+//   3. CHARACTERISTIC (CR 702.16a) — a NON-COLOUR quality naming
 //      card types and/or supertypes: "protection from legendary creatures"
 //      (Tsabo Tavoc), "protection from artifacts", "protection from
 //      instants". CR 702.16a: "If the quality is a card type, subtype, or
@@ -25,7 +25,7 @@
 //      own live characteristics wherever it currently is (battlefield
 //      permanent, spell on the stack, card in a graveyard), which is exactly
 //      what `ProtectionSourceView` carries.
-//   4. SPELL-RESTRICTED ANY-COLOUR (CR 702.16a, issue #2296) — "protection
+//   4. SPELL-RESTRICTED ANY-COLOUR (CR 702.16a) — "protection
 //      from spells that are one or more colors". The ONLY family whose quality
 //      is a CONJUNCTION of two independent dimensions: the source must BE a
 //      spell (CR 112.1 — a card or copy on the stack; CR 113.3 — an activated
@@ -37,7 +37,7 @@
 //      a REQUIRED boolean rather than an optional one: no consult site may
 //      "forget" to say, and no default may answer for it.
 //
-//   5. EVERYTHING (CR 702.16j, issue #2386) — "protection from everything",
+//   5. EVERYTHING (CR 702.16j) — "protection from everything",
 //      the permanent-scoped variant (Hexdrinker's LEVEL 8+ band). The only
 //      family that reads NO field of the source at all: protection from each
 //      object regardless of its characteristic values, with no controller
@@ -47,6 +47,12 @@
 //      (`playerHasProtectionFromEverything` below) — CR 702.16j itself
 //      covers both scopes: "A permanent OR PLAYER with protection from
 //      everything ...".
+//
+//   6. COLOUR COUNT (CR 702.16a) — "protection from multicolored", two or
+//      more of the five colours (CR 105.2b), and "protection from
+//      monocolored", exactly one (CR 105.2a). Reads the size of the source's
+//      live colour set, so a colourless source passes both, and a
+//      colour-changing effect moves the source in or out of the quality.
 //
 // The parser is TOTAL and FAILS CLOSED: an ability string that starts with
 // "protection from " but whose quality it cannot name returns `null` rather
@@ -58,7 +64,7 @@
 // hexproof "shipped but dead" shape, issues #957/#958).
 //
 // A creature-SUBTYPE quality ("protection from Kavu", "protection from
-// Goblins" — CR 702.16a, issue #2765, Shoreline Raider) is a leg of the
+// Goblins" — CR 702.16a, Shoreline Raider) is a leg of the
 // CHARACTERISTIC family. It fails closed by CONSTRUCTION against a closed
 // vocabulary: the CR 205.3m creature-type table the Oracle grammar already
 // vendors (`CREATURE_SUBTYPES`, re-derived from the vendored CR by
@@ -68,7 +74,7 @@
 // quality that matches nothing. The next subtype-protection card copies this.
 //
 // Consult sites — every DEBT clause of CR 702.16, server and client. The
-// trailing column is the CR 112.1 `isSpell` each site states (issue #2296);
+// trailing column is the CR 112.1 `isSpell` each site states;
 // EVERY site reaches the predicate, including the ones that can only ever
 // answer "no" (a spell never blocks, so 702.16f is vacuous for the
 // spell-restricted family — but the path runs and returns false rather than
@@ -231,7 +237,28 @@ export type ProtectionQuality =
      *  source whatsoever and carries no payload: protection from EACH object,
      *  regardless of its characteristic values and regardless of who controls
      *  it. */
-    | { kind: "everything" };
+    | { kind: "everything" }
+    /** CR 702.16a — a colour COUNT: CR 105.2a "monocolored" (exactly one of
+     *  the five colours) or CR 105.2b "multicolored" (two or more). */
+    | { kind: "color-count"; count: ColorCountQuality };
+
+/** The CR 105.2a/b colour-count words a protection quality can name. */
+export type ColorCountQuality = "monocolored" | "multicolored";
+
+const COLOR_COUNT_QUALITIES: readonly ColorCountQuality[] = [
+    "monocolored",
+    "multicolored",
+];
+
+/** CR 105.2a/b — does a colour set of this source satisfy the count? */
+function matchesColorCount(
+    count: ColorCountQuality,
+    colors: readonly Color[]
+): boolean {
+    // `colors` is the live colour set, empty when colourless (CR 105.2c) —
+    // the same reading the colourless quality makes.
+    return count === "monocolored" ? colors.length === 1 : colors.length >= 2;
+}
 
 /** Everything about a SOURCE that a CR 702.16 quality can be keyed on. Every
  *  field is REQUIRED — an optional field would let a consult site omit it and
@@ -415,9 +442,13 @@ export function parseProtectionQuality(
     const color = parseProtectionFromColor(normalized);
     if (color) return { kind: "color", color };
     if (!normalized.startsWith(PROTECTION_PREFIX)) return null;
-    return parseCharacteristicQuality(
-        normalized.slice(PROTECTION_PREFIX.length)
-    );
+    // CR 105.2a/b — checked BEFORE the characteristic parser, which would
+    // reject the colour-count word ("multicolored" names no type) and return
+    // null.
+    const rest = normalized.slice(PROTECTION_PREFIX.length);
+    const count = COLOR_COUNT_QUALITIES.find((q) => q === rest);
+    if (count) return { kind: "color-count", count };
+    return parseCharacteristicQuality(rest);
 }
 
 /** The separator `renderKeyword` (`gre/continuousEffects.ts`) joins a
@@ -478,6 +509,9 @@ export function getProtectionQualities(
 function sameQuality(a: ProtectionQuality, b: ProtectionQuality): boolean {
     if (a.kind !== b.kind) return false;
     if (a.kind === "color" && b.kind === "color") return a.color === b.color;
+    if (a.kind === "color-count" && b.kind === "color-count") {
+        return a.count === b.count;
+    }
     if (a.kind === "characteristic" && b.kind === "characteristic") {
         return (
             a.types.length === b.types.length &&
@@ -569,6 +603,14 @@ export function isProtectedFrom(
                 // permanent. `source.colors.length > 0` (CR 105.2) lets every
                 // colourless spell through.
                 if (source.isSpell && source.colors.length > 0) {
+                    return true;
+                }
+                break;
+            case "color-count":
+                // CR 105.2a/b — the source's live colour set: exactly one
+                // colour is monocolored, two or more multicolored; a
+                // colourless source (CR 105.2c) is neither.
+                if (matchesColorCount(quality.count, source.colors)) {
                     return true;
                 }
                 break;

@@ -25,6 +25,7 @@ import {
     STANDARD_BANLIST_SEED,
     LEGACY_BANLIST_SEED,
     VINTAGE_BANLIST_SEED,
+    PAUPER_BANLIST_SEED,
     OLD_SCHOOL_BANLIST_SEED,
     OLD_SCHOOL_RESTRICTED,
     PREMODERN_BANLIST_SEED,
@@ -2740,5 +2741,130 @@ describe("Vintage Format — pool by name, 4-copy, Banned and Restricted lists (
     it("a non-restricting Format ignores restricted names", () => {
         const { deck, resolve } = standIns(["Opt", "Opt"]);
         expect(codes(validateDeck(deck, "legacy", resolve))).toEqual([]);
+    });
+});
+
+// --- Pauper ----------------------------------------------------------------
+//
+// Modern's rules over `legalities.pauper`, by card NAME: the rarity of the
+// printing the player picks never enters it.
+describe("Pauper Format — pool by name, 4-copy, Banned list (issue #14455)", () => {
+    const card = (name: string): DeckCard => {
+        const def = tryGetCardByName(name);
+        if (!def) throw new Error(`${name} is not built`);
+        return { cardId: def.id, cardName: def.name };
+    };
+    const copies = (name: string, n: number): DeckCard[] =>
+        Array.from({ length: n }, () => card(name));
+    /** 4 Opt + 4 Duress + 52 Swamps; 4 Negate + 11 Swamps side. */
+    const base = (): ValidatableDeck => ({
+        cards: [
+            ...copies("Opt", 4),
+            ...copies("Duress", 4),
+            ...copies("Swamp", 52),
+        ],
+        sideboard: [...copies("Negate", 4), ...copies("Swamp", 11)],
+    });
+    /** `base()` with its last maindeck Swamp replaced by a stand-in named
+     *  `name`, printed at `rarity`: most pool and banlist names are not built. */
+    const withStandIn = (
+        name: string,
+        rarity: "common" | "uncommon" | "rare" = "rare"
+    ): { deck: ValidatableDeck; resolve: ResolveCard } => {
+        const stood: DeckCard = { cardId: "test-stand-in", cardName: name };
+        const resolve: ResolveCard = (id) =>
+            id === stood.cardId
+                ? {
+                      cardId: stood.cardId,
+                      setCode: "tst",
+                      rarity,
+                      isBasic: false,
+                      name,
+                  }
+                : resolveDeckCardMeta(id);
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), stood];
+        return { deck, resolve };
+    };
+    const codes = (r: { reasons: { code: string }[] }) =>
+        r.reasons.map((x) => x.code);
+
+    it("accepts a legal 60 + 15, and refuses 59 main or 16 side", () => {
+        expect(validateDeck(base(), "pauper")).toEqual({
+            isLegal: true,
+            reasons: [],
+        });
+        const short = { ...base(), cards: base().cards.slice(0, 59) };
+        expect(validateDeck(short, "pauper").isLegal).toBe(false);
+        const wide = {
+            ...base(),
+            sideboard: [...copies("Negate", 4), ...copies("Swamp", 12)],
+        };
+        expect(validateDeck(wide, "pauper").isLegal).toBe(false);
+    });
+
+    // Legality is by name: a Pauper-legal card printed at uncommon or rare is
+    // still legal.
+    it.each(["uncommon", "rare"] as const)(
+        "accepts a Pauper-legal card picked in a %s printing",
+        (rarity) => {
+            const { deck, resolve } = withStandIn("Baleful Strix", rarity);
+            expect(validateDeck(deck, "pauper", resolve)).toEqual({
+                isLegal: true,
+                reasons: [],
+            });
+        }
+    );
+
+    // Sol Ring was never printed at common: outside the Pauper pool.
+    it("refuses a card never printed at common, naming the Format", () => {
+        const { deck, resolve } = withStandIn("Sol Ring", "common");
+        expect(validateDeck(deck, "pauper", resolve).reasons).toEqual([
+            {
+                code: "pauper-illegal",
+                cardName: "Sol Ring",
+                message: "Sol Ring: not Pauper-legal per Scryfall.",
+            },
+        ]);
+    });
+
+    it("the seed holds the complete banned list and no restricted name", () => {
+        expect(PAUPER_BANLIST_SEED).toHaveLength(76);
+        expect(PAUPER_BANLIST_SEED.every((e) => e.status === "banned")).toBe(
+            true
+        );
+        const hymn = withStandIn("Hymn to Tourach", "common");
+        expect(codes(validateDeck(hymn.deck, "pauper", hymn.resolve))).toEqual([
+            "banned",
+        ]);
+    });
+
+    // A misspelt seed name would never ban anything: it would read as outside
+    // the pool.
+    it.each(PAUPER_BANLIST_SEED.map((e) => e.cardName))(
+        "bans %s and finds it in the pool",
+        (name) => {
+            const { deck, resolve } = withStandIn(name, "common");
+            expect(codes(validateDeck(deck, "pauper", resolve))).toEqual([
+                "banned",
+            ]);
+        }
+    );
+
+    it("the injected DB banlist is the authority over the seed", () => {
+        const unbanned: BanlistOverride = {
+            banned: new Set(),
+            restricted: new Set(),
+        };
+        const { deck, resolve } = withStandIn("Hymn to Tourach", "common");
+        expect(validateDeck(deck, "pauper", resolve, unbanned).isLegal).toBe(
+            true
+        );
+    });
+
+    it("refuses a 5th copy", () => {
+        const deck = base();
+        deck.cards = [...deck.cards.slice(0, 59), card("Opt")];
+        expect(codes(validateDeck(deck, "pauper"))).toEqual(["copy-limit"]);
     });
 });

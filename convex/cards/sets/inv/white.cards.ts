@@ -925,15 +925,6 @@ export const globalRuin = defineCard(() => ({
     ],
 }));
 
-// Pledge of Loyalty — {1}{W} Enchantment — Aura. "Enchant creature.
-// Enchanted creature has protection from the colors of permanents you
-// control. This effect doesn't remove this Aura." tracked-by: #2067
-// (`StaticKeywordGrant.keyword` is a fixed string applied once at attach
-// time, not a continuously-recomputed layer-6 read — no support for a
-// protection SET that changes as the controller's board changes). The slice
-// is blocked in turn on PRD #2064 / ADR 0082 (Continuous Effects Registry);
-// #1329 is the INV umbrella that carries all three sibling slices.
-
 // Protective Sphere — {2}{W} Enchantment. "{1}, Pay 1 life: Prevent all
 // damage that would be dealt to you this turn by a source of your choice
 // that shares a color with the mana spent on this activation cost."
@@ -1003,26 +994,58 @@ export const protectiveSphere = defineCard(() => ({
     ],
 }));
 
-// Pure Reflection — {2}{W} Enchantment. "Whenever a player casts a creature
-// spell, destroy all Reflections. Then that player creates an X/X white
-// Reflection creature token, where X is the mana value of that spell."
-// The dynamic-token-size half of the blocker is now GONE:
-// `EffectTokenSpec.power`/`toughness` take a full `EffectValue` as of issue
-// #2384 (Skyclave Apparition's X/X Illusion), so an X/X token IS expressible
-// via `createToken`. Re-verified against HEAD for issue #3206, which DID give
-// `SPELL_CAST` its `EVENT_FIELD_REGISTRY` rows — so the old premise ("no
-// SPELL_CAST row exposing the cast spell") is now wrong and is corrected here
-// rather than left to rot. It still does not graduate the card, for two
-// reasons that are both unchanged:
-//   1. `$event.spell` is a `"stack-object"` ref, and its ONE consumer is the
-//      `counter` Op (`resolveStackObjectRef`). Reading X is a NUMERIC position
-//      — `{ manaValue: { of: <object selector> } }` — which resolves through
-//      `resolveObjectRef` and its BATTLEFIELD-presence recheck, so a spell on
-//      the stack resolves to nothing there. A `manaValue` reader for the
-//      stack-object family is what this half now needs, not a census row.
-//   2. "Destroy all Reflections" is still a subtype-filtered mass destroy with
-//      no expression.
-// tracked-by: #2066 (umbrella #1329).
+// Pure Reflection — {2}{W} Enchantment. A SPELL_CAST trigger on any player's
+// creature spell: a mass destroy over every battlefield filtered on the
+// Reflection subtype (CR 701.8a), then a token for the CASTER, read off the
+// event (`$event.caster`), sized by the spell's mana value. X is the cast-time
+// snapshot on the event (`$event.spellManaValue`): the trigger can resolve
+// after the spell has left the stack, and CR 608.2h has the effect use the
+// object's last known information then.
+// hand-tail: "Whenever a player casts a creature spell, destroy all Reflections. Then that player creates an X/X white Reflection creature token, where X is the mana value of that spell." (#2066)
+export const pureReflection = defineCard(() => ({
+    id: "bbff85a6-a51b-424e-a86b-da52c9b3a9da",
+    rarity: "rare",
+    name: "Pure Reflection",
+    oracleText:
+        "Whenever a player casts a creature spell, destroy all Reflections. Then that player creates an X/X white Reflection creature token, where X is the mana value of that spell.",
+    manaCost: { X: 2, W: 1 },
+    types: ["Enchantment"],
+    triggerDescriptors: [
+        {
+            id: "pure-reflection-cast",
+            oracleText:
+                "Whenever a player casts a creature spell, destroy all Reflections. Then that player creates an X/X white Reflection creature token, where X is the mana value of that spell.",
+            head: {
+                kind: "spell-cast",
+                scope: "any",
+                filter: { types: "Creature" },
+            },
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: { subtype: "Reflection" },
+                    },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+                {
+                    op: "createToken",
+                    controller: { ref: "$event.caster" },
+                    token: {
+                        name: "Reflection",
+                        types: ["Creature"],
+                        subtypes: ["Reflection"],
+                        colors: ["W"],
+                        power: { ref: "$event.spellManaValue" },
+                        toughness: { ref: "$event.spellManaValue" },
+                    },
+                },
+            ],
+        },
+    ],
+}));
 
 // Rampant Elephant — "{G}: Target creature blocks this creature this turn if
 // able." (CR 509.1c — a turn-scoped, attacker-named block requirement on the

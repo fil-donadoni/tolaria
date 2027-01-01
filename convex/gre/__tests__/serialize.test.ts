@@ -1317,6 +1317,13 @@ describe("gameStates serialize round-trip", () => {
                 change: { kind: "land-type", from: "Forest", to: "Island" },
                 seq: 6,
             },
+            // A timed row ("until end of turn", Crystal Spray) keeps its
+            // boundary across the round-trip.
+            {
+                change: { kind: "color-word", from: "white", to: "blue" },
+                seq: 12,
+                duration: { phase: "end-of-turn" },
+            },
         ];
         lion.pileLabel = "left";
         lion.mustBlockAllThisTurn = true;
@@ -1456,6 +1463,11 @@ describe("gameStates serialize round-trip", () => {
             {
                 change: { kind: "land-type", from: "Forest", to: "Island" },
                 seq: 6,
+            },
+            {
+                change: { kind: "color-word", from: "white", to: "blue" },
+                seq: 12,
+                duration: { phase: "end-of-turn" },
             },
         ]);
         expect(got.pileLabel).toBe("left");

@@ -126,6 +126,9 @@
 // list: they move on every cast, so counting them would make nothing prunable.
 // A cast whose ONLY value is raising the storm count is therefore prunable —
 // accepted, and the storm payoff itself (a cast trigger) is not affected.
+// The record of the last spell cast (`lastSpellCastThisTurn`) joins them for
+// the same reason: every cast rewrites it, so a cast whose only value is
+// changing which colours a last-spell colour lock forbids is prunable too.
 //
 // The self-sacrifice ACTIVATION cost buys two narrowings of the
 // same shape, and they are narrowings rather than echoes: both are real, small
@@ -188,6 +191,7 @@ import { recordsManaSpentToCast } from "../../cards/entersWith";
 import {
     applyTapPlanInSearch,
     searchCastManaSpent,
+    searchCastManaSpentByColor,
     searchRestrictedXManaOwedStamp,
     searchTapSacrificingAbility,
     type SearchTapPlanEntry,
@@ -1517,6 +1521,11 @@ export function applyProbeCast(
                       : undefined
               )
             : undefined;
+    const manaSpentByColor = searchCastManaSpentByColor(
+        probe,
+        pid,
+        move.tapPlan
+    );
     const restrictedXManaOwedStamp = searchRestrictedXManaOwedStamp(
         probe,
         pid,
@@ -1568,7 +1577,7 @@ export function applyProbeCast(
     // census closes all of them at once and keeps a new mode from reopening it.
     applyCastModeCharacteristics(probe, stackItem, move.alternativeCostId);
     probe.stack.push(stackItem);
-    emitSpellCastEvent(probe, stackItem);
+    emitSpellCastEvent(probe, stackItem, undefined, manaSpentByColor);
     processPendingActionTriggers(probe);
     checkStateBasedActions(probe);
     return true;
@@ -1824,6 +1833,7 @@ export const IGNORED_STATE_KEYS = [
     "queuedPassUntilAction",
     "expectedInput",
     "spellsCastThisTurn",
+    "lastSpellCastThisTurn",
     "abilityResolutionCounts",
     "nextInstanceId",
     "nextTokenSeq",

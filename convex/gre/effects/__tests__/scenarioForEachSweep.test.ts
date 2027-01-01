@@ -1356,3 +1356,64 @@ describe("a sweep over tokens or a subtype (CR 111.1)", () => {
         expect(planSmokeTest([sweep(body, filter)]).kind).toBe("skip");
     });
 });
+
+describe("a tap toggle flips each member from its own status (CR 701.26a, CR 701.26b)", () => {
+    const toggle = (tapped: boolean, then: object, otherwise: object) => ({
+        op: "if",
+        predicate: {
+            objectMatchesFilter: { ref: "$each" },
+            filter: { tapped },
+        },
+        then: [then],
+        else: [otherwise],
+    });
+    const TOGGLE = sweep(toggle(true, UNTAP, TAP), { type: "Creature" });
+
+    it("runs, and holds on the board it seeds with both a tapped and an untapped member", () => {
+        const plan = runPlan([TOGGLE]);
+        const seeded = plan.scenario.state.players
+            .flatMap((p) => p.battlefield)
+            .filter((c) => c.id.includes("-member-"))
+            .map((c) => c.isTapped === true);
+        expect(seeded).toContain(true);
+        expect(seeded).toContain(false);
+        resolveSpell(plan, [TOGGLE]);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    it("the negated predicate with swapped branches is the same toggle", () => {
+        const plan = runPlan([
+            sweep(toggle(false, TAP, UNTAP), { type: "Creature" }),
+        ]);
+        resolveSpell(plan, [TOGGLE]);
+        expect(failures(plan)).toEqual([]);
+    });
+
+    const WRONG: [string, EffectOp[]][] = [
+        ["a tap of every member", [sweep(TAP, { type: "Creature" })]],
+        ["an untap of every member", [sweep(UNTAP, { type: "Creature" })]],
+        [
+            "two sweeps in a row (the untapped members are re-tapped)",
+            [
+                sweep(UNTAP, { type: "Creature", tapped: true }),
+                sweep(TAP, { type: "Creature", tapped: false }),
+            ],
+        ],
+    ];
+
+    it.each(WRONG)("breaks on %s", (_label, wrong) => {
+        const plan = runPlan([TOGGLE]);
+        resolveSpell(plan, wrong);
+        expect(failures(plan)).not.toEqual([]);
+    });
+
+    it.each([
+        ["`then` repeats the status the predicate names", TAP, TAP],
+        ["`else` repeats the status the predicate excludes", UNTAP, UNTAP],
+    ])("a body whose %s is not a toggle", (_label, then, otherwise) => {
+        const plan = planSmokeTest([
+            sweep(toggle(true, then, otherwise), { type: "Creature" }),
+        ]);
+        expect(plan.kind).toBe("skip");
+    });
+});

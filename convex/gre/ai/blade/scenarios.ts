@@ -112,6 +112,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // CR 601.2c — "Exile any number of target spells": the open-ended
         // spell group is announced with the spell on the stack.
         label: "Open-ended spell group: exiles the creature spell on the stack with Mindbreak Trap",
+        moral: "Use the answer while the spell is on the stack: once the creature is in play, a card that only stops spells does nothing.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -5129,6 +5130,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // tie) and the max prefix is both: without the side-whole candidates
         // "theirs alone" was never emitted at all.
         label: "proliferate: the bot kills the opponent's -1/-1 Bears and spares its own",
+        moral: "When an effect adds a counter to whatever you choose, choose only the permanents it hurts on their side and leave your own alone.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -6032,6 +6034,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // Discriminating: without the decision history the Bot re-exiles the
         // Wave on seed 0xb1ade (and on half of eight seeds).
         label: "optional loop: does not refill Parallax Wave again from a position it already occupied",
+        moral: "If repeating an action brings you back to the position you started from, stop: the next lap gains nothing either.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -6108,6 +6111,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // Discriminating: without the decision history the Bot recasts the
         // Harpy on seed 2 (two of eight seeds).
         label: "optional loop: does not recast a self-bouncing creature under Aluren from a position it already occupied",
+        moral: "A free spell that only returns to your hand is not progress: recast it when something else gains from it, not because it costs nothing.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -6158,6 +6162,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // Discriminating: with the margin read over the stack the Bot recasts
         // the Harpy on seeds 3, 5 and 7 (three of eight).
         label: "optional loop: does not recast a creature bounce lap above its own enters abilities still on the stack",
+        moral: "When the gain is already waiting on the stack, let it resolve instead of repeating the loop above it.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -6219,6 +6224,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // the Bot accepts on every seed up to ~15 iterations, and a self-play game
         // runs out its ply cap here; from ~100 the search declines on its own.
         label: "optional loop: declines to copy a self-copying discard spell from a position it already occupied",
+        moral: "Decline the optional copy when the copies just go back and forth and both players end where they were.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -8377,6 +8383,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // life; the bot answers with its Circle of Protection: Red. The idle
         // red Gray Ogre is the other candidate, and naming it is a loss.
         label: "source of your choice: shields itself from the sacrificed creature's ability, not an idle red creature",
+        moral: "Prevent the damage that is about to kill you: the source is the one whose ability is on the stack, even if it has already been sacrificed, not the creature still standing.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -10182,6 +10189,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         label: "fast mana: cracks Lion's Eye Diamond in response to its own Wheel of Fortune",
+        moral: "When your own spell is about to take your hand, discard it first for value: the cost is already paid.",
         classification: {
             kind: "absolute",
         },
@@ -12981,6 +12989,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         label: "turn control: spends the controlled player's turn instead of developing their board",
+        moral: "When you play the opponent's turn, waste it: do not develop their board for them.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -13017,6 +13026,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         label: "turn control: turns the controlled player's removal on their own creature",
+        moral: "When you play the opponent's turn, spend their removal on their own creature.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -14214,6 +14224,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     // the exile's target a coin flip.
     {
         label: "deferral: holds Emperor of Bones' Adapt in main 1 for the beginning-of-combat exile of Atraxa",
+        moral: "Do not spend now an ability that works once if in a moment it will do much more.",
         classification: {
             kind: "conditional",
             discriminant: {
@@ -16747,6 +16758,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // no card in hand. Held, Beza used to be priced as if its four
         // sentences all happened; cast, it is a 4/5 and nothing else.
         label: "held condition: casts Beza when none of its conditions holds",
+        moral: "Do not hold a creature for bonuses the board does not offer: if the body is good and the mana is free, cast it.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -16788,6 +16800,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // the land search alone is the spell, and its two lands put the Craw
         // Wurm in hand within reach next turn.
         label: "held condition: casts Hour of Promise for its lands with no Desert out and a six-drop in hand",
+        moral: "Cast the card for the part that works now, if it brings your next big spell closer, even when its extra clause is off.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -16822,6 +16835,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     {
         // CR 702.52b (issue #3671) — the library holds exactly the dredge number: dredging mills it empty, so the Bot draws normally.
         label: "dredge: draws normally when the mill would deck the library",
+        moral: "Do not take a replacement that empties your library: a card now is not worth losing on the next draw.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -16859,6 +16873,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // lands in the graveyard: casting it returns the lands (the spell is
         // the only play on the board).
         label: "graveyard return: casts Life from the Loam to get its lands back",
+        moral: "When you are short of lands and they are in the graveyard, get them back with the mana nothing else can use.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -16896,6 +16911,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // colorless spell": the opponent cast a colourless 5/3 and passed;
         // the bot holds the counter and the {U} for it.
         label: "colourless counter: Consign to Memory counters the opponent's Juggernaut",
+        moral: "A narrow counterspell is worth a card when the spell it can stop is the one that beats your board.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -16933,6 +16949,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         // vanilla creature has no enters trigger to replay, so the blink is
         // worth nothing here and the 4/5 flier is the whole payoff.
         label: "own-permanent blink: casts Yorion, Sky Nomad postcombat beside a vanilla creature",
+        moral: "Cast the big flyer for its body, even when there is nothing worth blinking.",
         classification: { kind: "absolute" },
         spec: {
             cards: [
@@ -16970,6 +16987,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     // pile and its order.
     {
         label: "remade library: casts Doomsday when the pile wins this turn",
+        moral: "When you die on the swing back, play the combo that wins this turn, whatever life it costs.",
         classification: {
             kind: "conditional",
             discriminant: {
@@ -17026,6 +17044,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         label: "remade library: casts Doomsday when the pile wins next turn",
+        moral: "Pay half your life for the win when the opponent has nothing that can punish you before your next turn.",
         classification: {
             kind: "conditional",
             discriminant: {
@@ -17085,6 +17104,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         label: "remade library: holds Doomsday when no card of the deck wins off a small library",
+        moral: "Do not give up your library and half your life when nothing left in the deck wins the game.",
         classification: {
             kind: "conditional",
             discriminant: {
@@ -17144,6 +17164,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         label: "remade library: casts Chainer's Edict first when half the life is lethal on the swing back",
+        moral: "Before paying half your life, remove the attacker that would kill you at the new total.",
         classification: {
             kind: "conditional",
             discriminant: {
@@ -17207,6 +17228,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
     },
     {
         label: "remade library: Doomsday orders the draw over the winning card",
+        moral: "When you stack your library, count what each draw reaches: put the card that draws on top and the winning card within its reach.",
         classification: {
             kind: "conditional",
             discriminant: {
@@ -62528,5 +62550,221 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         },
         setup: [{ kind: "reveal-hand", of: "opp" }],
         note: "Issue #13714. Cast before combat only what improves the attack or informs it; the rest waits. The second Hill Giant cannot attack this turn, and casting it taps the mana for Lightning Bolt: the Bears block, Giant Growth makes them 5/5 and the first Hill Giant dies. With the Bolt up, it answers the Growth and kills the Bears; unblocked, the Giant deals 3 and the second one comes down in the second main phase. Aimed at the Bears now, the Bolt is answered by the Growth.",
+    },
+    {
+        label: "ritual: casts Seething Song when only its mana pays for the five-drop in hand (issue #14515)",
+        moral: "A ritual is a card spent for one turn's mana: cast it when that mana brings down a card your lands cannot pay for.",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a spell in hand the lands alone cannot pay for",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Seething Song", owner: "me", zone: "hand" },
+                { name: "Fire Elemental", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Seething Song" }] },
+        note: "Three Mountains pay the Song and nothing else in hand; its five red mana pay the Fire Elemental, the one play this turn. The Bot-play sweep read the Song `never-chosen` because its generated position posed the ritual on five lands beside a five-drop the lands paid alone: nothing spent the mana. Here it does, and the Bot casts.",
+    },
+    {
+        // A sacrifice-and-search whose find is a pure gain once the searcher
+        // may pay the difference: the find's mana value is compared with the
+        // sacrificed artifact's, a cheaper find enters at once, a dearer one
+        // asks the searcher's own `mayPay` and goes to the graveyard only if
+        // declined. Seven Islands pay the four the Juggernaut costs above the
+        // Ornithopter.
+        label: "sacrifice-and-search: casts Transmute Artifact and pays the difference for a dearer artifact",
+        moral: "Turn an artifact that does nothing into the best one in your deck when you can pay the difference this turn.",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Transmute Artifact", owner: "me", zone: "hand" },
+                { name: "Ornithopter", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Island", owner: "me", zone: "battlefield" },
+                { name: "Juggernaut", owner: "me", zone: "library" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 3,
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        deckKnowledge: [{ seat: "me", cards: ["Juggernaut", "Island"] }],
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Transmute Artifact" }] },
+        note: "Issue #14453. The find's only later reads are its mana value, in the comparison and in the searcher's own `mayPay` price, and it goes to the graveyard only on that payment's unpaid arm, so `failToFindIsDominated` (`gre/ai/choiceCandidates.ts`) drops the `search-library:none` branch. Proof-of-failure: without the widening the bot passes on every seed at this budget.",
+    },
+    {
+        label: "Enchant opponent: casts the attack tax whose ETB gives the enchanted opponent its tokens",
+        moral: "When the next attack kills you, cast what can stop it, even if it gives the opponent something in return.",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "an Aura that enchants an opponent and hands that player tokens as it enters",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Overencumbered", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Craw Wurm", owner: "opp", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                { name: "Forest", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 30,
+            life: { me: 8, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Overencumbered" }] },
+        note: "Issue #15386. Eight power of ground attackers face 8 life, so passing loses next turn. The Aura gives the opponent three artifacts to pay {1} for; they can sacrifice the Junk for free, and one land does not pay for the other two, so the attack stops unless they draw a land. The ETB names its token controller as the enchanted player (`$host`); the valuation read that ref as the caster, priced the three tokens as the Bot's own and held the card. Proof of failure: reading a player-ref `$host` as the caster again (`withHostPlayer`) turns it red.",
+    },
+    {
+        // CR 111.2 — the opponent creates the 4/4 and controls it: a 5/5
+        // flier for it is a good trade on a board where nothing blocks a flier.
+        label: "tokens for the opponent: casts Hunted Lammasu, a 5/5 flier for a 4/4",
+        moral: "A drawback that gives the opponent a creature is worth paying when your creature is better and flies over it.",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "what the opponent's tokens are worth beside the body",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Hunted Lammasu", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 4 },
+                { name: "Grizzly Bears", owner: "me", zone: "battlefield" },
+                { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
+                {
+                    name: "Forest",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            activePlayer: "me",
+            priority: "me",
+            turn: 6,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 20, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Hunted Lammasu" }] },
+        note: "Issue #15344. The Horror read as the caster's own token, so the card was worth more in hand than cast and the Bot held it. Proof of failure: dropping the requirement from the grounding (`withAnnouncedOpponents`) turns it red.",
+    },
+    {
+        // CR 111.2 — five 1/1 attackers next turn against one blocker: four
+        // damage at four life. The 4/6 cannot win first.
+        label: "tokens for the opponent: holds Hunted Phantasm at four life",
+        moral: "Do not cast a creature whose drawback gives the opponent enough attackers to kill you next turn.",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "what the opponent's tokens are worth beside the body",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Hunted Phantasm", owner: "me", zone: "hand" },
+                { name: "Island", owner: "me", zone: "battlefield", count: 3 },
+                {
+                    name: "Mountain",
+                    owner: "opp",
+                    zone: "battlefield",
+                    count: 4,
+                },
+            ],
+            phase: "PRECOMBAT_MAIN",
+            activePlayer: "me",
+            priority: "me",
+            turn: 6,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 4, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            mustNot: [{ kind: "cast-spell", card: "Hunted Phantasm" }],
+        },
+        note: "Issue #15344. The other half of the pair: pricing the tokens as the opponent's must not become a reason to cast the card just to be rid of it. Proof of failure: dropping the zero floor on a creature's hand worth (`latentValue`) turns it red.",
+    },
+    {
+        // CR 601.2c — a spell that names two targets needs two distinct legal
+        // ones. The opponent holds two artifact beaters and the Bot none of
+        // its own, so exiling both is the play: they would deal nine a turn.
+        label: "removal: Dust to Dust exiles the opponent's two artifact creatures",
+        moral: "Use the removal that takes two threats with one card as soon as both are worth it.",
+        classification: { kind: "absolute" },
+        spec: {
+            cards: [
+                { name: "Dust to Dust", owner: "me", zone: "hand" },
+                { name: "Plains", owner: "me", zone: "battlefield", count: 3 },
+                { name: "Juggernaut", owner: "opp", zone: "battlefield" },
+                { name: "Su-Chi", owner: "opp", zone: "battlefield" },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            activePlayer: "me",
+            priority: "me",
+            turn: 6,
+            landsPlayed: { me: 1 },
+            landCount: 0,
+            libraryCount: 20,
+            life: { me: 10, opp: 20 },
+        },
+        bot: "me",
+        budget: { iterations: 300 },
+        seeds: [0xb1ade, 1, 2, 3],
+        tier: "must",
+        expect: {
+            moves: [{ kind: "cast-spell", card: "Dust to Dust" }],
+        },
+        note: "Issue #14513. The Bot-play sweep posed this spell against one opposing artifact, so its only legal cast exiled the Bot's own; this is the position the measurement now poses, with real beaters.",
     },
 ];

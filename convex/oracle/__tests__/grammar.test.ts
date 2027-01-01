@@ -402,7 +402,7 @@ describe("activated ability slot (CR 602.1a)", () => {
         expect(activatedSlot.run("{T}: Tap target land.", land).ok).toBe(true);
         expect(
             activatedSlot.run(
-                "{T}: Tap target land. It doesn't untap during its controller's next untap step.",
+                "{T}: Tap target land. It doesn't untap during its owner's next untap step.",
                 land
             ).ok
         ).toBe(false);

@@ -410,7 +410,6 @@ export const aladdinsLamp = defineCard(() => ({
 // information, read off the cost snapshot by the `sacrificed` value's
 // `read: "toughness"` — the creature is in the graveyard before the ability
 // is on the stack.)
-// compiler-gap: "{T}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness." (#2693)
 export const diamondValley = defineCard(() => ({
     id: "e85f6f21-15a0-4a36-be95-5a0299cd01a5",
     rarity: "rare",

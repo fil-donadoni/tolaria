@@ -106,6 +106,15 @@ export function resolvePhaseScope(
             ? self.chosenPlayerId
             : null;
     }
+    // CR 702.5d + CR 603.2b — "enchanted player's upkeep": the step of the
+    // player the Aura is attached to. Attached to a permanent (or nothing),
+    // it fires on no step.
+    if (scope === "enchanted-player") {
+        return self.attachedTo !== undefined &&
+            event.activePlayerId === self.attachedTo
+            ? self.attachedTo
+            : null;
+    }
     // host-controller (CR 303.4b — Aura trigger keyed on enchanted permanent).
     if (!self.attachedTo) return null;
     const pList = state?.players ?? [];

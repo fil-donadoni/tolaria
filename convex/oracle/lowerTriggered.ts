@@ -86,6 +86,7 @@ function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
         types,
         subtypes,
         colors,
+        excludeColors,
         hasCounter: _lowered,
         ...scalars
     } = filter;
@@ -93,6 +94,9 @@ function subjectFilter(filter: SubjectFilterIR): PermanentFilter {
         ...(types !== undefined ? { types: [...types] } : {}),
         ...(subtypes !== undefined ? { subtypes: [...subtypes] } : {}),
         ...(colors !== undefined ? { colors: [...colors] } : {}),
+        ...(excludeColors !== undefined
+            ? { excludeColors: [...excludeColors] }
+            : {}),
         ...scalars,
     };
 }
@@ -351,6 +355,21 @@ function lowerHead(head: TriggerHeadIR): TriggerHead {
                     ? { filter: { subtypes: head.subtype } }
                     : {}),
                 ...(head.token === true ? { filter: { isToken: true } } : {}),
+                ...(head.filter !== undefined
+                    ? {
+                          filter: {
+                              ...(head.filter.types !== undefined
+                                  ? { types: [...head.filter.types] }
+                                  : {}),
+                              ...(head.filter.subtypes !== undefined
+                                  ? { subtypes: [...head.filter.subtypes] }
+                                  : {}),
+                              ...(head.filter.isToken !== undefined
+                                  ? { isToken: head.filter.isToken }
+                                  : {}),
+                          },
+                      }
+                    : {}),
                 ...(head.oncePerEventBatch ? { oncePerEventBatch: true } : {}),
             };
         case "library-searched":
@@ -932,11 +951,19 @@ function everyHeadAntecedent(head: TriggerHeadIR): SiteAntecedents {
         ...(head.kind === "counters-put"
             ? { amount: { ref: "$event.added" } }
             : {}),
-        // The self `graveyard-entry` names its source ("it"), no other card.
         ...(head.kind === "dies" ||
         head.kind === "left-to-graveyard" ||
         (head.kind === "graveyard-entry" && head.scope !== "self")
             ? { card: { ref: "$event.card" } }
+            : {}),
+        // CR 113.8 + CR 400.7 — a self head that put the source into a
+        // graveyard from the library or from anywhere (never a
+        // leaves-the-battlefield ability, CR 603.6c): the card it names is
+        // the source itself, a card in that graveyard, which `moveZone`
+        // re-finds there by id and leaves alone once it has moved on.
+        ...((head.kind === "graveyard-entry" && head.scope === "self") ||
+        head.kind === "library-to-graveyard"
+            ? { card: { ref: "$source" } }
             : {}),
         // CR 404.1 — only a head that pins the card's OWNER to the ability's
         // controller may put it back onto the battlefield: the engine returns
@@ -1112,7 +1139,9 @@ function pronounAntecedent(head: TriggerHeadIR): {
                       ? { ref: "$event.soleAttacker" }
                       : referent === "entering-creature"
                         ? { ref: "$event.instanceId" }
-                        : { ref: "$event.combatant" },
+                        : referent === "tapped-permanent"
+                          ? { ref: "$event.permanentId" }
+                          : { ref: "$event.combatant" },
     };
 }
 
@@ -1323,7 +1352,10 @@ export function lowerCondition(
             // CR 601.2h — "it" is the spell another player's (or any) cast
             // head introduced; "when you cast this spell" prints "this spell".
             return head.kind === "spell-cast" && head.scope !== "self"
-                ? { kind: "no-mana-spent-to-cast" }
+                ? {
+                      kind: "no-mana-spent-to-cast",
+                      ...(condition.colored ? { colored: true } : {}),
+                  }
                 : '"no mana was spent to cast it" needs a head that introduced the spell cast';
         case "was-cast":
             // CR 400.7d — "it" is the permanent whose entry this firing is
@@ -1333,6 +1365,16 @@ export function lowerCondition(
                 ? { kind: "was-cast", ...condition.test }
                 : '"if you cast it" needs a head that fires when one permanent enters';
         case "entered-or-cast-from-graveyard":
+            // CR 603.4 — "it" is the ONE permanent an "enters" head
+            // introduced; the event it entered on records its owner and its
+            // cast, whose graveyard "your graveyard" asks about.
+            if (condition.graveyard === "yours")
+                return head.kind === "enters" && head.oneOrMore !== true
+                    ? {
+                          kind: "entered-or-cast-from-graveyard",
+                          graveyard: "yours",
+                      }
+                    : '"if it entered from your graveyard" needs a head that fires when one permanent enters';
             // CR 603.4 — "they" are the permanents a "one or more … enter"
             // head introduced; the event each of them entered on carries the
             // provenance the condition reads.
@@ -1499,6 +1541,15 @@ function returnsSelfToBattlefieldUnattached(
     );
 }
 
+/** CR 603.7a — "return this card from your graveyard to the battlefield
+ *  tapped at the beginning of the next end step", the delayed form. */
+function isDelayedSelfReturn(sentence: EffectSentenceIR): boolean {
+    return (
+        sentence.kind === "return-self-from-graveyard" &&
+        sentence.delayed !== undefined
+    );
+}
+
 /** CR 113.6m — a (possibly optional or paid) "return this card from your
  *  graveyard". */
 function returnsSelfFromGraveyard(sentence: EffectSentenceIR): boolean {
@@ -1591,10 +1642,16 @@ export function lowerTriggeredAbility(input: {
         input.head.kind === "card-drawn";
     // CR 303.4f — an Aura put onto the battlefield by an effect naming no host
     // has its controller choose one as it enters, a choice this lowering does
-    // not raise. A non-Aura source needs none; only the draw head has a
-    // fixture for it on this slot.
+    // not raise. A non-Aura source needs none; the draw and "at the beginning
+    // of" heads have a fixture for it on this slot, and so does the delayed
+    // return behind another permanent's "enters" head (CR 603.7a).
     const hostlessReturn =
-        input.sourceNotAura === true && input.head.kind === "card-drawn";
+        input.sourceNotAura === true &&
+        (input.head.kind === "card-drawn" ||
+            input.head.kind === "phase" ||
+            (input.head.kind === "enters" &&
+                input.head.scope !== "self" &&
+                input.effects.every(isDelayedSelfReturn)));
     if (
         !hostlessReturn &&
         input.effects.some(returnsSelfToBattlefieldUnattached)

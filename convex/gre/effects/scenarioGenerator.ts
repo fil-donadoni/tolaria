@@ -433,6 +433,8 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     foraged: () => true,
     // CR 700.13 — the source watches its controller commit a crime.
     "crime-committed": () => true,
+    // CR 601.2c — the source watches any player choose targets.
+    "targets-chosen": () => true,
     // CR 606.2 — the source watches its controller activate a loyalty
     // ability.
     "loyalty-ability-activated": () => true,
@@ -989,6 +991,11 @@ export interface Scenario {
      *  by player; absent when the script exiles none. Read by the `moveZone`
      *  assertor. */
     exiledGraveyards?: Readonly<Record<string, readonly string[]>>;
+    /** The players whose whole graveyard a `moveZone` puts into their library
+     *  and a `libraryLook` shuffle then reorders (`analyseGraveyardExile`,
+     *  `analyseLibraryLook`); absent when the script shuffles none. Read by
+     *  the `libraryLook` assertor. */
+    shuffledGraveyards?: readonly string[];
     /** The bundles armed before resolution for a `returnExiledForSource`
      *  (`armHeldBundles`); absent when the script returns none. */
     heldBundles?: SeededHeldBundles;
@@ -1147,6 +1154,18 @@ function resolveScenarioPlayer(
     // A player the host's grant froze (CR 611.2c, `grantPayloadOf`).
     if ("ref" in ref && payloadPlayersOf(req.host).includes(ref.ref))
         return OPPONENT_ID;
+    // CR 702.5d — "enchanted player": an Aura source seeded attached to the
+    // opponent (never to its controller, so a body acting on the controller
+    // instead is seen).
+    if (
+        "ref" in ref &&
+        ref.ref === "$host" &&
+        seedableSource(req)?.subtypes?.includes("Aura") === true
+    ) {
+        req.hostPlayer = true;
+        req.sourceSubject = true;
+        return OPPONENT_ID;
+    }
     // CR 102.2 — the other seat of a resolved player (`opponentOf`, two-player).
     if ("opponentOf" in ref) {
         const inner = resolveScenarioPlayer(ref.opponentOf, req);
@@ -1582,6 +1601,9 @@ interface Requirements {
     /** Whether an Op acts on `$host`: the source is then seeded attached to a
      *  filler creature the opponent controls. */
     hostSubject: boolean;
+    /** CR 702.5d — a player Op names `$host`: the source Aura is seeded
+     *  attached to the opponent, who is then "enchanted player". */
+    hostPlayer?: true;
     /** The `moveZone` that moves `$source` itself (`analyseSourceMove`),
      *  modelled only when nothing else reads the source (`settleSourceMove`). */
     movedSource?: MoveZoneOp;
@@ -1675,6 +1697,11 @@ interface Requirements {
      *  (`analyseGraveyardExile`): their graveyard is seeded with
      *  `GRAVEYARD_EXILE_SIZE` fillers the assertion follows into exile. */
     exiledGraveyards: Set<string>;
+    /** The players in `exiledGraveyards` whose graveyard goes into their
+     *  library rather than exile, and the subset a `libraryLook` shuffle then
+     *  reorders. */
+    libraryGraveyards: Set<string>;
+    shuffledGraveyards: Set<string>;
     /** The bindings of the script's `pick-source` choices (`analyseChoice`):
      *  the refs a chosen-source prevention shield may read as its `source`
      *  without a card-dependent skip (`isChosenSourceShieldSource`). */
@@ -2206,6 +2233,17 @@ function analyseOwnArguments(op: EffectOp, req: Requirements): void {
                 req.skips.length === before &&
                 (op.op === "exileTopOfLibrary" || op.op === "lookDistribute") &&
                 ("count" in node || ("X" in node && req.host.xAnnounced))
+            )
+                return;
+            // CR 118.3a — so is a payment of {1} per member of a count set
+            // ("pay {1} for each artifact they control"): the tally is the
+            // bank's, and the pay/skip decision is the `mayPay` suspension's
+            // own skip.
+            if (
+                req.skips.length === before &&
+                op.op === "mayPay" &&
+                key === "genericEqualTo" &&
+                "count" in node
             )
                 return;
             if (req.skips.length === before)
@@ -3296,6 +3334,18 @@ const EVENT_SUBJECT_BUILDERS: Partial<
             attackerIds: [subjectId],
         }),
     },
+    // CR 701.26a — "whenever a creature or land becomes tapped" fires once per
+    // permanent tapped, the event naming it.
+    PERMANENT_TAPPED: {
+        permanentId: (subjectId) => ({
+            type: "PERMANENT_TAPPED",
+            permanentId: subjectId,
+            controllerId: CASTER_ID,
+            permanentTypes: FILLER_CARD_DEFINITION.types.slice(),
+            permanentSubtypes: [],
+            forMana: false,
+        }),
+    },
     // CR 509.3a — "whenever a creature blocks" fires for the creature declared
     // as a blocker, one event per blocker.
     BLOCKER_DECLARED: {
@@ -3420,6 +3470,7 @@ const EVENT_COUNTERED_PERMANENT_ID = "gen-countered-permanent";
  *  read. Opt-in: a damage event's player builder is deliberately not here. */
 const EVENT_TYPES_ANSWERING_PLAYER_AND_AMOUNT: ReadonlySet<string> = new Set([
     "CREATURE_DIED",
+    "SPELL_CAST",
 ]);
 
 /** A `CREATURE_DIED` the scenario seeds: a creature on no board, controlled by
@@ -3623,6 +3674,7 @@ const EVENT_PLAYER_BUILDERS: Partial<
             spellTypes: FILLER_CARD_DEFINITION.types,
             spellSubtypes: FILLER_CARD_DEFINITION.subtypes ?? [],
             spellColors: [],
+            spellManaValue: SMOKE_EVENT_AMOUNT,
         }),
     },
     // CR 120.3 — "whenever ~ deals damage to a player, that player …": the
@@ -4099,6 +4151,12 @@ const SCENARIO_SKIPS = {
         code: "suspends-for-input",
         reason: `Op "chooseNumber" suspends for a numeric nomination — covered by the Op's interpreter tests`,
     },
+    // A life bidding (issue #15477) suspends once per bid for a live
+    // `number-pick`; the canned generator cannot answer the rounds.
+    bidLife: {
+        code: "suspends-for-input",
+        reason: `Op "bidLife" suspends for a number-pick bid each round — covered by the Op's interpreter tests`,
+    },
     // CR 701.38 (issue #2071) — a vote suspends once per voter for a live
     // `choose-permanents` pick; the canned generator cannot cast the votes.
     // Execution coverage is the Op's interpreter tests (turn order, the
@@ -4317,6 +4375,15 @@ const SCENARIO_SKIPS = {
     addCardType: {
         code: "op-own-tests",
         reason: `Op "addCardType" adds a card type to a permanent (CR 205.1b) — covered by the Op's own interpreter + wire-format tests`,
+    },
+    // `addTextChange` (issue #2763) rewrites a colour word or basic land type
+    // in the target's text (CR 612.1, layer 3). The canned filler's text uses
+    // no such word, so the Op would skip without a prompt and the only
+    // outcome left to assert is "nothing changed" — vacuous. The Op earns its
+    // own interpreter + wire-format tests on a target whose text has the words.
+    addTextChange: {
+        code: "op-own-tests",
+        reason: `Op "addTextChange" changes words in an object's text (CR 612.1) — the canned filler has none, so it is covered by the Op's own interpreter + wire-format tests`,
     },
     // `loseAllAbilities` (issue #2361) strips a permanent's abilities
     // indefinitely (CR 613.1f layer 6). The canned generator seeds a
@@ -6689,6 +6756,19 @@ function analyseLibraryLook(op: LibraryLookOp, req: Requirements): void {
             candidate.shuffledBy === undefined &&
             candidate.choice.player === op.player
     );
+    // CR 701.24a — the "then shuffle" of a graveyard just put into the same
+    // player's library: the library holds those cards and the ones it had.
+    if (
+        pick === undefined &&
+        op.action === "shuffle" &&
+        holdsOnlyKeys(op, ["action", "player"]) &&
+        typeof op.player === "string" &&
+        req.libraryGraveyards.has(assertionPlayerId(op.player)) &&
+        !req.shuffledGraveyards.has(assertionPlayerId(op.player))
+    ) {
+        req.shuffledGraveyards.add(assertionPlayerId(op.player));
+        return;
+    }
     if (
         op.action !== "shuffle" ||
         pick === undefined ||
@@ -7451,7 +7531,8 @@ function seededZonePickAssertion(
  *  keeps `analyseMoveZone`'s own walk. */
 function analyseGraveyardExile(op: MoveZoneOp, req: Requirements): boolean {
     if (!("from" in op) || "target" in op || "cards" in op) return false;
-    if (op.from !== "graveyard" || op.to !== "exile") return false;
+    if (op.from !== "graveyard") return false;
+    if (op.to !== "exile" && op.to !== "library") return false;
     if (!holdsOnlyKeys(op, ["player", "from", "to"])) return false;
     if (isEachRef(op.player)) return false;
     if (resolveScenarioPlayer(op.player, req) === "ref") return false;
@@ -7459,6 +7540,7 @@ function analyseGraveyardExile(op: MoveZoneOp, req: Requirements): boolean {
     if (req.exiledGraveyards.has(pid)) return false;
     analysePlayer(op.player, req, false);
     req.exiledGraveyards.add(pid);
+    if (op.to === "library") req.libraryGraveyards.add(pid);
     return true;
 }
 
@@ -9024,13 +9106,23 @@ function analyseOp(op: EffectOp, req: Requirements): void {
             // firing event's magnitude) it seeds and `predictAmount` reads
             // back, and what it does not model it skips under its own
             // reason. A targeted player (CR 111.2 — "target opponent creates
-            // …") is the announced slot, seeded as the opponent; a ref
-            // controller is not modelled — skip and let the card's own
-            // per-card test cover it.
+            // …") is the announced slot, seeded as the opponent; so is a
+            // player the seeded firing event names ("that player creates …",
+            // `eventPlayerFor`). Any other ref controller is not modelled —
+            // skip and let the card's own per-card test cover it.
             recordMadeToken(op, req);
             if (op.count !== undefined && typeof op.count !== "number")
                 analyseValue(op.count, req);
-            if (typeof op.controller === "object" && "target" in op.controller)
+            // CR 702.5d — "enchanted player creates …": `$host` as a player,
+            // the opponent the seeded Aura is attached to.
+            if (
+                typeof op.controller === "object" &&
+                ("target" in op.controller ||
+                    ("ref" in op.controller &&
+                        (op.controller.ref === "$host" ||
+                            eventPlayerFor(req, op.controller.ref) !==
+                                undefined)))
+            )
                 analysePlayer(op.controller, req, false);
             else if (
                 op.controller !== "controller" &&
@@ -9814,7 +9906,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
                     isTapped: req.sourceTapAction === "untap",
                     ...(req.hostSubject
                         ? { attachedTo: HOST_PERMANENT_ID }
-                        : {}),
+                        : req.hostPlayer === true
+                          ? { attachedTo: OPPONENT_ID }
+                          : {}),
                     ...(sourceCounters === undefined
                         ? {}
                         : { counters: sourceCounters }),
@@ -10166,6 +10260,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(Object.keys(exiledGraveyards).length === 0
             ? {}
             : { exiledGraveyards }),
+        ...(req.shuffledGraveyards.size === 0
+            ? {}
+            : { shuffledGraveyards: [...req.shuffledGraveyards] }),
         ...(heldBundles === undefined ? {} : { heldBundles }),
         ...(req.madeTokens.size === 0
             ? {}
@@ -10370,7 +10467,10 @@ type SweepOutcome =
     | { readonly kind: "reanimate"; readonly tapped: boolean }
     /** CR 701.3a — each member ends attached to the seeded `$event` subject
      *  creature (`EVENT_SUBJECT_PERMANENT_ID`, `planEventSubjectAttach`). */
-    | { readonly kind: "attachToEventSubject" };
+    | { readonly kind: "attachToEventSubject" }
+    /** CR 701.26a / CR 701.26b — each member's tapped status flips: a tapped
+     *  one untaps, an untapped one taps (`tapToggleBody`). */
+    | { readonly kind: "toggleTap" };
 
 /** The characteristics of one seeded card; `sweepCardId` hydrates a definition
  *  from them, the only place a filter clause can read them back from. */
@@ -10651,6 +10751,8 @@ function permanentBodyOutcome(body: EffectOp): SweepOutcome | null {
                 holdsOnlyKeys(body, ["target", "action"])
                 ? { kind: body.action === "tap" ? "tap" : "untap" }
                 : null;
+        case "if":
+            return tapToggleBody(body) ? { kind: "toggleTap" } : null;
         case "moveZone":
             return "target" in body &&
                 isEachRef(body.target) &&
@@ -10845,6 +10947,34 @@ function compoundPartSurface(part: SweepOutcome | null): string | null {
     }
 }
 
+/** CR 701.26a / CR 701.26b — "untap all tapped creatures and tap all untapped
+ *  ones": an `if` on the member's own status, `objectMatchesFilter: $each` with
+ *  a lone `tapped` clause, whose `then` and `else` are each one `tapUntap` of
+ *  `$each`, the `then` one undoing the status the predicate names. Each
+ *  member reads only its own status, which no sibling's change moves. */
+function tapToggleBody(body: Extract<EffectOp, { op: "if" }>): boolean {
+    const p = body.predicate;
+    if (!("objectMatchesFilter" in p) || !isEachRef(p.objectMatchesFilter))
+        return false;
+    if (!holdsOnlyKeys(p, ["objectMatchesFilter", "filter"])) return false;
+    const filter = (p as { filter: EffectCardFilter }).filter;
+    if (typeof filter.tapped !== "boolean" || Object.keys(filter).length !== 1)
+        return false;
+    const lone = (ops: readonly EffectOp[] | undefined) =>
+        ops?.length === 1 &&
+        ops[0]!.op === "tapUntap" &&
+        isEachRef(ops[0]!.target) &&
+        holdsOnlyKeys(ops[0]!, ["target", "action"])
+            ? ops[0]!.action
+            : null;
+    const then = lone(body.then);
+    const otherwise = lone(body.else);
+    return (
+        then === (filter.tapped ? "untap" : "tap") &&
+        otherwise === (filter.tapped ? "tap" : "untap")
+    );
+}
+
 /** CR 613.1f / 613.4c — a body of several Ops the sweep reads together, in any
  *  order, each on `$each` and each read off its own surface
  *  (`compoundPartSurface`). Any other list is null: its Ops may undo or move
@@ -10871,6 +11001,7 @@ const IN_PLACE_OUTCOMES: ReadonlySet<SweepOutcome["kind"]> = new Set([
     "pump",
     "restrict",
     "tap",
+    "toggleTap",
     "untap",
 ]);
 
@@ -11144,13 +11275,19 @@ function sweepSelector(select: ForEachOp["select"]): SweepSelector | null {
         "set",
         "zone",
         "controller",
+        "owner",
         "filter",
         "excludeSource",
         "excludeTargets",
     ];
     if (!holdsOnlyKeys(select, allowed)) return null;
+    // CR 108.3 — every seeded card is controlled by its owner, so an owner
+    // scope seats like the controller scope of the same player; both at once
+    // are two clauses this board cannot tell apart.
+    if (select.controller !== undefined && select.owner !== undefined)
+        return null;
     const specs = sweepFilterSpecs(select.filter, true);
-    const seats = sweepControllerSeats(select.controller);
+    const seats = sweepControllerSeats(select.controller ?? select.owner);
     if (specs === null || seats === null) return null;
     return { set: "permanents", specs, seats };
 }
@@ -11321,15 +11458,9 @@ function planSweep(
         });
     // A guard no seeded card passes would assert only that nothing happened.
     if (!seats.some((seat) => seat.role === "member")) return null;
-    if (
-        select.controller !== undefined &&
-        typeof select.controller === "object"
-    )
-        recordSlot(
-            req,
-            (select.controller as { target: number }).target,
-            "player"
-        );
+    const scope = select.controller ?? select.owner;
+    if (scope !== undefined && typeof scope === "object")
+        recordSlot(req, (scope as { target: number }).target, "player");
     if (guard !== null) analyseValue(guard.right, req);
     if (outcome.kind === "damage") analyseValue(outcome.amount, req);
     return {
@@ -12007,9 +12138,10 @@ function seedRevealLibraries(
 }
 
 /** Puts a sweep's cards on the boards under construction. An untap starts them
- *  tapped, so it has an outcome to observe. `plans` and `seeded` are the
- *  script's sweeps and the ones already seeded, so a return finds the reveal
- *  it returns. */
+ *  tapped, so it has an outcome to observe; a tap toggle starts every other
+ *  card of each role tapped, so both of its branches have one. `plans` and
+ *  `seeded` are the script's sweeps and the ones already seeded, so a return
+ *  finds the reveal it returns. */
 function seedSweep(
     plan: SweepPlan,
     index: number,
@@ -12031,6 +12163,9 @@ function seedSweep(
     };
     plan.seats.forEach((seat, i) => {
         const id = `gen-sweep-${index}-${seat.role}-${seat.owner}-${i}`;
+        // A tap toggle alternates within each role, so the members (and the
+        // bystanders) hold both statuses.
+        const alternateTapped = ids[seat.role].length % 2 === 0;
         ids[seat.role].push(id);
         if (seat.announced === true)
             boards.targets.push(
@@ -12052,7 +12187,9 @@ function seedSweep(
                 controllerId: seat.owner,
                 ownerId: seat.owner,
                 zone: inGraveyard ? "graveyard" : "battlefield",
-                isTapped: plan.outcome.kind === "untap",
+                isTapped:
+                    plan.outcome.kind === "untap" ||
+                    (plan.outcome.kind === "toggleTap" && alternateTapped),
                 ...(seat.spec.enteredThisTurn === true
                     ? { enteredOnTurn: SWEEP_SCENARIO_TURN }
                     : {}),
@@ -12169,6 +12306,12 @@ function sweepCheckFor(
             return (post, hit) =>
                 (sweepPermanent(post, id)?.isTapped === true) ===
                 (hit ? tappedIfHit : !tappedIfHit);
+        }
+        case "toggleTap": {
+            const seededTapped = sweepPermanent(pre, id)?.isTapped === true;
+            return (post, hit) =>
+                (sweepPermanent(post, id)?.isTapped === true) ===
+                (hit ? !seededTapped : seededTapped);
         }
         case "pump": {
             const seeded = sweepPermanent(pre, id);
@@ -12351,7 +12494,10 @@ function tokenMatcher(
         c.power === token.power &&
         c.toughness === token.toughness &&
         c.types.length === token.types.length &&
-        c.types.every((t) => token.types.includes(t));
+        c.types.every((t) => token.types.includes(t)) &&
+        // CR 205.3 — a Clue and a Food made by one script are both colourless
+        // artifacts; their subtypes tell them apart.
+        (token.subtypes ?? []).every((t) => c.subtypes.includes(t));
 }
 
 /** A token enters under the control of the player who creates it (CR 111.2):
@@ -12503,23 +12649,24 @@ function graveyardExileAssertion(
     scenario: Scenario
 ): Assertion | null {
     if (!("from" in op) || "target" in op || "cards" in op) return null;
-    if (op.from !== "graveyard" || op.to !== "exile") return null;
+    if (op.from !== "graveyard") return null;
+    if (op.to !== "exile" && op.to !== "library") return null;
     const pid = assertionPlayerId(op.player);
     const ids = scenario.exiledGraveyards?.[pid];
     if (ids === undefined) return null;
     return {
-        label: `moveZone exiles player ${pid}'s graveyard (${ids.length} seeded cards)`,
+        label: `moveZone puts player ${pid}'s graveyard into ${op.to} (${ids.length} seeded cards)`,
         check: (post) => {
             const postP = findPlayer(post, pid);
             const exiled = ids.filter((id) =>
-                postP.exile.some((c) => c.id === id)
+                postP[op.to as "exile" | "library"].some((c) => c.id === id)
             ).length;
             const left = ids.filter((id) =>
                 postP.graveyard.some((c) => c.id === id)
             ).length;
             return {
                 ok: exiled === ids.length && left === 0,
-                detail: `${exiled} seeded card(s) in exile (expected ${ids.length}), ${left} left in the graveyard (expected 0)`,
+                detail: `${exiled} seeded card(s) in ${op.to} (expected ${ids.length}), ${left} left in the graveyard (expected 0)`,
             };
         },
     };
@@ -14462,7 +14609,27 @@ const OP_ASSERTORS: AssertorTable = {
         const pick = Object.values(scenario.zonePicks ?? {}).find(
             (candidate) => candidate.shuffled && candidate.playerId === pid
         );
-        if (pick === undefined) return null;
+        if (pick === undefined) {
+            const seeded = scenario.exiledGraveyards?.[pid];
+            if (!scenario.shuffledGraveyards?.includes(pid) || !seeded)
+                return null;
+            const kept = [
+                ...findPlayer(pre, pid).library.map((c) => c.id),
+                ...seeded,
+            ].sort();
+            return {
+                label: `libraryLook shuffles player ${pid}'s library (${kept.length} card(s) kept, the graveyard's ${seeded.length} among them)`,
+                check: (post) => {
+                    const library = findPlayer(post, pid)
+                        .library.map((c) => c.id)
+                        .sort();
+                    return {
+                        ok: JSON.stringify(library) === JSON.stringify(kept),
+                        detail: `library [${library.join(", ")}], expected [${kept.join(", ")}]`,
+                    };
+                },
+            };
+        }
         const taken = new Set(pick.to === "library-top" ? [] : pick.picks);
         const expected = findPlayer(pre, pid)
             .library.map((c) => c.id)
@@ -16216,6 +16383,8 @@ function emptyRequirements(
         choicePermanents: new Map(),
         zonePicks: new Map(),
         exiledGraveyards: new Set(),
+        libraryGraveyards: new Set(),
+        shuffledGraveyards: new Set(),
         pickSourceBindings: new Set(),
         sourceMoveBindings: new Set(),
         pickMoveBindings: new Set(),

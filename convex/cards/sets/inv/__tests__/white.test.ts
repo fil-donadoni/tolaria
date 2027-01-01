@@ -27,6 +27,7 @@ import { resolveTrigger } from "./set.helper";
 import {
     applyCostModifiers,
     getCostModifiers,
+    emitSpellCastEvent,
     normalizeManaCost,
     resolveTopOfStack,
     type CardInstanceState,
@@ -39,7 +40,10 @@ import {
     runDamageReplacement,
     sourcePreventionShieldApplies,
 } from "../../../../gre/state";
-import { collectTriggers } from "../../../../gre/triggers";
+import {
+    collectTriggers,
+    placeTriggersOnStack,
+} from "../../../../gre/triggers";
 import { validateEffectScript } from "../../../../gre/effects/validate";
 import { compactState, expandState } from "../../../../gre/serialize";
 import {
@@ -67,10 +71,12 @@ import {
 } from "../../../../gre/phases";
 import { projectPublicState } from "../../../../gameProjections";
 import { getDefinition } from "../../../index";
+import { getEffectiveColors } from "../../../effectiveColors";
 import { preloadDefinitions } from "../../../registry";
 import { resolveCardExport } from "../../../defineCard";
 import {
     atalyaSamiteMaster as atalyaSamiteMasterExport,
+    pureReflection as pureReflectionExport,
     samiteMinistration as samiteMinistrationExport,
     spiritOfResistance as spiritOfResistanceExport,
     teferisCare as teferisCareExport,
@@ -82,6 +88,7 @@ import {
 preloadDefinitions([
     resolveCardExport(spiritOfResistanceExport)!,
     resolveCardExport(atalyaSamiteMasterExport)!,
+    resolveCardExport(pureReflectionExport)!,
     resolveCardExport(samiteMinistrationExport)!,
     resolveCardExport(teferisCareExport)!,
 ]);
@@ -2072,5 +2079,111 @@ describe("Teferi's Care (CR 115.2 — a counter targets a spell, never a permane
             "p1"
         ).map((t) => t.id);
         expect(legal).toEqual([spell.id]);
+    });
+});
+
+// Pure Reflection — "Whenever a player casts a creature spell, destroy all
+// Reflections. Then that player creates an X/X white Reflection creature
+// token, where X is the mana value of that spell." Driven through the real
+// cast-trigger pass (emit SPELL_CAST, collect, place). The cast spell is taken
+// off the stack before the trigger resolves, as a counterspell in response
+// would: X must come from the cast-time snapshot on the event, never from a
+// stack read (CR 608.2h).
+describe("Pure Reflection — cast-time mana value, caster's token", () => {
+    const pureReflection = getDefinition(
+        "bbff85a6-a51b-424e-a86b-da52c9b3a9da"
+    );
+    // Craw Wurm — {4}{G}{G}, mana value 6.
+    const CREATURE_SPELL = "bfed1a95-bd67-4e16-a781-81866028af2f";
+    const LIGHTNING_BOLT = "d573ef03-4730-45aa-93dd-e45ac1dbaf4a";
+    const BALDUVIAN_BEARS = "ef5297cb-e763-4871-9cd3-0e2dbcc52095";
+
+    function board(): GameState {
+        // A vanilla body standing in for an earlier Reflection token.
+        const reflectionOf = (id: string, owner: string) =>
+            makeInstance(BALDUVIAN_BEARS, {
+                id,
+                controllerId: owner,
+                ownerId: owner,
+                types: ["Creature"],
+                subtypes: ["Reflection"],
+                power: 3,
+                toughness: 3,
+                isToken: true,
+            });
+        return makeState({
+            players: [
+                makePlayer("p1", {
+                    battlefield: [
+                        makeInstance(pureReflection.id, {
+                            id: "pure",
+                            controllerId: "p1",
+                        }),
+                        reflectionOf("old-p1", "p1"),
+                    ],
+                }),
+                makePlayer("p2", {
+                    battlefield: [reflectionOf("old-p2", "p2")],
+                }),
+            ],
+        });
+    }
+
+    function castThenCounter(
+        state: GameState,
+        cardId: string,
+        casterId: string
+    ): number {
+        const spell = pushSpell(state, cardId, casterId, []);
+        emitSpellCastEvent(state, spell);
+        const triggers = collectTriggers(state, state.pendingEvents ?? []);
+        state.pendingEvents = [];
+        state.stack = state.stack.filter((s) => s.id !== spell.id);
+        placeTriggersOnStack(state, triggers);
+        return triggers.length;
+    }
+
+    const reflections = (state: GameState) =>
+        state.players.flatMap((p) =>
+            p.battlefield
+                .filter((c) => c.subtypes?.includes("Reflection"))
+                .map((c) => ({ ...c, holder: p.id }))
+        );
+
+    it("an opponent's creature spell: destroys every Reflection, the CASTER gets a 6/6", () => {
+        const state = board();
+        expect(castThenCounter(state, CREATURE_SPELL, "p2")).toBe(1);
+        resolveTopOfStack(state);
+        const left = reflections(state);
+        expect(left.map((c) => c.id)).not.toContain("old-p1");
+        expect(left.map((c) => c.id)).not.toContain("old-p2");
+        expect(left).toHaveLength(1);
+        const token = left[0];
+        expect(token.holder).toBe("p2");
+        expect(token.controllerId).toBe("p2");
+        expect(getEffectivePower(state, token)).toBe(6);
+        expect(getEffectiveToughness(state, token)).toBe(6);
+        expect(getEffectiveColors(token)).toEqual(["W"]);
+
+        const projected = projectPublicState(state, 1, "p1");
+        const slim = projected.players[1].battlefield.find(
+            (c) => c.id === token.id
+        )!;
+        expect(getEffectivePower(projected, slim)).toBe(6);
+        expect(getEffectiveToughness(projected, slim)).toBe(6);
+    });
+
+    it("fires on its controller's own creature spell too", () => {
+        const state = board();
+        expect(castThenCounter(state, CREATURE_SPELL, "p1")).toBe(1);
+        resolveTopOfStack(state);
+        const left = reflections(state);
+        expect(left).toHaveLength(1);
+        expect(left[0].holder).toBe("p1");
+    });
+
+    it("does not fire on a noncreature spell", () => {
+        const state = board();
+        expect(castThenCounter(state, LIGHTNING_BOLT, "p2")).toBe(0);
     });
 });

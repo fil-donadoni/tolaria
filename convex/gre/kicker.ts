@@ -47,6 +47,7 @@ import {
     buildCostLegsPermanentChoice,
     buildCostLegsHandChoice,
     canPayHandCost,
+    withAnnouncedX,
     canAffordCostLegsPermanents,
 } from "./alternativeCost";
 import type { PendingCast } from "./state/declarations";
@@ -1231,12 +1232,14 @@ export function buildCastHandCostChoice(
     cardDef: CardDefinition,
     payments: KickerPayments | undefined,
     castInstanceId: string,
-    extraLegs: readonly CostLegs[]
+    extraLegs: readonly CostLegs[],
+    /** CR 107.3a — the announced X an alternative cost's hand leg names. */
+    chosenX?: number
 ): ReturnType<typeof buildCostLegsHandChoice> {
     return buildCostLegsHandChoice(
         player,
         [
-            ...(altCost ? [altCost] : []),
+            ...(altCost ? [withAnnouncedX(altCost, chosenX)] : []),
             ...kickerCostLegs(cardDef, payments),
             ...extraLegs,
         ],

@@ -621,7 +621,8 @@ function keywordFields(
     };
 }
 
-const TOKEN_FOLLOW_UP = /^(It has|They have) ((?:[^"]+ and )?".+")$/;
+const TOKEN_FOLLOW_UP =
+    /^(It has|They have|Those tokens have) ((?:[^"]+ and )?".+")$/;
 
 /** What a bare token may be called inside its own quote. */
 const TOKEN_NOUNS = ["token", "permanent", "creature"] as const;
@@ -655,7 +656,7 @@ export function readTokenFollowUp(
     if (read.abilities?.some(definesSize))
         return fail("a token with two sizes", span);
     return ok({
-        plural: match[1] === "They have",
+        plural: match[1] !== "It has",
         quotes: { ...read, ...keywordFields(listed) },
     });
 }
@@ -671,6 +672,16 @@ export function withTokenQuotes(
     if (!("token" in created)) return null;
     const { count, token } = created;
     if ((count.kind === "fixed" && count.value === 1) === plural) return null;
+    const quoted = withQuotesOnToken(token, quotes);
+    return quoted === null ? null : { ...created, token: quoted };
+}
+
+/** The token with the follow-up's abilities on it, or `null` when it already
+ *  has abilities of the same sort. */
+export function withQuotesOnToken(
+    token: TokenIR,
+    quotes: TokenFollowUpIR
+): TokenIR | null {
     if (
         token.abilities !== undefined ||
         token.perOther !== undefined ||
@@ -678,7 +689,7 @@ export function withTokenQuotes(
         (token.keyword !== null && quotes.keyword !== undefined)
     )
         return null;
-    return { ...created, token: { ...token, ...quotes } };
+    return { ...token, ...quotes };
 }
 
 function readToken(

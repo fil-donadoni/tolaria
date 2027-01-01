@@ -1,3 +1,4 @@
+import { reportHandledError } from "~/lib/diagnostics/handled-errors";
 import { useState } from "react";
 import type { FullGameState } from "@convex/gameProjections";
 import type { GameState } from "@convex/gre/state";
@@ -54,6 +55,7 @@ export default function DebugCopyScenario({
             setCopyFeedback(true);
             setTimeout(() => setCopyFeedback(false), 1500);
         } catch (cause: unknown) {
+            reportHandledError(cause, "copy-scenario");
             setDropped([
                 `this position could not be copied as a scenario: ${
                     cause instanceof Error ? cause.message : String(cause)

@@ -975,3 +975,80 @@ describe("targetPose — exchange of control", () => {
         );
     }, 300_000);
 });
+
+describe("the generated position poses a subtype card in a graveyard (CR 115.1, 700.2a)", () => {
+    const RETURN: EffectOp[] = [
+        { op: "moveZone", target: { target: 0 }, to: "hand" },
+    ];
+    const recursion = (subtype: string): TargetRequirement => ({
+        type: "card",
+        count: 1,
+        subtypeFilter: [subtype],
+        zone: "graveyard",
+        controller: "you",
+    });
+    const modal: CardDefinition = {
+        id: "bot-reach-target-test:subtype-modal",
+        name: "Bot Reach Target subtype-modal",
+        rarity: "common",
+        manaCost: { B: 1, generic: 1 },
+        types: ["Instant"],
+        modes: [
+            {
+                id: "first",
+                label: "First",
+                oracleText: "x",
+                targetRequirement: recursion("Villain"),
+                effects: RETURN,
+            },
+            {
+                id: "second",
+                label: "Second",
+                oracleText: "y",
+                targetRequirement: recursion("Hero"),
+                effects: RETURN,
+            },
+        ],
+        modeSelection: { min: 1, max: 2 },
+    };
+
+    it("each mode's subtype sits in the holder's graveyard", () => {
+        const posed = withTemporaryDefinition(modal, () =>
+            targetPoseCards(modal)
+        );
+        for (const subtype of ["Villain", "Hero"]) {
+            const card = posed.find((c) =>
+                (getCardByName(c.name).subtypes ?? []).includes(subtype)
+            );
+            expect(card).toMatchObject({ owner: "me", zone: "graveyard" });
+        }
+        expect(botCanCast(modal)).toBe(true);
+    });
+
+    it("a single-target creature-card subtype is posed too", () => {
+        const def = instant(
+            "subtype-creature-card",
+            { ...recursion("Goblin"), type: "Creature" },
+            { effects: RETURN }
+        );
+        const posed = withTemporaryDefinition(def, () => targetPoseCards(def));
+        const card = posed.find((c) => c.zone === "graveyard");
+        expect(card).toBeDefined();
+        const body = getCardByName(card!.name);
+        expect(body.types).toContain("Creature");
+        expect(body.subtypes).toContain("Goblin");
+        expect(botCanCast(def)).toBe(true);
+    });
+
+    it("a subtype no catalogue card carries is not posed, and the cast is refused", () => {
+        const def = instant(
+            "subtype-unknown",
+            recursion("Test-Unprinted-Subtype"),
+            { effects: RETURN }
+        );
+        expect(
+            withTemporaryDefinition(def, () => targetPoseCards(def))
+        ).toEqual([]);
+        expect(castable(def)).toBe(false);
+    });
+});

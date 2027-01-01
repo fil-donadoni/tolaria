@@ -396,6 +396,13 @@ export const EVENT_FIELD_REGISTRY: Record<
             resolve: (e) =>
                 e.type === "PERMANENT_TAPPED" ? e.controllerId : undefined,
         },
+        // CR 701.26a — the permanent that became tapped: "whenever a creature
+        // or land becomes tapped, put an hourglass counter on IT".
+        permanentId: {
+            family: "object",
+            resolve: (e) =>
+                e.type === "PERMANENT_TAPPED" ? e.permanentId : undefined,
+        },
     },
     // CR 603.6a — "whenever a [permanent] enters, ... its controller ..."
     // (issue #1072 — Tectonic Instability: "tap all lands ITS CONTROLLER

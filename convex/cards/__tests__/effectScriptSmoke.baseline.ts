@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 426;
+export const UNGUARDED_SMOKE_SITES_CEILING = 424;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -73,7 +73,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     "Chain of Vapor (30f6b4a2-5780-46e9-b239-459d2cf37743)",
     'Chalice of the Void (1a02ca71-5e39-4a5f-aaba-a1e3e10a6a3e) ability "chalice-of-the-void-counter"',
     'Chromium (8cd7d7e1-f928-4429-9a59-ba0590a78e98) ability "chromium-upkeep"',
-    "Circular Logic (cd9198d6-201d-4175-8f70-eef92d7d5bb5)",
     'Cloak and Dagger, Entwined (fa01d35f-1064-4a7c-9475-4504566df850) ability "cloak-and-dagger-entwined-exile"',
     'Cloak and Dagger, Entwined (fa01d35f-1064-4a7c-9475-4504566df850) ability "cloak-and-dagger-entwined-return"',
     'Cloud Cover (943b3886-5556-474f-8dc1-18219e25abc3) ability "cloud-cover-return"',
@@ -149,7 +148,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Fallen Shinobi (900c9dfd-ece1-4b09-a801-0fa05e1994b9) ability "ninjutsu"',
     'Fanatic of Rhonas (1f9fb33a-3b39-4aff-93b8-aedafe0ea694) ability "eternalize"',
     'Feedback (0eb8f591-d763-49bf-8ef9-86265aaa72f7) ability "feedback-upkeep"',
-    'Feldon\'s Cane (bb6af436-bcfd-4d47-a1aa-e84b587a725a) ability "feldons-cane-shuffle"',
     'Fertile Ground (091dda35-59e5-456d-8804-61513a610aed) ability "fertile-ground-extra-mana"',
     "Fiery Justice (8965ce61-0522-4f77-a82d-89441d1ba867)",
     'Fight or Flight (46bde162-3737-4b93-a27a-63b909a4183d) ability "fight-or-flight-divide"',

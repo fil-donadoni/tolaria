@@ -1499,7 +1499,7 @@ describe("moveZone frame — object classes beyond the found card (issue #6631)"
                     set: "permanents",
                     zone: "battlefield",
                     filter: { type: "Artifact" },
-                    controller: { target: 0 },
+                    owner: { target: 0 },
                 },
                 effects: [
                     { op: "moveZone", target: { ref: "$each" }, to: "hand" },

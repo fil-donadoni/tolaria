@@ -458,11 +458,13 @@ export const SCENARIO_CARD_COMBAT_FLAGS = [
     "mustBlockAllThisTurn",
 ] as const satisfies readonly (keyof CardInstanceState)[];
 
-/** The game's combat rules that are a bare marker: "creatures can't attack" /
- *  "can't block this turn" (CR 508.1c / 509.1b / 611.2c), and the two ways an
+/** The game's combat rules that are a bare marker: "creatures can't attack"
+ *  this turn or this combat / "can't block this turn" (CR 508.1c / 509.1b /
+ *  611.2c), and the two ways an
  *  effect replaces who declares this combat's blocks (CR 509.1). */
 export const SCENARIO_COMBAT_FLAGS = [
     "cantAttackThisTurn",
+    "cantAttackThisCombat",
     "allCreaturesCantBlockThisTurn",
     "blocksPredeterminedThisCombat",
     "blocksDeclaredByAttacker",
@@ -531,6 +533,7 @@ export type ScenarioCardCombatRules = Omit<
  */
 export const scenarioCombatRulesValidator = v.object({
     cantAttackThisTurn: v.optional(v.literal(true)),
+    cantAttackThisCombat: v.optional(v.literal(true)),
     allCreaturesCantBlockThisTurn: v.optional(v.literal(true)),
     blocksPredeterminedThisCombat: v.optional(v.literal(true)),
     blocksDeclaredByAttacker: v.optional(v.literal(true)),
@@ -872,6 +875,7 @@ export const scenarioCardOverlaysValidator = v.object({
                 kind: v.union(v.literal("land-type"), v.literal("color-word")),
                 from: v.string(),
                 to: v.string(),
+                duration: v.optional(scenarioContinuousEffectDurationValidator),
             })
         )
     ),
@@ -2616,6 +2620,8 @@ export const scenarioSeatTurnHistoryValidator = v.object({
     // CR 404.1 — cards put into this seat's graveyard this turn, from any
     // zone, those that have since left included.
     cardsPutIntoGraveyardThisTurn: v.optional(v.number()),
+    // CR 701.9a — cards this seat discarded this turn, cycled ones included.
+    cardsDiscardedThisTurn: v.optional(v.number()),
     // CR 701.21a / 400.7 — the last known types and subtypes of each
     // permanent this seat sacrificed this turn.
     sacrificedThisTurn: v.optional(
@@ -2662,6 +2668,21 @@ export const scenarioTurnHistoryValidator = v.object({
     // CR 702.179d — the turn on which the inherent speed trigger last
     // triggered ("only once each turn"), compared against `turn`.
     speedTriggeredOnTurn: v.optional(v.number()),
+    // CR 601.2i / 105.2 — the colours of the spell most recently cast this
+    // turn, by either seat, `[]` for a colourless one. The `Color` union
+    // spelled out, as the seat's `spellColorsCastThisTurn` does.
+    lastSpellCastColors: v.optional(
+        v.array(
+            v.union(
+                v.literal("W"),
+                v.literal("U"),
+                v.literal("B"),
+                v.literal("R"),
+                v.literal("G"),
+                v.literal("C")
+            )
+        )
+    ),
 });
 
 export const scenarioSpecValidator = v.object({
@@ -4121,6 +4142,7 @@ const DELAYED_TIMING_SET: Record<DelayedTriggerTiming, true> = {
     "leaves-battlefield": true,
     dies: true,
     "leaves-battlefield-indefinite": true,
+    "control-lost": true,
     "this-turn-creature-blocks": true,
     "becomes-blocked-by": true,
     "this-turn-creature-deals-combat-damage-to-player": true,
@@ -4447,7 +4469,7 @@ export type ScenarioCardOverlays = {
     damageLockThisTurn?: true;
     supertypeChanges?: ScenarioSupertypeChange[];
     typeLineSets?: CardType[][];
-    textChanges?: TextChange[];
+    textChanges?: ScenarioTextChange[];
     colorSets?: ScenarioColorSet[];
     subtypeSets?: ScenarioSubtypeSet[];
     control?: ScenarioControlLedger;
@@ -4514,6 +4536,12 @@ export type ScenarioEnchantRestriction = {
 
 /** Issue #12830 — one row of the CR 105.3 / 613.1e colour ledger, without its
  *  timestamp. `duration` absent = indefinite (CR 611.2a). */
+/** CR 612.1 — one text change, without its timestamp: timed when it carries a
+ *  `duration` ("until end of turn"), indefinite otherwise (CR 611.2a). */
+export type ScenarioTextChange = TextChange & {
+    duration?: ScenarioContinuousEffectDuration;
+};
+
 export type ScenarioColorSet = {
     colors: Color[];
     duration?: ScenarioContinuousEffectDuration;
@@ -4685,6 +4713,7 @@ export type ScenarioSeatTurnHistory = {
     creaturesExiledUnderControlThisTurn?: number;
     leftGraveyardThisTurn?: number;
     cardsPutIntoGraveyardThisTurn?: number;
+    cardsDiscardedThisTurn?: number;
     sacrificedThisTurn?: { types: CardType[]; subtypes: string[] }[];
     enteredUnderControlThisTurn?: {
         types: CardType[];
@@ -4704,6 +4733,7 @@ export type ScenarioTurnHistory = {
     me?: ScenarioSeatTurnHistory;
     opp?: ScenarioSeatTurnHistory;
     speedTriggeredOnTurn?: number;
+    lastSpellCastColors?: Color[];
 };
 
 export type ScenarioSpec = {
@@ -5363,6 +5393,7 @@ function normalizeSeatTurnHistory(
         "creaturesExiledUnderControlThisTurn",
         "leftGraveyardThisTurn",
         "cardsPutIntoGraveyardThisTurn",
+        "cardsDiscardedThisTurn",
         "equipActivationsThisTurn",
         "spellsWarpedThisTurn",
         "manaSpentOnSpellsThisTurn",
@@ -5386,6 +5417,12 @@ function normalizeTurnHistory(raw: unknown): ScenarioTurnHistory | undefined {
     set(history, "me", normalizeSeatTurnHistory(raw.me));
     set(history, "opp", normalizeSeatTurnHistory(raw.opp));
     set(history, "speedTriggeredOnTurn", pickNumber(raw.speedTriggeredOnTurn));
+    if (Array.isArray(raw.lastSpellCastColors)) {
+        const known = new Set<string>(MANA_COLORS);
+        history.lastSpellCastColors = raw.lastSpellCastColors.filter(
+            (c): c is Color => typeof c === "string" && known.has(c)
+        );
+    }
     return Object.keys(history).length > 0 ? history : undefined;
 }
 
@@ -7192,8 +7229,9 @@ function normalizeTypeLineSet(raw: unknown): CardType[] | undefined {
         : undefined;
 }
 
-/** CR 612.2 — one text change: a land word or a colour word. */
-function normalizeTextChange(raw: unknown): TextChange | undefined {
+/** CR 612.2 — one text change: a land word or a colour word, with the
+ *  boundary it ends at when timed (CR 611.2a). */
+function normalizeTextChange(raw: unknown): ScenarioTextChange | undefined {
     if (!isRecord(raw)) return undefined;
     const from = pickString(raw.from);
     const to = pickString(raw.to);
@@ -7204,7 +7242,13 @@ function normalizeTextChange(raw: unknown): TextChange | undefined {
     ) {
         return undefined;
     }
-    return { kind: raw.kind, from, to };
+    const out: ScenarioTextChange = { kind: raw.kind, from, to };
+    if (raw.duration !== undefined) {
+        const duration = normalizeContinuousEffectDuration(raw.duration);
+        if (!duration) return undefined;
+        out.duration = duration;
+    }
+    return out;
 }
 
 /** CR 608.2h — one stored captured row, dropped WHOLE when its name or any

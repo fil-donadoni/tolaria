@@ -961,8 +961,7 @@ export const kavuRunner = defineCard(() => ({
 // Still blocked: Ghitu Fire (#2146 — conditional flash for an ADDITIONAL
 // cost, CR 601.3c; five INV cards share this one gap), Turf Wound (#2145 —
 // per-PLAYER land-play restriction; the only lock today is global), Mages'
-// Contest (#1332 — bidding, a single-consumer line on the INV one-off bucket,
-// gated behind #2071's voting sequencer and #1421's `chooseNumber`).
+// Contest (#15477 — the bidding Op).
 // ─────────────────────────────────────────────────────────────────────────
 
 // Ancient Kavu — {3}{R} Creature — Kavu, 3/3. "{2}: This creature becomes
@@ -1134,29 +1133,9 @@ export const loafingGiant = defineCard(() => ({
     ],
 }));
 
-// Mages' Contest — {1}{R}{R} Instant. "You and target spell's controller bid
-// life. You start the bidding with a bid of 1. In turn order, each player may
-// top the high bid. The bidding ends if the high bid stands. The high bidder
-// loses life equal to the high bid. If you win the bidding, counter that
-// spell." Blocked on a bidding protocol: no alternating, dynamically-
-// terminated round-robin PendingChoice exists, and no free-form integer entry
-// exists. The 2026-08-04 audit corrected #1095's "needs its own ADR from
-// scratch" premise — #2071 (will-of-the-council voting, CR 701.38) builds the
-// per-player sequential-suspend PendingChoice family, its client prompt and
-// its bot dispatch arm, and #1421 owns the `chooseNumber` primitive (it was
-// #1120 gap 6(a); #1120 was retired by its 2026-08-04 audit); bidding is
-// those two plus an unbounded loop terminated by a pass. Multi-suspend inside
-// one Op is NOT the blocker — `castDuringResolution` (effects/interpreter.ts)
-// and `divideIntoPiles` already do it. Do this after #2071 and #1421.
-// Single-consumer (the only card in the catalogue that bids), so it is a line
-// on the INV one-off bucket rather than its own issue. tracked-by: #1332
-// export const magesContest: CardDefinition = {
-//     id: "c516861c-68d9-4d02-a343-689dba0526c6",
-//     name: "Mages' Contest",
-//     rarity: "rare",
-//     manaCost: { X: 1, R: 2 },
-//     types: ["Instant"],
-// };
+// Mages' Contest has no hand-written definition: the Oracle compiler emits
+// it `ready` — the life bidding folds into the `bidLife` Op and the
+// win-gated `counter` of the same target.
 
 // Scorching Lava — {1}{R} Instant. "Kicker {R}. Scorching Lava deals 2
 // damage to any target. If this spell was kicked, that creature can't be

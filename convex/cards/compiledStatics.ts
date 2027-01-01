@@ -334,6 +334,11 @@ export type CompiledStaticCondition =
      *  `counterType`. Read off the source alone, so it can gate a predicate
      *  that is never handed the board (`ability-loss`). */
     | { readonly kind: "source-has-counter"; readonly counterType: string }
+    /** CR 303.4b + CR 611.3a — "As long as enchanted permanent is red or
+     *  green, …": the SOURCE's host (the permanent it is attached to) matches
+     *  `filter`, its colours read live (layer 5, CR 613.1e). An unattached
+     *  source has no host, and the condition is false. */
+    | { readonly kind: "host-matches"; readonly filter: PermanentFilter }
     /** CR 702.178a — "Max speed — <static ability>": the object has the
      *  ability only as long as its controller's speed is 4 (CR 702.179e). */
     | { readonly kind: "you-have-max-speed" }
@@ -482,10 +487,28 @@ export type CompiledPtBuffCount =
     | {
           readonly kind: "controller-graveyard-cards";
           readonly types?: readonly CardType[];
+          readonly subtypes?: readonly string[];
           readonly per?: number;
       }
     | CompiledControlledPermanentsCount
-    | CompiledControllerSpeedCount;
+    | CompiledControllerSpeedCount
+    /** CR 122.1 — "for each <kind> counter on <this permanent>": the counters
+     *  of one named kind on the SOURCE, read live, so the bonus follows the
+     *  tally as counters come and go. */
+    | {
+          readonly kind: "source-counters";
+          readonly counterType: string;
+      }
+    /** Every other set a characteristic-defining size counts: the one static
+     *  counted set, read live in either position. */
+    | Exclude<
+          CompiledCdaTerm,
+          {
+              readonly kind:
+                  | "controller-graveyard-cards"
+                  | "controlled-permanents";
+          }
+      >;
 
 /** The continuous static effects the compiler can emit (CR 611). Closed.
  *
@@ -667,6 +690,9 @@ export type CompiledStaticEffect =
     | ({
           readonly kind: "triggered-grant";
           readonly abilityId: string;
+          /** CR 611.3a — "As long as enchanted permanent is red or green,
+           *  it has '…'". */
+          readonly condition?: CompiledStaticCondition;
       } & CompiledStaticScope)
     /**
      * CR 508.1c — "Enchanted creature can't attack." / CR 509.1b — "…can't
@@ -699,6 +725,12 @@ export type CompiledStaticEffect =
            *  does NOT match; carried onto the effect as data. Exclusive with
            *  the two fields above. */
           readonly neverAgainst?: CombatCounterpartFilter;
+          /** CR 509.1b — `block-restriction` only: "can't be blocked except
+           *  by creatures with flying". The restriction is on the creature AS
+           *  an attacker (`side: "attacker"`) and the block is legal only when
+           *  the blocker DOES match; carried onto the effect as data.
+           *  Exclusive with the three fields above. */
+          readonly onlyBlockedBy?: CombatCounterpartFilter;
           /** CR 508.1c — "can't attack unless <condition>": the attack is
            *  legal only while the condition holds. Absent = unconditional.
            *  Attack side only. */
@@ -746,6 +778,10 @@ export type CompiledStaticEffect =
           readonly maxSpellsEachTurn?: number;
           readonly controllerOnly?: true;
           readonly spells?: CastCountCapSpellFilter;
+          /** CR 601.3 + CR 105.2 — "Players can't cast spells that share a
+           *  color with the spell most recently cast this turn": rebuilds
+           *  into the engine's `cast-shared-color-lock`. */
+          readonly sharesColorWithLastSpellCast?: true;
           readonly manaValueLock?: {
               readonly casters: "any" | "opponent";
               /** CR 205.2a — "noncreature spells": the one card type the
@@ -1048,6 +1084,13 @@ function staticConditionHolds(
     if (condition.kind === "source-has-counter") {
         return sourceHasCounter(source, condition.counterType);
     }
+    if (condition.kind === "host-matches") {
+        const host = hostOf(source, state);
+        return (
+            host !== undefined &&
+            filterMatches(condition.filter, host, source, ctx, state)
+        );
+    }
     if (condition.kind === "you-have-max-speed") {
         const controller = state.players.find(
             (p) => p.id === source.controllerId
@@ -1315,6 +1358,22 @@ function conditionOf(condition: CompiledStaticCondition | undefined): {
     };
 }
 
+/** CR 303.4b — the permanent `source` is attached to, if it is on the
+ *  battlefield. */
+function hostOf(
+    source: PermanentView,
+    state: StaticEffectStateView
+): PermanentView | undefined {
+    const hostId = source.attachedTo;
+    if (hostId === undefined) return undefined;
+    const playerList = state.players;
+    for (let i = 0; i < playerList.length; i++) {
+        const found = playerList[i].battlefield.find((c) => c.id === hostId);
+        if (found !== undefined) return found;
+    }
+    return undefined;
+}
+
 /** CR 122.1 — whether `source` carries a counter of `counterType`. */
 function sourceHasCounter(source: PermanentView, counterType: string): boolean {
     return (source.counters?.[counterType] ?? 0) > 0;
@@ -1436,6 +1495,8 @@ function ptBuffCount(
     switch (count.kind) {
         case "controller-speed":
             return controllerSpeed(source, state);
+        case "source-counters":
+            return source.counters?.[count.counterType] ?? 0;
         case "controlled-permanents":
             return countMatchingPermanents(count.filter, source, state, ctx);
         case "controller-graveyard-cards":
@@ -1443,7 +1504,45 @@ function ptBuffCount(
                 countControllerGraveyardCards(count, source, state) /
                     (count.per ?? 1)
             );
+        default:
+            return countCdaTerm(count, source, state, ctx);
     }
+}
+
+/**
+ * CR 614.12 — one static count term as a permanent ENTERING sees it: the
+ * replacement that sizes its entry counters is applied before it enters, so
+ * the board is read without it, and a card coming from a graveyard is still
+ * in that graveyard (the permanent counts itself when it matches). `entering`
+ * is already the object it will be on the battlefield, `controllerId` the
+ * player it enters under (CR 109.5); `enteringTogether` names the other
+ * members of the same event the caller has already put there.
+ */
+export function countTermAsEntering(
+    term: CompiledCdaTerm,
+    entering: PermanentView,
+    state: StaticEffectStateView,
+    ctx: StaticEffectContext,
+    opts: {
+        readonly fromGraveyardOf?: string;
+        readonly enteringTogether?: ReadonlySet<string>;
+    }
+): number {
+    const ahead = (id: string): boolean =>
+        id === entering.id || opts.enteringTogether?.has(id) === true;
+    const before: StaticEffectStateView = {
+        ...state,
+        players: state.players.map((p) => ({
+            ...p,
+            battlefield: p.battlefield.filter((c) => !ahead(c.id)),
+            graveyard:
+                p.id === opts.fromGraveyardOf &&
+                !p.graveyard.some((c) => c.id === entering.id)
+                    ? [...p.graveyard, entering]
+                    : p.graveyard,
+        })),
+    };
+    return countCdaTerm(term, entering, before, ctx);
 }
 
 /** A compiled `pt-buff`'s amount: its literal pair, or that pair per count. */
@@ -1744,6 +1843,7 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                 applies: scopePredicate(descriptor),
                 abilityId: descriptor.abilityId,
                 ...counterGate(descriptor),
+                ...conditionOf(descriptor.condition),
             };
         case "attack-restriction":
             return {
@@ -1766,6 +1866,14 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                     id: descriptor.id,
                     side: "blocker",
                     onlyAgainst: descriptor.onlyAgainst,
+                    oracleText: descriptor.oracleText,
+                };
+            if (descriptor.onlyBlockedBy !== undefined)
+                return {
+                    kind: "block-restriction",
+                    id: descriptor.id,
+                    side: "attacker",
+                    onlyAgainst: descriptor.onlyBlockedBy,
                     oracleText: descriptor.oracleText,
                 };
             if (descriptor.neverAgainst !== undefined)
@@ -1814,6 +1922,14 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                         : {}),
                 };
             }
+            // CR 601.3 + CR 105.2 — the data-only colour lock the shared
+            // cast gate evaluates (`castSharesColorWithLastSpell`).
+            if (descriptor.sharesColorWithLastSpellCast === true)
+                return {
+                    kind: "cast-shared-color-lock",
+                    id: descriptor.id,
+                    oracleText: descriptor.oracleText,
+                };
             if (descriptor.manaValueLock !== undefined) {
                 const { casters, excludeType, bound } =
                     descriptor.manaValueLock;

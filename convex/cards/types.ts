@@ -889,6 +889,11 @@ export interface EnchantRestriction {
      *  Never a battlefield object, so it is a separate flag rather than a
      *  member of `types`. */
     players?: boolean;
+    /** CR 702.5d — "Enchant opponent": a player host must ALSO be an
+     *  opponent of the Aura's controller. Read off a printed player
+     *  `targetRequirement.controller: "opponent"`; meaningless without
+     *  `players`. */
+    playerController?: "opponent";
     /** CR 303.4 — a restriction naming ONE specific object rather than a
      *  characteristic ("enchant creature put onto the battlefield with
      *  Necromancy"). When set, ONLY the permanent with this instance id is a
@@ -954,7 +959,8 @@ export type ManaValueBound =
     | "X"
     | "sourcePower"
     | { sourceCounters: string }
-    | { lifeGainedThisTurn: "controller" };
+    | { lifeGainedThisTurn: "controller" }
+    | { controlledCount: PermanentFilter };
 
 /** CR 508.4 / 110.5 — how the effect putting a permanent onto the battlefield
  *  says it enters: "tapped and attacking". Read as it enters, ahead of the entry
@@ -1131,7 +1137,13 @@ export interface TargetRequirement {
      *  "mana value X or less …, where X is the amount of life you gained this
      *  turn". Bound by `triggerTargetLegality` as a triggered ability's target
      *  is chosen and RE-READ at resolution (CR 608.2b). Only a triggered
-     *  ability binds it; anywhere else it stays unbound and matches nothing. */
+     *  ability binds it; anywhere else it stays unbound and matches nothing.
+     *
+     *  `{ controlledCount: <filter> }` resolves to how many permanents the
+     *  ability's controller controls that the filter matches (CR 109.5):
+     *  Spellstutter Sprite's "mana value X or less, where X is the number of
+     *  Faeries you control", the source counting itself while it is on the
+     *  battlefield. Bound and re-read exactly as `{ lifeGainedThisTurn }`. */
     mvFilter?: {
         min?: ManaValueBound;
         max?: ManaValueBound;
@@ -3811,7 +3823,10 @@ export type DynamicMayPayManaCost = {
            *  position/family as `moveZone`'s `cards` field; the ordered ref
            *  pass enforces it. OR a stack-object `$event` ref (issue #4335 —
            *  `{ ref: "$event.spell" }`, Ice Cave's "pay THAT SPELL's mana
-           *  cost"), read off the spell on the stack with its announced X. */
+           *  cost"), read off the spell on the stack with its announced X.
+           *  OR `{ ref: "$source" }` — the ability's own source permanent
+           *  ("sacrifice this creature unless you pay its mana cost"); one
+           *  with no mana cost cannot pay (CR 118.6), so the Op skips. */
           manaCostOf: EffectRef;
           mana?: never;
       }
@@ -5387,6 +5402,13 @@ export interface SpellContext {
      *  never "the source happens to be in exile": a card exiled as a COST
      *  (Eternalize) or exiled in response is not this shape. */
     abilityFunctionsFromExile: boolean;
+    /** CR 113.6m — true when the resolving item is a TRIGGERED ability whose
+     *  definition DECLARES that it functions from the graveyard
+     *  (`TriggeredAbility.zone: "graveyard"`). A delayed trigger it creates
+     *  that moves its source out of the graveyard ("return this card from
+     *  your graveyard … at the beginning of the next end step") captures the
+     *  card sitting there. Declared, like `abilityFunctionsFromExile`. */
+    abilityFunctionsFromGraveyard: boolean;
     /** The card DEFINITION id of the resolving stack item (CR 108.1 — the
      *  card the spell/ability is printed on). Read by scheduling primitives
      *  that stamp their source card on persisted records — a delayed
@@ -8257,7 +8279,7 @@ export interface SpellContext {
     setMustBlockAttacker: (
         blocker: TargetSelection,
         attacker: TargetSelection,
-        scope?: MustBlockScope
+        scope?: CombatRestrictionScope
     ) => void;
     /** Marks a target permanent as unable to block this turn (CR 509.1b).
      *  Twin of `setMustBlockAll`. Cleared at CLEANUP. Used by Ydwen Efreet's
@@ -8269,15 +8291,16 @@ export interface SpellContext {
      *  Cleared at CLEANUP. Used by Fight or Flight's unchosen pile. No-op if
      *  target is not a permanent on the battlefield. */
     setCantAttackThisTurn: (target: TargetSelection) => void;
-    /** Marks EVERY creature as unable to attack this turn (CR 508.1c, issue
-     *  #2002 — Orim's Chant's kicked mode: "creatures can't attack this
-     *  turn"). The GAME-scoped sibling of `setCantAttackThisTurn`: unlike a
-     *  `forEach` sweep setting the per-instance flag on each currently-
-     *  existing creature, this also covers a creature that enters the
-     *  battlefield LATER this turn, before attackers are declared. Sets
-     *  `GameState.cantAttackThisTurn`, read by `validateAttackerEligibility`
-     *  alongside the per-instance flag. Cleared at CLEANUP. */
-    setAllCreaturesCantAttackThisTurn: () => void;
+    /** Marks EVERY creature as unable to attack (CR 508.1c, issue #2002 —
+     *  Orim's Chant's kicked mode: "creatures can't attack this turn"). The
+     *  GAME-scoped sibling of `setCantAttackThisTurn`: unlike a `forEach`
+     *  sweep setting the per-instance flag on each currently-existing
+     *  creature, this also covers a creature that enters the battlefield
+     *  LATER, before attackers are declared. `scope: "turn"` (the default)
+     *  sets `GameState.cantAttackThisTurn`, cleared at CLEANUP; `"combat"`
+     *  sets `GameState.cantAttackThisCombat`, cleared as the combat phase
+     *  ends (CR 511.3). Both are read by `validateAttackerEligibility`. */
+    setAllCreaturesCantAttack: (scope?: CombatRestrictionScope) => void;
     /** CR 509.1b / 611.2c — GAME-scoped "creatures can't block this turn"
      *  (Chaos): sets `GameState.allCreaturesCantBlockThisTurn`, read live by
      *  `validateBlockerEligibility`, cleared at CLEANUP (CR 514.2). */
@@ -8332,10 +8355,16 @@ export interface SpellContext {
         duration?: DurationSpec
     ) => void;
     /** Adds a text-changing effect (CR 612, layer 3) to a target permanent or
-     *  spell. The change rides the target instance, so it lasts indefinitely
-     *  and ends on a zone change (CR 612.6/612.7). Used by Magical Hack /
-     *  Sleight of Mind. No-op if the target has left play / the stack. */
-    addTextChange: (target: TargetSelection, change: TextChange) => void;
+     *  spell. The change rides the target instance and ends on a zone change
+     *  (CR 400.7). `duration` ends it at a phase boundary on a permanent
+     *  ("until end of turn"); omitted lasts indefinitely (CR 611.2a). Used by
+     *  Magical Hack / Sleight of Mind and the `addTextChange` Op. No-op if the
+     *  target has left play / the stack. */
+    addTextChange: (
+        target: TargetSelection,
+        change: TextChange,
+        duration?: DurationSpec
+    ) => void;
     /** The basic land types currently referenced by a target — its land
      *  subtypes plus the types its landwalk keywords reference, read through
      *  any active text changes (CR 612.6). These are the legal `from` choices
@@ -8427,7 +8456,7 @@ export interface SpellContext {
      *  (`cancelTarget`) keeps the copy's inherited targets. No-op if the copy
      *  is no longer on the stack. */
     requestCopyRetarget: (copyStackItemId: string) => void;
-    /** Changes the target of a spell ALREADY on the stack — the ORIGINAL stack
+    /** Changes the target of a spell or ability ALREADY on the stack — the ORIGINAL stack
      *  object, not a copy (CR 115.7 — "change the target(s) of a spell"). Enters
      *  a `retarget` target-selection phase against the given requirement; the
      *  chosen target(s) are written onto the original stack item in place. Used
@@ -8436,11 +8465,17 @@ export interface SpellContext {
      *  target's legality (e.g. "must be a player") is governed by `requirement`
      *  and re-validated at selection. OMITTING `requirement` (CR 115.7a — the
      *  `retarget` Op) offers the spell's OWN announced requirement instead,
-     *  only for a spell with exactly one target, and raises nothing when it has
-     *  no other legal target. */
+     *  for any spell or ability with targets: each target changes to another
+     *  legal one, or none changes (CR 115.7a), and nothing is raised when one
+     *  of them has no other legal target. `withoutTargetsChosen` is an effect
+     *  saying its own change triggers nothing: the commit queues no
+     *  `TARGETS_CHOSEN`. `chooserId` names the player who may change the
+     *  targets when it is not this effect's controller ("the player who
+     *  reveals the greatest mana value may change the targets"), CR 115.7. */
     requestRetarget: (
         spellStackItemId: string,
-        requirement?: TargetRequirement
+        requirement?: TargetRequirement,
+        options?: { withoutTargetsChosen?: boolean; chooserId?: string }
     ) => void;
 
     /** CR 115.7d — "you may choose new targets for" a spell on the stack: this
@@ -8616,6 +8651,13 @@ export interface SpellContext {
          *  fungible pool. Set to `"cumulative-upkeep"` by the cumulative-upkeep
          *  trigger so Adarkar Unicorn / Snowfall mana pays the upkeep. */
         manaRestriction?: ManaRestriction;
+        /** The battlefield permanent the offered action acts on (the firing
+         *  event's object), lit on the board while the prompt is open. */
+        subjectInstanceId?: string;
+        /** Its definition id, for the prompt's name and image: only ever
+         *  `getPublicCardIdentity`'s answer, so never a face-down permanent's
+         *  (CR 708.2). */
+        subjectCardId?: string;
     }) => boolean | undefined;
 
     /** Requests a NUMERIC nomination (CR 107.1b / 107.3f, issue #1701). On
@@ -8649,6 +8691,9 @@ export interface SpellContext {
         /** The answer is hidden from the other players (CR 101.1 over
          *  101.4b): it never crosses the wire to them. */
         secret?: true;
+        /** A bid in a life bidding (`bidLife`): answering `min` lets the high
+         *  bid stand. Stamped on the entry as `bidding`. */
+        bidding?: true;
         /** Spend the nominated amount as generic mana (CR 107.3f). Omit for a
          *  bare nomination that spends nothing. */
         payMana?: true;
@@ -9284,14 +9329,6 @@ export interface SpellContext {
         searcherId: string,
         ownerId: string
     ) => string[] | undefined;
-    /** The same cards for a search that asks no choice, fixed from here to the
-     *  library's next shuffle: until then every search of it in this resolution
-     *  is one search (CR 701.23h), so the cards found must not let deeper ones
-     *  in. */
-    beginLibrarySearch: (
-        searcherId: string,
-        ownerId: string
-    ) => string[] | undefined;
     /** Characteristics of every card in `playerId`'s library, read from the
      *  card registry (CR 108.1). Mirrors `getHandCards`; used to precompute the
      *  `candidateIds` allow-list of a filtered `search-library` choice (CR
@@ -9858,7 +9895,8 @@ export interface SpellContext {
      *  `zone` admits the two OPEN zones and the hand. A hand card is hidden
      *  (CR 400.2) and answers `undefined` UNLESS every player already knows it
      *  (`knownTo` names them all — a card revealed for Miracle, CR 702.94b),
-     *  which is the only way a hidden-zone card is public. The library is not
+     *  which is the only way a hidden-zone card is public. A battlefield card is
+     *  public unless it is face down (CR 708.2), whatever its controller. The library is not
      *  in the type: no cast-during-resolution offer names a library card.
      *
      *  VIEWER-BLIND, and it has to be: `subjectCardId` is ONE value reaching
@@ -9877,7 +9915,7 @@ export interface SpellContext {
     getPublicCardIdentity: (
         playerId: string,
         cardInstanceId: string,
-        zone: "graveyard" | "exile" | "hand"
+        zone: "graveyard" | "exile" | "hand" | "battlefield"
     ) => string | undefined;
     /** CR 116.2a / 305.2a / 305.3 / 305.2b (issue #1961) — the LAND twin of
      *  {@link getChosenCardCastable}, for a play-during-resolution permission
@@ -10053,6 +10091,19 @@ export type DelayedTriggerTiming =
      *  every zone change off the battlefield, including a
      *  `graveyardDestinationFor` graveyard → exile redirect), exactly once. */
     | "leaves-battlefield-indefinite"
+    /** CR 603.7a / 603.7b — "Sacrifice it when you lose control of this
+     *  creature" (Krovikan Vampire, Seraph). An INSTANCE-scoped (`watch`
+     *  required), indefinite, single-shot watch: it fires the next time the
+     *  delayed trigger's CONTROLLER stops controlling the watched permanent —
+     *  a `PERMANENT_CONTROL_CHANGED` away from them, or a `PERMANENT_LEFT` while
+     *  they control it (leaving the battlefield ends control). A change of
+     *  control while someone else holds the permanent is not a loss for this
+     *  controller, so the watch keeps waiting: a later regain-then-lose fires
+     *  it. The permanent leaving under another controller ends the watch
+     *  unfired (CR 400.7 — its return is a new object). No "this turn" bound,
+     *  so it is excluded from the CLEANUP purge (`gre/phases.ts`). Rejects
+     *  `targetPlayer`. */
+    | "control-lost"
     /** CR 603.7d / 603.10 (issue #884) — a REPEATING, this-turn-bounded,
      *  combat-event watch: "Whenever a creature blocks this turn, …" (Battle
      *  Cry). Unlike every other timing (single-shot: fires once, then the
@@ -11334,6 +11385,14 @@ export interface StaticTriggeredGrant {
     ) => boolean;
     /** Id on `source.triggeredGrantTemplates[]` to grant. */
     abilityId: string;
+    /** CR 611.3a source-level gate, `StaticKeywordGrant.condition`'s twin:
+     *  "As long as enchanted permanent is red or green, it has '…'". Read by
+     *  the layer-6 walk at every derivation (`gre/layer6.ts`). */
+    condition?: (
+        source: PermanentView,
+        state: StaticEffectStateView,
+        ctx: StaticEffectContext
+    ) => boolean;
 }
 
 /** Continuous static ability that adds card type(s) to a permanent
@@ -12557,6 +12616,11 @@ export interface CostReductionMeasure {
  *  Warp Speed: three Forests are one name, a face-down land has no name and
  *  never counts).
  *
+ *  `"cards-discarded-this-turn"` counts the cards that player discarded this
+ *  turn (`PlayerState.cardsDiscardedThisTurn`, CR 701.9a).
+ *  Cycling's cost is a discard (CR 702.29a), so Hollow One's "for each card
+ *  you've cycled or discarded this turn" is this one count.
+ *
  *  `"owned-cards"` counts the CARDS that player owns in `zones` carrying any
  *  of `cardTypes`, plus those `orHasAdventure` adds (CR 404.1 — a graveyard holds only its owner's cards):
  *  Tolarian Terror's "for each instant and sorcery card in your graveyard",
@@ -12597,7 +12661,8 @@ export interface CensusDrivenCostReduction {
         | "graveyard-card-types"
         | "speed"
         | "owned-cards"
-        | "differently-named-lands";
+        | "differently-named-lands"
+        | "cards-discarded-this-turn";
     /** `"opponent-lands-could-produce"` only: the mana type (CR 106.7, {C}
      *  included) a land must be able to produce to count. Defaults to `"C"`. */
     producible?: Color;
@@ -12912,6 +12977,12 @@ export interface StaticPermanentGuard {
      *  the graveyard (destroy, sacrifice, the CR 704.5j legend rule) is
      *  untouched. */
     survivesZeroLoyalty?: boolean;
+    /** CR 101.2 — the guarded face-down permanent "can't be turned face up":
+     *  neither the special action (CR 702.37e / 701.40b / 701.58b) nor an
+     *  effect or replacement turns it up. Gated in `morph.ts::canTurnFaceUp`
+     *  and `faceDown.ts::turnFaceUpOnBattlefield`, where the permanent asked
+     *  about is face down by construction. */
+    cantBeTurnedFaceUp?: boolean;
 }
 
 /** An action a `player-guard`'s `opponentsCantCause` clause can bar an
@@ -13284,6 +13355,21 @@ export interface StaticCastManaValueLock {
     /** The locked class, by card type. Omitted = every spell. */
     spells?: Pick<SpellFilter, "types" | "excludeTypes">;
     bound: CastManaValueBound;
+    /** Oracle text displayed as the rejection reason. */
+    oracleText: string;
+}
+
+/** Battlefield-scanned colour lock on every player (CR 601.3 + CR 105.2):
+ *  "Players can't cast spells that share a color with the spell most recently
+ *  cast this turn". Data, like `cast-count-cap`, read by the same shared cast
+ *  gate (`castProhibitionReason`, `./castRestrictions.ts`) against
+ *  `GameState.lastSpellCastThisTurn`, the colours the last spell had as
+ *  it became cast (CR 601.2i), whoever cast it. No spell yet this turn, a
+ *  colourless last spell or a colourless spell being cast shares no colour
+ *  (CR 105.2c), so nothing is forbidden. */
+export interface StaticCastSharedColorLock {
+    kind: "cast-shared-color-lock";
+    id: string;
     /** Oracle text displayed as the rejection reason. */
     oracleText: string;
 }
@@ -13851,6 +13937,7 @@ export type StaticEffect =
         | StaticCastCountCap
         | StaticDrawCountCap
         | StaticCastManaValueLock
+        | StaticCastSharedColorLock
         | StaticCastTimingLock
         | StaticCastPermission
         | StaticActivationRestriction
@@ -14245,8 +14332,10 @@ export type GameEventType =
     | "MANA_EXPENDED"
     | "FORAGED"
     | "CRIME_COMMITTED"
+    | "TARGETS_CHOSEN"
     | "PERMANENT_ATTACHED"
-    | "RING_TEMPTED";
+    | "RING_TEMPTED"
+    | "PERMANENT_CONTROL_CHANGED";
 
 /** Damage event emitted whenever a source inflicts damage on a target
  *  (CR 120.3). Used by "whenever ~ deals damage" triggers. The
@@ -14474,6 +14563,14 @@ export interface PermanentEnteredEvent {
     /** CR 108.3 — the owner of the card cast, only when it is not the caster:
      *  whose hand "from your hand" would have to be. */
     castCardOwnerId?: string;
+    /** CR 108.3 — the entering permanent's owner, snapshotted at
+     *  `emitPermanentEntered` and present ONLY when it is not `controllerId`
+     *  (absent = the controller owns it). A card leaves a graveyard only from
+     *  its owner's (CR 400.3), so it names the graveyard an entry with
+     *  `enteredFromGraveyard` came out of: "if it entered from your
+     *  graveyard" (Prized Amalgam) reads it without the permanent still
+     *  being there when the ability resolves (CR 603.4). */
+    ownerId?: string;
     /** CR 305.2 / 305.9 — true ONLY when this permanent entered as a LAND PLAYED
      *  as a special action (the play-land chokepoints: `settleEnteredLand` and the
      *  bot search `play-land` case). Every other zone change onto the battlefield
@@ -14499,6 +14596,14 @@ export interface PermanentEnteredEvent {
      *  ("whenever a permanent you control enters tapped" — Amulet of Vigor).
      *  Snapshotted at `emitPermanentEntered`; absent = entered untapped. */
     enteredTapped?: boolean;
+    /** CR 105.2 + CR 603.6a — the entering permanent's colours as it entered,
+     *  read by the engine's one colour authority (`getEffectiveColors`, the
+     *  same read every colour filter makes): empty for a
+     *  colourless permanent (CR 105.2c). Read by `PermanentFilter.colors` /
+     *  `excludeColors` on an entry trigger ("whenever another colorless
+     *  creature you control enters"). Absent on an event emitted before the
+     *  snapshot existed: a colour filter then fails CLOSED (`enteredTrigger`). */
+    colors?: Color[];
     /** Effective power/toughness (CR 613.4) of the entering permanent,
      *  snapshotted at `emitPermanentEntered` — present ONLY when `types`
      *  includes "Creature" (a noncreature has no meaningful P/T). Read by an
@@ -14724,6 +14829,13 @@ export interface SpellCastEvent {
      *  tap plan is a coarse mana model — and an absent count fails such a
      *  condition closed rather than reading as zero. */
     manaSpentToCast?: number;
+    /** CR 105.1 / 601.2h — the same payment by the colour of the mana spent,
+     *  colourless under `C`: the colour each unit HAD, whatever pip it paid
+     *  (CR 609.4b). `{}` when no mana was spent. Read by "if no colored mana was
+     *  spent to cast it". The Bot's search casts carry it when a permanent asks
+     *  (`searchCastManaSpentByColor`). ABSENT where the emitter cannot say, and
+     *  an absent record fails such a condition closed. */
+    manaSpentToCastByColor?: Readonly<Record<string, number>>;
     /** CR 202.3e — the cast spell's mana value as it sits on the stack: its mana
      *  cost with each `{X}` valued at the announced X (`stackManaValue`,
      *  `gre/constants.ts`). Read by a cast trigger's "with mana value equal to …"
@@ -15555,12 +15667,16 @@ export interface PermanentBecameMonstrousEvent {
  *   - `"spell-new-target"` — a spell ALREADY on the stack takes a target it did
  *     not have: its targets are changed (CR 115.7) or a copy of it gets new
  *     ones (CR 707.10c). It is a spell, so "the target of a spell" reads it, but
- *     it isn't being cast, so "whenever you cast a spell that targets" doesn't. */
+ *     it isn't being cast, so "whenever you cast a spell that targets" doesn't.
+ *   - `"ability-new-target"` — the same for an activated or triggered ability
+ *     already on the stack (CR 115.7): not a spell, so neither spell-scoped
+ *     reading takes it. */
 export type BecameTargetSourceKind =
     | "spell"
     | "activated-ability"
     | "triggered-ability"
-    | "spell-new-target";
+    | "spell-new-target"
+    | "ability-new-target";
 
 export interface BecameTargetEvent {
     type: "BECAME_TARGET";
@@ -15803,6 +15919,23 @@ export interface CrimeCommittedEvent {
     playerId: string;
 }
 
+/** CR 601.2c / 602.2b / 603.3d — a player chose one or more targets for a
+ *  spell or ability: as it was cast, activated or put on the stack, or as its
+ *  targets were changed or chosen anew (CR 115.7). Queued ONCE per such choice
+ *  by `emitBecameTargetEvents`, whatever the targets are (a spell or a card in
+ *  a graveyard as well as a player or a permanent); read by
+ *  `targetsChosenTrigger`. A change made by an effect that says it triggers
+ *  nothing queues none. */
+export interface TargetsChosenEvent {
+    type: "TARGETS_CHOSEN";
+    /** The player who chose the targets. */
+    playerId: string;
+    /** Stack-item id of the spell or ability whose targets were chosen. */
+    sourceInstanceId: string;
+    /** What kind of stack object it is, and whether it was being announced. */
+    sourceKind: BecameTargetSourceKind;
+}
+
 /** CR 701.54d — the Ring tempted a player: emitted once each time they
  *  complete the actions of CR 701.54a, even when some or all of them were
  *  impossible (no creature to choose). Drives "Whenever the Ring tempts you"
@@ -15812,6 +15945,21 @@ export interface RingTemptedEvent {
     type: "RING_TEMPTED";
     playerId: string;
     ringBearerId?: string;
+}
+
+/** CR 613.1b — a permanent's controller changed (layer 2): emitted once each
+ *  time `syncLayers2to5` actually moves it between battlefields
+ *  (`setControlRelocation`, `gre/state.ts`), whatever ended or began the
+ *  effect. Read by the `control-lost` delayed-trigger watch ("when you lose
+ *  control of this creature"). */
+export interface PermanentControlChangedEvent {
+    type: "PERMANENT_CONTROL_CHANGED";
+    /** The permanent whose controller changed. */
+    instanceId: string;
+    /** Its controller before the change. */
+    previousControllerId: string;
+    /** Its controller after the change. */
+    controllerId: string;
 }
 
 /** CR 701.3a — an Aura, Equipment, or Fortification became attached to an
@@ -15883,8 +16031,10 @@ export type GameEvent =
     | ManaExpendedEvent
     | ForagedEvent
     | CrimeCommittedEvent
+    | TargetsChosenEvent
     | PermanentAttachedEvent
-    | RingTemptedEvent;
+    | RingTemptedEvent
+    | PermanentControlChangedEvent;
 
 /** Read-only window over the live `GameState` exposed to `matches()` for
  *  state triggers (CR 603.8). Kept narrow on purpose so card definitions can
@@ -16404,6 +16554,8 @@ export type PhaseTriggerScope =
     | "each"
     | "opponents"
     | "host-controller"
+    /** CR 702.5d — the player an Aura with enchant player is attached to. */
+    | "enchanted-player"
     | "chosen-player"
     /** CR 611.2c (issue #3379) — a player FIXED when the granting effect was
      *  created ("…gains 'At the beginning of that player's upkeep, …'"),
@@ -17978,10 +18130,11 @@ export type EffectObjectSelector = EffectTargetRef | EffectRef;
  *  validate and then silently no-op. Accepted only by `moveCounters.source`. */
 export type EffectDepartedObjectSelector = { departed: true };
 
-/** How long an attacker-named block requirement lasts: every declare-blockers
- *  step of the turn (CR 509.1c, the default), or the current combat phase only
- *  (CR 702.39a). */
-export type MustBlockScope = "turn" | "combat";
+/** How long a combat restriction or requirement lasts: the whole turn, so
+ *  every combat phase of it (CR 509.1c, the default), or the current combat
+ *  phase only, ending with it (CR 511.3 — Provoke's "this combat",
+ *  CR 702.39a). */
+export type CombatRestrictionScope = "turn" | "combat";
 
 /** CR 506.2 / 508.1b (issue #3244) — "the player or planeswalker THIS
  *  CREATURE IS ATTACKING": the recipient an attacking creature's own ability
@@ -18492,6 +18645,9 @@ export interface EffectCardFilter {
      *  cost-sacrifice snapshot (`{ sacrificed: { read: "manaValue", plus } }`,
      *  CR 608.2h) — "a creature card with mana value equal to 1 plus the
      *  sacrificed creature's mana value", `manaValueAtMost`'s own shape.
+     *  A fifth is a bare numeric binding (`{ ref: "$n" }`, CR 107.1c) — the
+     *  number a `chooseNumber` Op bound ("with mana value equal to that
+     *  number", Void), resolved as the filter is applied.
      *  Metathran Aerostat's "a creature card
      *  with mana value X from your hand" is `manaValueEquals: { X: true }`
      *  paired with `type: "Creature"` on a `choice(zone: "hand")` Op. An
@@ -18504,7 +18660,8 @@ export interface EffectCardFilter {
         | number
         | EffectXValue
         | EffectCountersValue
-        | EffectSacrificedValue;
+        | EffectSacrificedValue
+        | EffectRef;
     /** Exact structural MANA-COST match (CR 202, issue #1881, ADR 0078
      *  decision 8) — distinct from `manaValueEquals`, which folds a cost down
      *  to one number. Urza's Saga III reads "an artifact card with **mana
@@ -19957,6 +20114,11 @@ export type EffectForEachSelector =
           /** Whose battlefield (CR 109.5 relative selectors). Omitted =
            *  every player's (mass sweeps). */
           controller?: EffectPlayerRef;
+          /** CR 108.3 — "all artifacts target player OWNS": keeps only the
+           *  permanents this player owns, read on every battlefield, so one
+           *  another player controls is a member and one the player controls
+           *  but does not own is not. Composes with `controller` (AND). */
+          owner?: EffectPlayerRef;
           /** Optional type/subtype filter (AND, CR 205). Omitted = all. */
           filter?: EffectCardFilter;
           /** Reflexive self-EXCLUDE (issue #1957, Waterspout Elemental —
@@ -21899,6 +22061,14 @@ export type EffectOp =
            *  already sees them. Valid only with `to: "battlefield"`
            *  (validator-enforced). */
           entersWithCounters?: Readonly<Record<string, number>>;
+          /** CR 603.7c + CR 608.2c — a NUMBER binding holding how many of
+           *  `cards` this move put into `to`: "put them into your graveyard,
+           *  then create a token for each card put into your graveyard this
+           *  way". A card no longer in `from` is not moved and not counted, nor
+           *  is one a replacement sent elsewhere (CR 614.1). The whole-zone
+           *  shape's field of the same name. Valid only with a plain zone
+           *  `to` (validator-enforced). */
+          bindCount?: string;
       }
     /** CR 400.7 — the THIRD `moveZone` shape: a bulk WHOLE-ZONE
      *  move. Every card currently in `from` moves to `to` — no announced
@@ -21984,13 +22154,20 @@ export type EffectOp =
      *  the existing `forEach { set: "graveyard" }` idiom, not this shape; no
      *  `to: "library-top"` — meaningless with no ordered pick list). Skipped
      *  when `player` cannot be resolved (CR 608.2b); a zone with zero
-     *  matches simply contributes nothing (no error). */
+     *  matches simply contributes nothing (no error). Never `library`: a
+     *  library is searched (CR 701.23a), the searcher may find fewer than
+     *  all (CR 701.23b) and search triggers fire, so that leg is a
+     *  `choice(kind: "search-library")` — the validator refuses it here. */
     | {
           op: "moveZone";
           player: EffectPlayerRef;
           fromZones: MovableZone[];
           filter: EffectCardFilter;
           to: MovableZone;
+          /** "For each card exiled this way": the cards that arrived in `to`,
+           *  as a picks binding (the whole-zone shape's `bindAll`); left
+           *  uncaptured when nothing moved. */
+          bindAll?: string;
       }
     /** CR 404.3 / 400.7 (issue #1967) — the FIFTH `moveZone` shape: a
      *  DETERMINISTIC POSITIONAL pick out of the ordered graveyard, no player
@@ -22523,6 +22700,28 @@ export type EffectOp =
           op: "setColor";
           target: EffectObjectSelector;
           colors: Color[];
+          duration?: DurationSpec;
+      }
+    /** CR 612.1 / 613.1c (layer 3, issue #2763) — a one-shot text-changing
+     *  effect: "change the text of <target> by replacing all instances of one
+     *  color word with another[ or one basic land type with another][ until
+     *  end of turn]". A thin declarative skin over `SpellContext.addTextChange`,
+     *  one execution path (ADR 0045). The Op owns both picks, made by the
+     *  resolving controller: the REPLACED word is one the target's text
+     *  actually uses as a word of a family in `kinds` (CR 612.2 — read through
+     *  `getColorWordsPresent` / `getLandTypesPresent`; one candidate is taken
+     *  without a prompt, none skips the Op with no prompt at all), then the
+     *  REPLACEMENT is another word of that same family. `target` is an
+     *  announced slot (a permanent or a spell), `$source` or a forEach `$each`.
+     *  `duration` ends the change at a phase boundary ("until end of turn",
+     *  Crystal Spray); omitted = INDEFINITE (CR 611.2a — Sleight of Mind's
+     *  "This effect lasts indefinitely"), mirroring `setColor`'s split. A
+     *  spell target keeps the change while it is on the stack. Skipped when
+     *  the referenced object is gone (CR 608.2b). */
+    | {
+          op: "addTextChange";
+          target: EffectObjectSelector;
+          kinds: TextChange["kind"][];
           duration?: DurationSpec;
       }
     /** CR 305.7 (layer 4, issue #1083) — replaces a target land's subtypes for
@@ -25516,6 +25715,44 @@ export type EffectOp =
            *  amount. */
           bind: string;
       }
+    /** A LIFE BIDDING between the resolving controller and `rival` (Mages'
+     *  Contest: "You and target spell's controller bid life. You start the
+     *  bidding with a bid of 1. In turn order, each player may top the high
+     *  bid. The bidding ends if the high bid stands. The high bidder loses
+     *  life equal to the high bid."). The Comprehensive Rules define no
+     *  bidding; the card's own text is the whole procedure, built on CR 107.1
+     *  (an integer answer) and CR 119.3 (life loss).
+     *
+     *  The controller opens with `openingBid` — no choice. Then the bidders
+     *  alternate, the rival first, each raising a `number-pick` Pending Choice
+     *  flagged `bidding` whose floor is the current high bid: answering
+     *  exactly the high bid lets it stand and ends the bidding, anything
+     *  higher tops it and passes the turn to the other bidder. Each round
+     *  suspends once and replays its stored answer under `${bind}#<round>`, so
+     *  a resumed execution walks the earlier rounds again without asking.
+     *  `numberChoiceRange` (and its `MAX_CHOSEN_NUMBER` cap) is the only
+     *  authority on the range; every top strictly raises the bid, so the
+     *  bidding ends in at most that many rounds. When `rival` is the
+     *  controller, or is gone, nobody can top the opening bid.
+     *
+     *  Once the bidding ends the high bidder loses life equal to the high bid
+     *  (`SpellContext.loseLife`). `bind` (REQUIRED) is a BOOLEAN binding, true
+     *  iff the controller won — the "If you win the bidding, …" an `if` reads.
+     *
+     *  Not here: "each player may bid life" among every player, and a
+     *  chosen opening bid ("a bid of any number", Illicit Auction, Pain's
+     *  Reward) — those cards also need the winner as a player binding, an
+     *  axis of variation no shipped card shows yet. */
+    | {
+          op: "bidLife";
+          /** The other bidder (Mages' Contest: the target spell's
+           *  controller, `{ controllerOf: { target: 0 } }`). */
+          rival: EffectPlayerRef;
+          /** The controller's opening bid, a positive literal. */
+          openingBid: number;
+          /** REQUIRED — the boolean binding, true iff the controller won. */
+          bind: string;
+      }
     /** CR 701.6a — counter the announced target spell (remove it from the
      *  stack, put it into its owner's graveyard). Routes through
      *  `SpellContext.counter`; skipped when the target already left the stack
@@ -26055,7 +26292,7 @@ export type EffectOp =
       }
     /** CR 508.1c (issue #2002) — Orim's Chant's kicked mode: "creatures can't
      *  attack this turn", EVERY creature rather than one target. A thin
-     *  declarative skin over `SpellContext.setAllCreaturesCantAttackThisTurn`,
+     *  declarative skin over `SpellContext.setAllCreaturesCantAttack`,
      *  the GAME-scoped sibling of `restrictCombat` above — no `target` field,
      *  because `EffectObjectSelector` only ever resolves to ONE object
      *  (`resolveObjectRef`), so a genuinely global restriction (one that also
@@ -26066,6 +26303,10 @@ export type EffectOp =
     | {
           op: "restrictCombat";
           restriction: "cant-attack-all";
+          /** `"combat"` — "creatures can't attack this combat": the
+           *  restriction ends with the current combat phase (CR 511.3), so a
+           *  later combat phase of the same turn is free (CR 500.8). */
+          scope?: CombatRestrictionScope;
       }
     /** CR 509.1b / 611.2c — Chaos's "creatures can't block this turn": the
      *  blocking twin of `"cant-attack-all"` above, a thin skin over
@@ -26094,7 +26335,7 @@ export type EffectOp =
           restriction: "must-block";
           target: EffectObjectSelector;
           attacker: EffectObjectSelector;
-          scope?: MustBlockScope;
+          scope?: CombatRestrictionScope;
       }
     /** CR 508.1c (issue #1283) — Island Sanctuary's player-scoped "until your
      *  next turn, you can't be attacked except by creatures with flying
@@ -27028,6 +27269,12 @@ export interface CardDefinition {
     /** CR 612.6 — "as long as <condition>, this permanent has the full text of
      *  <object>": a conditional layer-3 static. See {@link FullTextEffect}. */
     fullText?: FullTextEffect;
+    /** CR 404.2 — this card's text reads graveyard POSITION (the top or
+     *  bottom card, the cards above it) in a way its structured fields do not
+     *  show: a `canActivate` closure. Declares it an order reader for the
+     *  CR 404.3 prompt gate (`graveyardOrderReadsOf`, `cards/graveyardOrder.ts`);
+     *  a read the fields already carry needs no declaration. */
+    readsGraveyardOrder?: true;
     /** CR 103.6 — an action this card lets its owner take with it from their
      *  opening hand, once the mulligan process is complete and before the
      *  first turn begins. See {@link OpeningHandAction}. */

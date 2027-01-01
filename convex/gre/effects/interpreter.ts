@@ -115,11 +115,13 @@ import type {
     PermanentFilter,
     SpellContext,
     TargetSelection,
+    TextChange,
     TokenSpec,
     TriggerGrantPayload,
 } from "../../cards/types";
 import type { DamageSourceFilter } from "../../cards/filters";
 import {
+    BASIC_LAND_SUBTYPES,
     chosenColorOf,
     countGraveyardCardTypes,
     isChoiceCountRange,
@@ -136,6 +138,7 @@ import { getEventFieldRow } from "../../cards/mechanicsRegistry";
 import type { EventFieldFamily } from "../../cards/mechanicsRegistry";
 import { resolveTokenTriggeredAbilities } from "../../cards/tokenTriggeredAbilities";
 import { parseProtectionFromColor } from "../protection";
+import { COLOR_WORD_TO_CODE, COLOR_WORDS } from "../textChanges";
 import { typeLineMatcher } from "../activationPrecondition";
 import {
     parseSnapshotNameRef,
@@ -148,6 +151,7 @@ import {
 } from "./targetRef";
 import { librarySearchFloor } from "./librarySearchFloor";
 import { offeredDraw } from "./offeredDraw";
+import { firstEventObjectRef } from "../eventObjectSubject";
 import { tallyVotes } from "../voteTally";
 import { keywordDenotes } from "../hexproofQuality";
 import {
@@ -266,6 +270,23 @@ function chooseHalf(
 }
 
 const HALF_CHOICE_ID = "half";
+
+/** The two picks of an `addTextChange` Op: the word replaced, then its
+ *  replacement. `requestOptionChoice` folds the Op's checkpointed position
+ *  into each key, so fixed ids are unique per Op. */
+const TEXT_CHANGE_FROM_CHOICE_ID = "textChangeFrom";
+const TEXT_CHANGE_TO_CHOICE_ID = "textChangeTo";
+
+function textChangeWordLabel(word: string): string {
+    return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/** A colour word's swatch on its option; a land type has none. */
+function textChangeWordColor(change: TextChange): { color?: Color } {
+    if (change.kind !== "color-word") return {};
+    const color = COLOR_WORD_TO_CODE[change.from];
+    return color ? { color } : {};
+}
 
 type OpOf<K extends EffectOp["op"]> = Extract<EffectOp, { op: K }>;
 
@@ -465,6 +486,34 @@ function resolveNameRef(ctx: SpellContext, ref: string): string | undefined {
     const picked = readBinding(ctx, ref)?.[0];
     if (picked === undefined) return undefined;
     return ctx.getCardName(picked) ?? picked;
+}
+
+/** The names an `EffectCardFilter.name` accepts: one literal, or every name
+ *  its ref reads. A bare picks binding holding SEVERAL cards reads each one's
+ *  name — "all cards with the same name as a card exiled this way" is one
+ *  search for every such name at once (CR 701.23h). Every other ref form reads
+ *  the single name `resolveNameRef` gives. Undefined (the filter matches
+ *  nothing) when the ref resolves to no name. */
+function resolveFilterNames(
+    ctx: SpellContext,
+    name: string | EffectRef
+): string[] | undefined {
+    if (typeof name === "string") return [name];
+    const { ref } = name;
+    const bound =
+        ref.includes(".") || parseTargetNameRef(ref) !== null
+            ? undefined
+            : readBinding(ctx, ref);
+    if (bound === undefined || bound.length < 2) {
+        const single = resolveNameRef(ctx, ref);
+        return single === undefined ? undefined : [single];
+    }
+    const names = new Set<string>();
+    for (let i = 0; i < bound.length; i++) {
+        const resolved = ctx.getCardName(bound[i]) ?? bound[i];
+        if (resolved !== "") names.add(resolved);
+    }
+    return names.size === 0 ? undefined : [...names];
 }
 
 /** The fixed `choiceId` an `optionChoice` Op (issue #849) hands to
@@ -886,6 +935,38 @@ function resolveOfferedDraw(
     const count = resolveValue(ctx, draw.count);
     if (playerId === undefined || count === undefined) return undefined;
     return { playerId, count };
+}
+
+/** What a `mayPay` is ABOUT: the battlefield permanent its firing event named
+ *  that the branch it gates acts on ("you may exile IT", `$event.damageSource`).
+ *  The instance id lights the board; the definition id names and pictures it,
+ *  and is absent for a face-down permanent (CR 708.2: the prompt reaches both
+ *  viewers). Undefined when the branch names no event object or the object has
+ *  left the battlefield: the prompt then stands as it was. */
+function mayPaySubject(
+    ctx: SpellContext,
+    op: OpOf<"mayPay">,
+    next: EffectOp | undefined
+): { subjectInstanceId: string; subjectCardId?: string } | undefined {
+    if (next?.op !== "if") return undefined;
+    const { predicate } = next;
+    if (!("binding" in predicate) || predicate.binding !== op.bind)
+        return undefined;
+    const ref = firstEventObjectRef(next.then);
+    if (ref === undefined) return undefined;
+    const object = resolveObjectRef(ctx, { ref });
+    if (object?.type !== "permanent") return undefined;
+    // The first argument only names whose zone to read; a battlefield card
+    // is looked up in every player's.
+    const cardId = ctx.getPublicCardIdentity(
+        ctx.apNapOrder()[0],
+        object.id,
+        "battlefield"
+    );
+    return {
+        subjectInstanceId: object.id,
+        ...(cardId !== undefined ? { subjectCardId: cardId } : {}),
+    };
 }
 
 /** The declined / unpaid half of the boolean payload (see `MAYPAY_YES`),
@@ -2028,11 +2109,20 @@ function toPermanentFilter(
     }
     let name: string | undefined;
     if (filter.name !== undefined) {
-        name =
-            typeof filter.name === "string"
-                ? filter.name
-                : resolveNameRef(ctx, filter.name.ref);
-        if (name === undefined) return UNMATCHABLE_FILTER;
+        const names = resolveFilterNames(ctx, filter.name);
+        if (names === undefined) return UNMATCHABLE_FILTER;
+        // Several names: one clause per name, each the whole filter with that
+        // literal name, ORed.
+        if (names.length > 1) {
+            const clauses = names
+                .map((n) => toPermanentFilter(ctx, { ...filter, name: n }))
+                .filter(
+                    (clause): clause is PermanentFilter =>
+                        clause !== UNMATCHABLE_FILTER && clause !== undefined
+                );
+            return clauses.length === 0 ? UNMATCHABLE_FILTER : { any: clauses };
+        }
+        name = names[0];
     }
     // issue #897 — the OR-across-fields clause list. A clause whose own name
     // ref is unresolvable matches nothing, so it drops OUT of the OR; an OR
@@ -2459,11 +2549,13 @@ function matchesCardFilter(
     // card shape carries no name, OR when the ref names an uncaptured binding
     // (the naming/choice Op was skipped, CR 608.2b).
     if (filter.name !== undefined) {
-        const wanted =
-            typeof filter.name === "string"
-                ? filter.name
-                : resolveNameRef(ctx, filter.name.ref);
-        if (wanted === undefined || card.name !== wanted) return false;
+        const wanted = resolveFilterNames(ctx, filter.name);
+        if (
+            wanted === undefined ||
+            card.name === undefined ||
+            !wanted.includes(card.name)
+        )
+            return false;
     }
     // CR 709.3a / 712.8c / 716.3a — "an instant or sorcery spell" is asked of
     // each spell the card can be cast as, not of its printed type line.
@@ -3390,6 +3482,18 @@ function resolveMayPayCost(
             const onStack = spell ? ctx.getManaCost(spell) : undefined;
             if (!onStack) return MAY_PAY_COST_UNRESOLVABLE;
             return { mana: reduceGenericMana(onStack, amount) };
+        }
+        // CR 202.1b / 118.6 — "pay ITS mana cost" where "it" is the ability's
+        // own source: the live permanent, gone or costless = unpayable, so
+        // the Op skips and the "if you don't" branch runs.
+        if (cost.manaCostOf.ref === SOURCE_BINDING) {
+            const source = resolveObjectRef(ctx, cost.manaCostOf);
+            const own =
+                source?.type === "permanent"
+                    ? ctx.getManaCost(source)
+                    : undefined;
+            if (!own) return MAY_PAY_COST_UNRESOLVABLE;
+            return { mana: reduceGenericMana(own, amount) };
         }
         const ids = resolvePicks(ctx, cost.manaCostOf);
         const id = ids?.[0];
@@ -5694,31 +5798,36 @@ export const OP_EXECUTORS: {
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (playerId === undefined) return;
             const zoneList = op.fromZones;
+            const moved: string[] = [];
             for (let j = 0; j < zoneList.length; j++) {
                 const zone = zoneList[j];
+                // Never the library: the validator refuses it, since a
+                // library is searched through a `search-library` choice.
                 const cards =
                     zone === "hand"
                         ? ctx.getHandCards(playerId)
-                        : zone === "library"
-                          ? ctx.getLibraryCards(playerId)
-                          : zone === "graveyard"
-                            ? ctx.getGraveyardCards(playerId)
-                            : ctx.getExileCards(playerId);
-                // CR 701.23f — sweeping a library for a description searches
-                // it, so a narrowed searcher finds only among its top cards.
-                const looked =
-                    zone === "library"
-                        ? ctx.beginLibrarySearch(ctx.controller, playerId)
-                        : undefined;
+                        : zone === "graveyard"
+                          ? ctx.getGraveyardCards(playerId)
+                          : zone === "exile"
+                            ? ctx.getExileCards(playerId)
+                            : [];
                 for (let k = 0; k < cards.length; k++) {
                     const card = cards[k];
-                    if (looked !== undefined && !looked.includes(card.id)) {
-                        continue;
-                    }
                     if (matchesCardFilter(ctx, card, op.filter)) {
                         ctx.moveCardById(playerId, card.id, zone, op.to);
+                        moved.push(card.id);
                     }
                 }
+            }
+            // "Each card exiled this way": only the cards that ARRIVED in
+            // `to` (a CR 614 redirect may have sent some elsewhere), the
+            // whole-zone shape's `bindAll` contract; uncaptured when none did.
+            if (op.bindAll !== undefined) {
+                const arrived = new Set(
+                    movableZoneCardIds(ctx, playerId, op.to)
+                );
+                const bound = moved.filter((id) => arrived.has(id));
+                if (bound.length > 0) ctx.noteChoice(op.bindAll, bound);
             }
             return;
         }
@@ -5763,6 +5872,15 @@ export const OP_EXECUTORS: {
                 : undefined;
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (op.controller && controllerId === undefined) return;
+            // CR 603.7c + CR 608.2c — `bindCount`: the picked cards this move
+            // put into `to`. A card no longer in `from` is not moved, see
+            // CR 400.7; one a replacement sent elsewhere did not arrive, see
+            // CR 614.1; neither counts. The validator pins `to` to a plain
+            // zone and `from` to one zone.
+            const countedFrom =
+                op.bindCount !== undefined && op.from !== "hand-or-graveyard"
+                    ? new Set(movableZoneCardIds(ctx, playerId, op.from))
+                    : null;
             for (let j = 0; j < ids.length; j++) {
                 const id = ids[j];
                 if (op.to === "battlefield") {
@@ -5889,6 +6007,20 @@ export const OP_EXECUTORS: {
                         }
                     }
                 }
+            }
+            if (
+                op.bindCount !== undefined &&
+                countedFrom !== null &&
+                op.to !== "battlefield"
+            ) {
+                const arrived = new Set(
+                    movableZoneCardIds(ctx, playerId, op.to)
+                );
+                let moved = 0;
+                for (let j = 0; j < ids.length; j++) {
+                    if (countedFrom.has(ids[j]) && arrived.has(ids[j])) moved++;
+                }
+                ctx.noteChoice(op.bindCount, writeTaggedNumber(moved));
             }
             return;
         }
@@ -6679,6 +6811,69 @@ export const OP_EXECUTORS: {
         // no-op (CR 608.2b): the object is gone or no longer legal.
         if (!target) return;
         ctx.setColorOverride(target, op.colors, op.duration);
+    },
+    // CR 612.1 / 613.1c layer 3 (issue #2763) — a one-shot text change. A thin
+    // declarative skin over `addTextChange`, ONE execution path (ADR 0045).
+    // The resolving controller picks the REPLACED word among those the
+    // target's text uses (CR 612.2), then its replacement from the same
+    // family; each pick suspends until answered, and a lone candidate needs
+    // no prompt. Skipped when the object is gone (CR 608.2b) or its text uses
+    // no word of the named families. Naming a word the text does not use is
+    // legal but changes nothing, so it is never offered: that pick and "no
+    // change" are the same outcome.
+    addTextChange(ctx, op) {
+        const target = resolveObjectRef(ctx, op.target);
+        if (!target) return; // CR 608.2b — the object is gone
+        const candidates: TextChange[] = [];
+        for (let i = 0; i < op.kinds.length; i++) {
+            const kind = op.kinds[i];
+            const present =
+                kind === "color-word"
+                    ? ctx.getColorWordsPresent(target)
+                    : ctx.getLandTypesPresent(target);
+            for (let j = 0; j < present.length; j++)
+                candidates.push({ kind, from: present[j], to: present[j] });
+        }
+        if (candidates.length === 0) return;
+        const candidateId = (c: TextChange): string =>
+            op.kinds.length > 1 ? `${c.kind}:${c.from}` : c.from;
+        const fromId =
+            candidates.length === 1
+                ? candidateId(candidates[0])
+                : ctx.requestOptionChoice({
+                      playerId: ctx.controller,
+                      choiceId: TEXT_CHANGE_FROM_CHOICE_ID,
+                      prompt: "Replace which word?",
+                      options: candidates.map((c) => ({
+                          id: candidateId(c),
+                          label: textChangeWordLabel(c.from),
+                          ...textChangeWordColor(c),
+                      })),
+                  });
+        if (fromId === undefined) return "suspend";
+        const replaced = candidates.find((c) => candidateId(c) === fromId);
+        if (!replaced) return;
+        const family: readonly string[] =
+            replaced.kind === "color-word" ? COLOR_WORDS : BASIC_LAND_SUBTYPES;
+        const to = ctx.requestOptionChoice({
+            playerId: ctx.controller,
+            choiceId: TEXT_CHANGE_TO_CHOICE_ID,
+            prompt: `Replace "${replaced.from}" with:`,
+            options: family
+                .filter((word) => word !== replaced.from)
+                .map((word) => ({
+                    id: word,
+                    label: textChangeWordLabel(word),
+                    ...textChangeWordColor({ ...replaced, from: word }),
+                })),
+        });
+        if (to === undefined) return "suspend";
+        if (!family.includes(to) || to === replaced.from) return;
+        ctx.addTextChange(
+            target,
+            { kind: replaced.kind, from: replaced.from, to },
+            op.duration
+        );
     },
     // CR 305.7 layer 4 (issue #1083) — replace a target land's subtypes for a
     // limited duration. A thin declarative skin over `setSubtypesUntil`, ONE
@@ -9556,6 +9751,7 @@ export const OP_EXECUTORS: {
     // carries it, and a player who can't draw is not asked.
     mayPay(ctx, op, _cursor, next) {
         const draw = resolveOfferedDraw(ctx, op, next);
+        const subject = mayPaySubject(ctx, op, next);
         if (op.player === "any-player") {
             const cost = resolveMayPayCost(ctx, op.cost);
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
@@ -9568,6 +9764,7 @@ export const OP_EXECUTORS: {
                     cost,
                     prompt: op.prompt,
                     ...(draw ? { offeredDraw: draw } : {}),
+                    ...subject,
                 });
                 if (paid === undefined) return "suspend"; // enqueued — wait
                 if (paid) {
@@ -9592,6 +9789,7 @@ export const OP_EXECUTORS: {
             cost: resolvedCost,
             prompt: op.prompt,
             ...(draw ? { offeredDraw: draw } : {}),
+            ...subject,
         });
         if (paid === undefined) return "suspend"; // enqueued — wait
     },
@@ -9745,6 +9943,45 @@ export const OP_EXECUTORS: {
         }
         const chosen = ctx.requestNumberChoice(req);
         if (chosen === undefined) return "suspend"; // enqueued — wait
+    },
+    // A life bidding (issue #15477, Mages' Contest). The controller opens,
+    // then the rival and the controller alternate, each answering a `bidding`
+    // number-pick whose floor is the high bid: the floor itself lets the bid
+    // stand and ends the bidding, a higher answer tops it. Every round is its
+    // own choice id (`${bind}#<round>`), so a resumed execution replays the
+    // answered rounds and suspends only on the first unanswered one. A top
+    // strictly raises the bid and `numberChoiceRange` caps it at
+    // `MAX_CHOSEN_NUMBER`, so the loop ends. CR 119.3 — the high bidder then
+    // loses life equal to the high bid; `bind` records whether the controller
+    // won.
+    bidLife(ctx, op) {
+        const controllerId = resolvePlayerRef(ctx, "controller");
+        if (controllerId === undefined) return; // no controller, nobody bids
+        const rivalId = resolvePlayerRef(ctx, op.rival);
+        let high = op.openingBid;
+        let highBidder = controllerId;
+        // A rival who is the controller, or who is gone, cannot top the bid.
+        if (rivalId !== undefined && rivalId !== controllerId) {
+            let bidder = rivalId;
+            for (let round = 1; ; round++) {
+                const bid = ctx.requestNumberChoice({
+                    choiceId: `${op.bind}#${round}`,
+                    playerId: bidder,
+                    prompt: `The high bid is ${high} life. Bid more to top it, or bid ${high} to let it stand — the high bidder loses life equal to the high bid.`,
+                    min: high,
+                    bidding: true,
+                });
+                if (bid === undefined) return "suspend"; // enqueued — wait
+                if (bid <= high) break; // the high bid stands
+                high = bid;
+                highBidder = bidder;
+                bidder = bidder === rivalId ? controllerId : rivalId;
+            }
+        }
+        ctx.loseLife(highBidder, high);
+        ctx.noteChoice(op.bind, [
+            highBidder === controllerId ? MAYPAY_YES : MAYPAY_NO,
+        ]);
     },
     // CR 701.6a — counter the announced target spell. A silent no-op when the
     // target already left the stack (CR 608.2b — the spell does as much as it
@@ -10141,7 +10378,11 @@ export const OP_EXECUTORS: {
                 // supposed to `bind`, and didn't (Shallow Grave: `moveZone`
                 // found no creature in the graveyard, so `$revived` was
                 // never bound; issue #2490). Flag it — see the guard below.
-                unresolvedScalarCapture = true;
+                // Exempt: a capture the body reads ONLY as a nested delayed
+                // trigger's `watch` — its absence cancels that watch alone
+                // (CR 603.7a), never the body's other effects.
+                if (!readOnlyAsNestedWatch(op.effects, name))
+                    unresolvedScalarCapture = true;
             }
         }
         // CR 603.7a / 608.2b — a delayed triggered ability whose only reason
@@ -10187,6 +10428,7 @@ export const OP_EXECUTORS: {
         if (
             op.timing === "leaves-battlefield" ||
             op.timing === "leaves-battlefield-indefinite" ||
+            op.timing === "control-lost" ||
             op.timing === "dies" ||
             op.timing === "attacks-unblocked" ||
             op.timing === "becomes-blocked-by" ||
@@ -10377,9 +10619,9 @@ export const OP_EXECUTORS: {
     restrictCombat(ctx, op) {
         // CR 508.1c (issue #2002) — the GAME-scoped "cant-attack-all" mode has
         // no target: it sets the global flag directly, covering creatures
-        // that enter the battlefield later this same turn.
+        // that enter the battlefield later, for the turn or this combat.
         if (op.restriction === "cant-attack-all") {
-            ctx.setAllCreaturesCantAttackThisTurn();
+            ctx.setAllCreaturesCantAttack(op.scope);
             return;
         }
         // CR 509.1b / 611.2c — its blocking twin (Chaos), same global shape.
@@ -10554,6 +10796,7 @@ export const MELD_GROUP_DISPOSITION: Readonly<
     airbend:
         "exiles the object through the move that takes both cards, then grants each itself (CR 713.8e)",
     addCardType: BATTLEFIELD_ONLY,
+    addTextChange: BATTLEFIELD_ONLY,
     addSubtype: BATTLEFIELD_ONLY,
     animate: BATTLEFIELD_ONLY,
     attach: BATTLEFIELD_ONLY,
@@ -11324,9 +11567,19 @@ function selectForEachMembers(
             return filtered.map((c) => c.id);
         });
     }
-    const ids = owners.flatMap((pid) =>
+    const swept = owners.flatMap((pid) =>
         battlefieldIdsFor(ctx, pid, select.filter)
     );
+    // CR 108.3 — "all artifacts target player owns": every battlefield is
+    // swept, and only the named player's own cards stay members.
+    const ownerId =
+        select.owner === undefined
+            ? undefined
+            : (resolvePlayerRef(ctx, select.owner) ?? null);
+    const ids =
+        ownerId === undefined
+            ? swept
+            : swept.filter((id) => ctx.getOwnerId(id) === ownerId);
     // Reflexive self-exclude (issue #1957, Waterspout Elemental — "return all
     // OTHER creatures"): drop the resolving ability/spell's own source from
     // the frozen member set. Mirrors `TargetRequirement.excludeSource`'s
@@ -11762,6 +12015,44 @@ export function runModeInstanceScripts(
     ctx.clearScriptCheckpoint();
 }
 
+/** True when every use of binding `name` in a delayed-trigger body is the
+ *  `watch` of a nested `delayedTrigger` ("Sacrifice it when you lose control
+ *  of this creature": the watched source is the link, nothing else reads it).
+ *  A missing referent then only means that watch is never created (CR 603.7a
+ *  — "the delayed ability never triggers"), so the outer trigger still is. */
+function readOnlyAsNestedWatch(
+    effects: readonly EffectOp[],
+    name: string
+): boolean {
+    let watches = 0;
+    let uses = 0;
+    const walk = (node: unknown, isWatch: boolean): void => {
+        if (Array.isArray(node)) {
+            for (let i = 0; i < node.length; i++) walk(node[i], false);
+            return;
+        }
+        if (typeof node !== "object" || node === null) {
+            if (node === name || String(node).startsWith(name + ".")) {
+                uses++;
+                if (isWatch) watches++;
+            }
+            return;
+        }
+        const fields = Object.entries(node);
+        for (let i = 0; i < fields.length; i++) {
+            const [k, v] = fields[i];
+            if (k === "watch" && typeof v === "object" && v !== null) {
+                walk((v as { ref?: unknown }).ref, true);
+                if (Object.keys(v).length > 1) uses++;
+                continue;
+            }
+            walk(v, false);
+        }
+    };
+    walk(effects, false);
+    return uses > 0 && uses === watches;
+}
+
 /** Seeds the implicit `$source` / `$host` snapshot bindings on a FRESH entry
  *  (see `runEffectScript`). */
 function seedSourceBindings(ctx: SpellContext): void {
@@ -11795,6 +12086,11 @@ function seedSourceBindings(ctx: SpellContext): void {
                 type: "permanent",
                 id: hostId,
             });
+        } else if (hostId !== undefined && ctx.apNapOrder().includes(hostId)) {
+            // CR 702.5d — an Aura enchanting a PLAYER: `$host` is that
+            // player, stored as a players-set member reads (`[playerId]`), so
+            // "enchanted player" is a bare `{ ref: "$host" }` player ref.
+            ctx.noteChoice(HOST_BINDING, [hostId]);
         }
         return;
     }
@@ -11896,8 +12192,26 @@ function resolveCaptureSource(
     }
     if (!source.ref.startsWith("$")) return undefined;
     const stored = readBinding(ctx, source.ref);
-    if (!stored) return undefined;
+    if (!stored) return graveyardSourceCapture(ctx, source.ref);
     return stored.length === 1 ? stored[PLAYER_BINDING_ID] : stored[SNAP_ID];
+}
+
+/** CR 113.6m + CR 603.7c — the card a graveyard-functioning triggered ability
+ *  is printed on, captured where it sits: `$source` is seeded only for a
+ *  source on the battlefield (or one declared to function from exile), so a
+ *  "return this card from your graveyard … at the beginning of the next end
+ *  step" would otherwise capture nothing and never be scheduled. Undefined
+ *  for any other ref, an undeclared ability, or a source no longer in a
+ *  graveyard (CR 400.7). */
+function graveyardSourceCapture(
+    ctx: SpellContext,
+    ref: string
+): string | undefined {
+    if (ref !== SOURCE_BINDING || !ctx.abilityFunctionsFromGraveyard)
+        return undefined;
+    return ctx.getGraveyardCardOwner(ctx.sourceInstanceId) !== undefined
+        ? ctx.sourceInstanceId
+        : undefined;
 }
 
 /** CR 611.2c (issue #3379) — resolves a `grantAbility` capture map to the

@@ -561,7 +561,8 @@ export default function PendingChoicePrompt({
                                         Decline
                                     </Button>
                                 </div>
-                            ) : choice.kind === "trigger-mode" && max > 1 ? (
+                            ) : choice.kind === "trigger-mode" &&
+                              (max > 1 || min === 0) ? (
                                 <TriggerModeMultiPick
                                     key={choice.choiceId}
                                     choice={choice}
@@ -655,6 +656,7 @@ export default function PendingChoicePrompt({
                                     min={numberRange.min}
                                     max={numberRange.max}
                                     paysMana={choice.paysMana === true}
+                                    bidding={choice.bidding === true}
                                     disabled={isBusy}
                                     onSubmit={async (amount) => {
                                         if (isBusy) return;

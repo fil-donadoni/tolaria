@@ -1,5 +1,6 @@
 // `/coverage` (issue #15240): how much of the card corpus is complete, for
-// every logged-in user; for admins, the playable cards the Bot does not use.
+// every logged-in user; for admins, also how the counts break down and the
+// playable cards the Bot does not use.
 import type { CorpusCoverage } from "@convex/corpusCoverage";
 import PageContainer from "@/components/ui/page-container";
 import SurfaceReadyMarker from "@/components/ui/surface-ready-marker";
@@ -15,7 +16,7 @@ const COVERAGE = coverageJson as CorpusCoverage;
 
 export default function CoverageRoute() {
     useDocumentTitle("Card coverage");
-    const user = useCurrentUser();
+    const isAdmin = canViewAdminSection(useCurrentUser());
     return (
         <PageContainer
             width="narrow"
@@ -23,9 +24,12 @@ export default function CoverageRoute() {
             subtitle="How many Magic cards work here. A card is complete when you can play it and the Bot has been seen using it."
         >
             <SurfaceReadyMarker />
-            <CoverageTotalPanel counts={COVERAGE.total} />
-            <CoverageFormatsPanel formats={COVERAGE.formats} />
-            {canViewAdminSection(user) && <CorpusBotGapsPanel />}
+            <CoverageTotalPanel counts={COVERAGE.total} breakdown={isAdmin} />
+            <CoverageFormatsPanel
+                formats={COVERAGE.formats}
+                breakdown={isAdmin}
+            />
+            {isAdmin && <CorpusBotGapsPanel />}
         </PageContainer>
     );
 }

@@ -172,6 +172,10 @@ export function foldCoinFlipSeries(
         };
     }
     const [choose, series, payoff] = markers;
+    // CR 107.1c — a nomination no series follows is its own frame; the
+    // sentence assembly checks that a later sentence reads "that number".
+    if (markers.length === 1 && choose?.role === "choose-number")
+        return { frames: [{ frame: "chooseNumber" as const }] };
     if (
         markers.length !== 3 ||
         choose?.role !== "choose-number" ||

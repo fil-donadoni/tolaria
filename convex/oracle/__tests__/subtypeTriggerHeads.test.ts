@@ -302,10 +302,12 @@ const REFUSED: readonly (readonly [string, string])[] = [
     // and the batched combat-damage head (Kastral, the Windcrested) are read
     // by the shared trigger subject now (oneOrMoreHeads.test.ts), as is the
     // player's batched attack (Hired Claw).
-    // CR 205.3k — Arcane is a spell type, not a creature type.
+    // CR 205.3k — Arcane is a spell type, not a creature type: "Spirit or
+    // Arcane" is read by the spell-class reader as either subtype
+    // (castClassSacrificeHeads.test.ts), never as two creature types.
     [
-        "a spell type in a cast head",
-        "Whenever you cast a Spirit or Arcane spell",
+        "a spell type beside a creature type in a sacrifice head",
+        "Whenever you sacrifice a Spirit or Arcane",
     ],
 ];
 

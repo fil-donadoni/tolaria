@@ -841,6 +841,10 @@ export interface StackItem extends CardInstance {
      *  definition has. Absent on every GRE stack item. */
     name?: string;
     targets?: TargetSelection[];
+    /** The permanent a trigger's firing event named, when its effect acts on
+     *  it. Absent `cardId`: face down, never named (CR 708.2). Stamped by
+     *  `projectPublicState`. */
+    eventSubject?: { instanceId: string; cardId?: string };
     /** If set, this stack item is a copy of a spell (CR 707.10 — Fork,
      *  storm copies). A spell copy has no distinct printed identity, so the
      *  preview shows a `Copy` badge rather than a second (original) face.

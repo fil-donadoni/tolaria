@@ -151,6 +151,7 @@ export const EVENT_FIELD_KINDS: {
         castFromZone: "scalar",
         castByPlayerId: "player",
         castCardOwnerId: "player",
+        ownerId: "player",
         wasPlayed: "scalar",
         enteredFromGraveyard: "scalar",
         power: "scalar",
@@ -158,6 +159,7 @@ export const EVENT_FIELD_KINDS: {
         manaValue: "scalar",
         isToken: "scalar",
         enteredTapped: "scalar",
+        colors: "scalar",
         departedAs: "scalar",
     },
     // CR 603.6c / 603.10 — a permanent left the battlefield.
@@ -198,6 +200,8 @@ export const EVENT_FIELD_KINDS: {
         casterSpellTypeCountsThisTurn: "scalar",
         casterPriorSpellsThisTurn: "scalar",
         manaSpentToCast: "scalar",
+        // CR 601.2h — a plain colour → amount map.
+        manaSpentToCastByColor: "scalar",
         spellManaValue: "scalar",
     },
     // CR 702.33d — a Kicker was paid.
@@ -456,6 +460,12 @@ export const EVENT_FIELD_KINDS: {
     FORAGED: { playerId: "player" },
     // CR 700.13 — the player who committed the crime.
     CRIME_COMMITTED: { playerId: "player" },
+    // CR 601.2c / 115.7 — the player who chose targets, and for what.
+    TARGETS_CHOSEN: {
+        playerId: "player",
+        sourceInstanceId: "object",
+        sourceKind: "scalar",
+    },
     // CR 701.3a — the attachment, its controller, and the host it became
     // attached to (a permanent or a player) with that host's types then.
     PERMANENT_ATTACHED: {
@@ -468,6 +478,12 @@ export const EVENT_FIELD_KINDS: {
     RING_TEMPTED: {
         playerId: "player",
         ringBearerId: "object",
+    },
+    // CR 613.1b — a permanent changed controllers; who held it before and after.
+    PERMANENT_CONTROL_CHANGED: {
+        instanceId: "object",
+        previousControllerId: "player",
+        controllerId: "player",
     },
 };
 

@@ -217,9 +217,9 @@ export type TriggerConditionIR =
     /**
      * CR 601.2h + CR 603.4 — "if no mana was spent to cast it": "it" is the
      * spell a cast head introduced, so lowering refuses it behind any other
-     * head.
+     * head. `colored` is "no colored mana" (CR 105.1).
      */
-    | { readonly kind: "no-mana-spent-to-cast" }
+    | { readonly kind: "no-mana-spent-to-cast"; readonly colored?: true }
     /**
      * CR 603.4 + CR 400.7d — "if you cast it", "if it was cast", "if it
      * wasn't cast", "if you didn't cast it from your hand": "it" is the one
@@ -231,8 +231,16 @@ export type TriggerConditionIR =
      * CR 603.4 + CR 601.2a — "if they entered or were cast from a graveyard":
      * "they" are the permanents a "one or more … enter" head introduced, so
      * lowering refuses it behind any other head.
+     *
+     * `graveyard: "yours"` is "if it entered from your graveyard or you cast
+     * it from your graveyard": "it" is the ONE permanent an "enters" head
+     * introduced, the source or another, and the graveyard is the ability
+     * controller's.
      */
-    | { readonly kind: "entered-or-cast-from-graveyard" }
+    | {
+          readonly kind: "entered-or-cast-from-graveyard";
+          readonly graveyard?: "yours";
+      }
     /**
      * CR 603.4 + CR 109.5 — "if a card left your graveyard this turn": any
      * card, out of the ability controller's graveyard, to any zone. It names
@@ -444,15 +452,23 @@ const ARTICLES: readonly string[] = ["a ", "an "];
 const NO_MANA_ADDED_BY_THIS_ABILITY =
     /^you haven't added mana with this ability this turn$/;
 
-/** `"no mana was spent to cast it"` (CR 601.2h) — "it" only: "this spell"
- *  names the source, a different referent no cast head here introduces. */
-const NO_MANA_SPENT_TO_CAST = /^no mana was spent to cast it$/;
+/** `"no mana was spent to cast it"` / `"no colored mana was spent to cast it"`
+ *  (CR 601.2h) — "it" only: "this spell" names the source, a different
+ *  referent no cast head here introduces. One named colour, or colourless, is
+ *  a question the condition does not hold. */
+const NO_MANA_SPENT_TO_CAST = /^no (colored )?mana was spent to cast it$/;
 
 /** `"they entered or were cast from a graveyard"` (CR 603.4) — both halves
  *  and any graveyard: one half alone, or "your graveyard", is a narrower
  *  reading the condition does not hold. */
 const ENTERED_OR_CAST_FROM_GRAVEYARD =
     /^they entered or were cast from a graveyard$/;
+
+/** `"it entered from your graveyard or you cast it from your graveyard"`
+ *  (CR 603.4) — both halves, "your" on each: "a graveyard", or "your hand" on
+ *  the cast half, is a different question. */
+const ENTERED_OR_CAST_FROM_YOUR_GRAVEYARD =
+    /^it entered from your graveyard or you cast it from your graveyard$/;
 
 /** `"a card left your graveyard this turn"` (CR 603.4) — the bare article
  *  only: "a creature card" and "three or more cards" ask what the engine's
@@ -584,8 +600,12 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
             return ok({
                 kind: "no-mana-added-by-this-ability-this-turn" as const,
             });
-        if (NO_MANA_SPENT_TO_CAST.test(clause))
-            return ok({ kind: "no-mana-spent-to-cast" as const });
+        const noManaSpent = clause.match(NO_MANA_SPENT_TO_CAST);
+        if (noManaSpent !== null)
+            return ok({
+                kind: "no-mana-spent-to-cast" as const,
+                ...(noManaSpent[1] ? { colored: true as const } : {}),
+            });
         if (opensCastProvenance(clause)) {
             const test = castProvenanceRule.run(clause, ctx);
             return test.ok
@@ -594,6 +614,11 @@ export const conditionRule: Rule<TriggerConditionIR> = subGrammar(
         }
         if (ENTERED_OR_CAST_FROM_GRAVEYARD.test(clause))
             return ok({ kind: "entered-or-cast-from-graveyard" as const });
+        if (ENTERED_OR_CAST_FROM_YOUR_GRAVEYARD.test(clause))
+            return ok({
+                kind: "entered-or-cast-from-graveyard" as const,
+                graveyard: "yours" as const,
+            });
         if (CARD_LEFT_YOUR_GRAVEYARD.test(clause))
             return ok({ kind: "card-left-your-graveyard-this-turn" as const });
         if (CARDS_DRAWN_THIS_TURN.test(clause))

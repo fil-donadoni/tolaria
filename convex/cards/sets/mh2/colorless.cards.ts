@@ -329,7 +329,6 @@ export const kaldraCompleat = defineCard(() => ({
 // attached, CR 301.5c). Nettlecyst counts ITSELF (it is an artifact you
 // control), so a lone Nettlecyst on an otherwise empty board makes its Germ
 // a 1/1 — CR 604.3's "each" is a live board count with no self-exclusion.
-// hand-tail: Equipped creature gets +1/+1 for each artifact and/or enchantment you control. (#8505)
 export const nettlecyst = defineCard(() => ({
     id: "4a0bb5dc-75a6-4bd6-81f8-611197fb0fba",
     name: "Nettlecyst",

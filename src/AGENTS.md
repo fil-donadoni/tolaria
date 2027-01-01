@@ -64,6 +64,11 @@ Procedure and the probe: `docs/guides/browser-verification.md`. Click
 sequences (solo game from cold, the active-game blocker, Limited deck builder,
 debug scenarios, storage keys): `docs/guides/ui-runbooks.md`.
 
+## Handled errors
+
+A `catch` that hides a failure calls `reportHandledError(cause, "<source>")`
+(`reportFromWorker` in a Worker); exceptions: `docs/agents/handled-errors.md`.
+
 ## Measure → state hooks
 
 **Every `ResizeObserver` is built through `createGuardedResizeObserver`**

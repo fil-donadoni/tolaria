@@ -107,7 +107,8 @@ export const LEGALITY_PATH = join(ROOT, "data", "oracle-legality.json");
 // covers every array of `LEGALITY_FORMATS`.
 // @6: `legacy[]` joins them (the Legacy Format).
 // @7: `vintage[]` joins them (the Vintage Format, issue #14415).
-export const LEGALITY_GENERATOR = "oracle-legality@7";
+// @8: `pauper[]` joins them (the Pauper Format, issue #14455).
+export const LEGALITY_GENERATOR = "oracle-legality@8";
 
 /** The Formats the generated map covers, in file order: every Format whose
  *  validator reads its pool from here (`ORACLE_LEGAL_NAMES`,
@@ -119,6 +120,7 @@ export const LEGALITY_FORMATS = [
     "standard",
     "legacy",
     "vintage",
+    "pauper",
 ] as const satisfies readonly ReportedFormat[];
 export type LegalityFormat = (typeof LEGALITY_FORMATS)[number];
 

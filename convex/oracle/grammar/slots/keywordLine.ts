@@ -46,6 +46,7 @@ import {
 import type { KeywordIR, KickerIR, SlotIR } from "../ir";
 import { activationCostRule } from "../shared/cost";
 import { keywordVocabulary } from "../shared/keywordVocabulary";
+import { readNumberWord } from "../shared/quantity";
 import {
     protectionKeywordsRule,
     protectionListRule,
@@ -193,12 +194,17 @@ const ENCHANT_HEAD = "Enchant ";
  * hand-written Aura writes "Enchant creature" as `{ type: "Creature", count: 1
  * }` — so this rule emits exactly that, and lowering hangs it on the card.
  *
+ * A PLAYER ("Enchant player", "Enchant opponent") is read as the player
+ * target its Aura spell announces: CR 702.5d — "Auras that can enchant a
+ * player can target and be attached to players. Such Auras can't target
+ * permanents and can't be attached to permanents." The engine reads the
+ * player branch off that requirement (`resolveEnchantRestriction`), and the
+ * opponent narrowing bounds the host as well as the target. The requirement
+ * comes off the same descriptor reader as "target opponent", so the two
+ * cannot disagree.
+ *
  * Refused, each for a reason the filter cannot carry:
  *
- *  - a PLAYER ("Enchant player", "Enchant opponent") — CR 702.5d makes such an
- *    Aura one that "can't target permanents and can't be attached to
- *    permanents", a different attachment branch (`auraEnchantsPlayers`) that
- *    no hand-written Aura exercises through this seam yet;
  *  - a CARD outside a graveyard — only "creature card in a graveyard" is
  *    printed (Animate Dead, CR 303.4a), and it is read, not refused;
  *  - a PLURAL noun — "Enchant creatures" is not a printed shape, so reading
@@ -212,11 +218,8 @@ export const enchantRule: Rule<SlotIR> = rule("enchant", (span, ctx) => {
     const descriptor = targetDescriptorRule.run(phrase, ctx);
     if (!descriptor.ok) return descriptor;
     const d = descriptor.value;
-    if (d.player !== undefined || d.anyTarget === true)
-        return fail(
-            "an Aura that enchants a player is not a permanent filter (CR 702.5d)",
-            phrase
-        );
+    if (d.anyTarget === true)
+        return fail('an Aura never enchants "any target"', phrase);
     // "Enchant attacking creature" is not a printed shape: the Aura would be
     // legal to cast only mid-combat and fall off at end of combat, which no
     // card means. Reading one means the line was misread.
@@ -523,7 +526,12 @@ export const optionalCollectEvidenceRule: Rule<SlotIR> = rule(
 function costParameter(
     head: string,
     span: string,
-    pips: { readonly guildHybrid?: boolean } = {}
+    pips: {
+        readonly guildHybrid?: boolean;
+        /** One variable {X} pip: a keyword whose cost the engine pays with
+         *  the X announced for the cast (CR 107.3a). `{X}{X}` stays refused. */
+        readonly variableX?: boolean;
+    } = {}
 ): RuleResult<ManaCost> {
     if (!span.startsWith(head))
         return fail(`a line starts with "${head}"`, span);
@@ -533,7 +541,10 @@ function costParameter(
     const read = readManaCost(printed);
     if (!read.ok) return fail(read.reason, read.fragment);
     const cost = read.cost;
-    if (cost.X === "X" || cost.xFactor !== undefined)
+    if (
+        (cost.X === "X" && pips.variableX !== true) ||
+        cost.xFactor !== undefined
+    )
         return fail(
             `a variable {X} ${head.trim()} cost is not exercised on its payment path`,
             printed
@@ -959,6 +970,36 @@ export const hideawayRule: Rule<SlotIR> = rule("hideaway", (span) => {
     });
 });
 
+// ── Dredge N (CR 702.52a) ──────────────────────────────────────────────────
+
+const DREDGE = /^Dredge (\d+)$/;
+
+/**
+ * CR 702.52a — "Dredge N" is a static ability that functions while the card
+ * is in a graveyard: "As long as you have at least N cards in your library,
+ * if you would draw a card, you may instead mill N cards and return this card
+ * from your graveyard to your hand." The draw seam reads the one
+ * `staticAbilities` string "dredge N" off the graveyard card
+ * (`convex/cards/abilities/dredge.ts`), so the rule emits that string and
+ * nothing else — the `hideawayRule` shape.
+ *
+ * Refused: "Dredge 0" and a variable N (no printed card), and two instances
+ * on one line ("Dredge 2, dredge 3"), a form no card prints.
+ */
+export const dredgeRule: Rule<SlotIR> = rule("dredge", (span) => {
+    const match = DREDGE.exec(span);
+    if (match === null) return fail('a dredge line is "Dredge N"', span);
+    const count = Number(match[1]);
+    if (count < 1) return fail("dredge counts from 1", span);
+    const row = KEYWORD_VOCABULARY.get("dredge");
+    if (row === undefined)
+        return fail("the Mechanics Registry names no dredge row", span);
+    return ok({
+        kind: "keywords" as const,
+        keywords: [{ ...row, ability: `dredge ${count}` }],
+    });
+});
+
 // ── Impending N—[cost] (CR 702.176a) ──────────────────────────────────────
 
 const IMPENDING = /^Impending (\d+)—(.+)$/;
@@ -1049,6 +1090,36 @@ export const warpRule: Rule<SlotIR> = rule("warp", (span) => {
     });
 });
 
+// ── Bestow [cost] (CR 702.103a) ───────────────────────────────────────────
+
+const BESTOW_HEAD = "Bestow ";
+
+/**
+ * CR 702.103a — "Bestow [cost]": "As you cast this spell, you may choose to
+ * cast it bestowed. If you do, you pay [cost] rather than its mana cost." The
+ * rule emits the cost; the lowering writes `CardDefinition.bestow`, which
+ * `getAlternativeCost` resolves and `cards/abilities/bestow.ts` expands into
+ * the Aura characteristics (CR 702.103b).
+ *
+ * One variable {X} pip is read ("Bestow {X}{G}{G}", Nyxborn Hydra): CR 107.3a
+ * makes any X in an alternative cost equal the value announced for the
+ * spell, the same `chosenX` its "enters with X counters" reads.
+ *
+ * Refused: the dashed form with a non-mana leg ("Bestow—{R}, Collect
+ * evidence 6."), a bare "Bestow", {X}{X}, a Phyrexian or hybrid pip.
+ */
+export const bestowRule: Rule<SlotIR> = rule("bestow", (span) => {
+    const cost = costParameter(BESTOW_HEAD, span, { variableX: true });
+    if (!cost.ok) return cost;
+    if (KEYWORD_VOCABULARY.get("bestow") === undefined)
+        return fail("the Mechanics Registry names no bestow row", span);
+    return ok({
+        kind: "bestow" as const,
+        cost: cost.value,
+        description: span,
+    });
+});
+
 // ── Spectacle [cost] (CR 702.137a) ────────────────────────────────────────
 
 const SPECTACLE_HEAD = "Spectacle ";
@@ -1098,6 +1169,44 @@ export const webSlingingRule: Rule<SlotIR> = rule("web-slinging", (span) => {
         kind: "web-slinging" as const,
         cost: cost.value,
         description: span,
+    });
+});
+
+// ── Escape—[mana], Exile N other cards from your graveyard (CR 702.138a) ──
+
+const ESCAPE_HEAD = "Escape—";
+const ESCAPE_LINE =
+    /^(\{[^,]+\}), Exile (\S+) other cards from your graveyard\.$/;
+
+/**
+ * CR 702.138a — "Escape [cost]" means "You may cast this card from your
+ * graveyard by paying [cost] rather than paying its mana cost." The cost read
+ * here is a mana cost plus the exile of a FIXED number of OTHER cards from the
+ * caster's graveyard, the `EscapeCost` `{ count }` shape.
+ *
+ * Refused: the card-type-constrained exile ("any number of other cards … with
+ * four or more card types among them"), a second cost leg ("Exile a land you
+ * control, …"), an exile that omits "other", a count below two (no card
+ * prints one), and every mana cost {@link costParameter} refuses.
+ */
+export const escapeRule: Rule<SlotIR> = rule("escape", (span) => {
+    if (!span.startsWith(ESCAPE_HEAD))
+        return fail(`a line starts with "${ESCAPE_HEAD}"`, span);
+    const line = ESCAPE_LINE.exec(span.slice(ESCAPE_HEAD.length));
+    if (line === null)
+        return fail(
+            'an escape cost is "[mana], Exile N other cards from your graveyard."',
+            span
+        );
+    const count = readNumberWord(line[2]!);
+    if (count === null || count < 2)
+        return fail("an escape exiles two or more other cards", span);
+    const cost = costParameter("", line[1]!);
+    if (!cost.ok) return cost;
+    return ok({
+        kind: "escape" as const,
+        cost: cost.value,
+        exileCount: count,
     });
 });
 
@@ -1278,9 +1387,9 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
- * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, ward dashed cost, impending, suspend, warp, spectacle, web-slinging, equip,
+ * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, dredge, ward dashed cost, impending, suspend, warp, bestow, spectacle, web-slinging, equip,
  * reconfigure, crew,
- * saddle, ninjutsu, transmute, offspring, gift). They are disjoint by construction — no registry keyword name
+ * saddle, ninjutsu, transmute, unearth, escape, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
  * object, and each parameterised rule reads only its own head — and `oneOf`
  * enforces it rather than trusting it.
@@ -1310,10 +1419,12 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     affinityRule,
     firebendingRule,
     hideawayRule,
+    dredgeRule,
     wardDashedCostRule,
     impendingRule,
     suspendRule,
     warpRule,
+    bestowRule,
     spectacleRule,
     webSlingingRule,
     equipRule,
@@ -1323,6 +1434,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     ninjutsuRule,
     transmuteRule,
     unearthRule,
+    escapeRule,
     offspringRule,
     giftRule,
 ]);

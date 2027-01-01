@@ -47,6 +47,7 @@ import {
     singularOfPermanentSubtype,
 } from "./subtypes";
 import { keywordVocabulary } from "./keywordVocabulary";
+import { readColourAdjective } from "./spellClass";
 import { COLOR_WORDS, isSelfPhrase } from "./targetFilter";
 
 /**
@@ -73,6 +74,8 @@ export interface SubjectFilterIR {
     readonly subtypes?: readonly string[];
     readonly isToken?: boolean;
     readonly colors?: readonly Color[];
+    /** CR 105.2c — "colorless": none of the five colours. */
+    readonly excludeColors?: readonly Color[];
     readonly powerAtLeast?: number;
     readonly powerAtMost?: number;
     readonly toughnessAtLeast?: number;
@@ -367,13 +370,21 @@ function readNarrowedSubject(
     // CR 111.1 — "nontoken": the subject is a card, not a token.
     const nontoken = rest.startsWith("nontoken ");
     if (nontoken) rest = rest.slice("nontoken ".length);
-    // CR 105.2 — one colour word narrows the subject's colour.
+    // CR 105.2 — one colour word narrows the subject's colour; CR 105.2c —
+    // "colorless", the shared colour adjective (`readColourAdjective`), its
+    // absence. "Multicolored" is no subject word yet and stays refused.
     let colors: readonly Color[] | undefined;
+    let colorless: Partial<SubjectFilterIR> = {};
     const firstSpace = rest.indexOf(" ");
     if (firstSpace > 0) {
-        const colour = COLOR_WORDS.get(rest.slice(0, firstSpace));
+        const word = rest.slice(0, firstSpace);
+        const colour = COLOR_WORDS.get(word);
+        const adjective = readColourAdjective(word);
         if (colour !== undefined) {
             colors = [colour];
+            rest = rest.slice(firstSpace + 1);
+        } else if (adjective !== null && "excludeColors" in adjective) {
+            colorless = { excludeColors: adjective.excludeColors };
             rest = rest.slice(firstSpace + 1);
         }
     }
@@ -398,6 +409,7 @@ function readNarrowedSubject(
             ...noun,
             ...(nontoken ? { isToken: false } : {}),
             ...(colors !== undefined ? { colors } : {}),
+            ...colorless,
             ...bound,
             ...counter,
         },

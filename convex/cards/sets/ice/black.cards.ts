@@ -119,6 +119,8 @@ export const ashenGhoul = defineCard(() => ({
     power: 3,
     toughness: 1,
     staticAbilities: ["haste"],
+    // The "creature cards above this card" read hides in `canActivate`.
+    readsGraveyardOrder: true,
     activatedAbilities: [
         {
             id: "ashen-ghoul-reanimate",
@@ -1456,11 +1458,9 @@ export const krovikanFetish = defineCard(() => ({
 // check — composed with a next-end-step delayed reanimation, CR 603.7c.) When
 // a creature this Vampire damaged this turn dies, a delayed trigger fires at
 // that turn's end step and reanimates the card under the Vampire's controller
-// via `returnToBattlefield(..., "graveyard")`.
-//
-// The "sacrifice it when you lose control of this creature" linkage needs per-permanent
-// control-loss tracking; it is not modelled, tracked-by: #7631. The reanimation (the card's main
-// effect) is faithful; the clause is only reachable via a control-change effect on the Vampire.
+// via `moveZone` from its graveyard. "Sacrifice it when you lose
+// control of this creature" is a `control-lost` delayed trigger created with
+// the return, watching the Vampire (CR 603.7a).
 const KROVIKAN_VAMPIRE_ID = "717c5dda-8e38-4c76-b241-685198402284";
 export const krovikanVampire = defineCard(() => ({
     id: KROVIKAN_VAMPIRE_ID,
@@ -1498,7 +1498,10 @@ export const krovikanVampire = defineCard(() => ({
                     timing: "next-end-step",
                     oracleText:
                         "Put that card onto the battlefield under your control at the beginning of the end step.",
-                    capture: { $dead: { ref: "$event.card" } },
+                    capture: {
+                        $dead: { ref: "$event.card" },
+                        $self: { ref: "$source" },
+                    },
                     effects: [
                         {
                             op: "moveZone",
@@ -1506,6 +1509,25 @@ export const krovikanVampire = defineCard(() => ({
                             from: "graveyard",
                             to: "battlefield",
                             controller: "controller",
+                            bind: "$returned",
+                        },
+                        // CR 603.7a — the returned card is linked to this
+                        // creature: sacrificed the next time its controller
+                        // stops controlling it (a steal, or its leaving the
+                        // battlefield). Not created if it is already gone.
+                        {
+                            op: "delayedTrigger",
+                            timing: "control-lost",
+                            oracleText:
+                                "Sacrifice it when you lose control of this creature.",
+                            watch: { ref: "$self" },
+                            capture: { $returned: { ref: "$returned" } },
+                            effects: [
+                                {
+                                    op: "sacrifice",
+                                    target: { ref: "$returned" },
+                                },
+                            ],
                         },
                     ],
                 },

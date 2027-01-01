@@ -31,6 +31,7 @@ import {
 import { effectiveTriggeredAbilities } from "../../../../gre/copy";
 import { collectTriggers } from "../../../../gre/triggers";
 import { projectPublicState } from "../../../../gameProjections";
+import { textChangesOf } from "../../../../gre/textChanges";
 import {
     getLegalTargets,
     pendingTargetFiltersFromRequirement,
@@ -1064,6 +1065,50 @@ describe("Balduvian Shaman (single-target CU grant — CR 113.1/611.2c/702.24)",
         expect(state.players[0].battlefield.some((c) => c.id === "cop")).toBe(
             true
         );
+    });
+});
+
+describe("Balduvian Shaman — the colour-word text change (CR 612.1)", () => {
+    // Circle of Protection: Red — a WHITE enchantment whose text uses one
+    // colour word, "red".
+    const copRed = getDefinition("b3dd94c5-42f6-4148-be6e-2a3a4226cc0e");
+
+    it("replaces the enchantment's colour word with the chosen one, then grants CU", () => {
+        const state = makeState();
+        const shaman = makeInstance(balduvianShaman.id, {
+            id: "shaman",
+            controllerId: "p1",
+            zone: "battlefield",
+        });
+        const cop = makeInstance(copRed.id, {
+            id: "cop",
+            controllerId: "p1",
+            zone: "battlefield",
+        });
+        state.players[0].battlefield.push(shaman, cop);
+        resolveActivated(state, shaman, "balduvian-shaman-grant", [
+            { type: "permanent", id: "cop" },
+        ]);
+        // One word in the text ("red"): no "which word" prompt — the
+        // activator picks only the replacement, never "red" itself.
+        const head = state.pendingChoices![0]!;
+        expect(head.playerId).toBe("p1");
+        expect((head.options ?? []).map((o) => o.id)).toEqual([
+            "white",
+            "blue",
+            "black",
+            "green",
+        ]);
+        submitChoice(state, ["black"]);
+        const live = state.players[0].battlefield.find((c) => c.id === "cop")!;
+        expect(textChangesOf(live)).toEqual([
+            { kind: "color-word", from: "red", to: "black" },
+        ]);
+        expect(
+            effectiveTriggeredAbilities(live).some(
+                (a) => a.id === "balduvian-shaman-granted-cu"
+            )
+        ).toBe(true);
     });
 });
 

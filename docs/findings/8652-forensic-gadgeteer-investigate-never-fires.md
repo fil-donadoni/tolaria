@@ -1,7 +1,8 @@
 ---
 title: Forensic Gadgeteer's "whenever you cast an artifact spell" uses the scope that never fires on another spell
 discoveredBy: 8652
-status: draft
+status: triaged
+issue: 14450
 confidence: high
 ---
 
@@ -21,3 +22,6 @@ reduction, which is why nothing has caught it.
 needs its own behaviour test, and a sweep for other "whenever you cast" cards on
 `scope: "self"` found no second one by text search only; `gold.test.ts` cannot see
 it while the card stays unparsed.
+
+**Fixed.** Issue #14450 set `scope: "you"` when the cast-head grammar began
+reading the line; `mkm/__tests__/blue.test.ts` now drives the trigger scan.

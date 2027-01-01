@@ -24,11 +24,11 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     },
     {
         label: "line: Tron over two turns — Expedition Map for Urza's Tower now, Sylvan Scrying for Urza's Mine next turn",
-        issue: 15112,
+        issue: 15190,
     },
     {
         label: "line: Tron, the Tower destroyed between the turns — Sylvan Scrying re-reads the library for the last Urza's Tower",
-        issue: 15112,
+        issue: 15190,
     },
 ];
 

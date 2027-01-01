@@ -158,6 +158,7 @@ export const STATIC_EFFECT_READS: Record<
     "cast-count-cap": [],
     "draw-count-cap": [],
     "cast-mana-value-lock": [],
+    "cast-shared-color-lock": [],
     "cast-timing-lock": [],
     "cast-permission": [],
     "target-choice-requirement": [],
