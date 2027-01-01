@@ -177,6 +177,10 @@ describe("host-colour triggered grant — refusals", () => {
             'Enchant creature\nEnchanted creature has "At the beginning of your upkeep, sacrifice this creature unless you pay its mana cost reduced by {2}."',
         ],
         [
+            "an activated ability on an enchanted permanent",
+            'Enchant permanent\nEnchanted permanent has "{T}: You gain 1 life."',
+        ],
+        [
             "a pronoun's mana cost",
             'Enchant creature\nEnchanted creature has "At the beginning of your upkeep, sacrifice it unless you pay its mana cost."',
         ],
