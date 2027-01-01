@@ -36,7 +36,7 @@ function spyScript(): EffectOp[] {
     );
     if (outcome.state === "unparsed")
         throw new Error(JSON.stringify(outcome.gaps));
-    return outcome.definition.triggerDescriptors![0]!.effects!;
+    return [...outcome.definition.triggerDescriptors![0]!.effects!];
 }
 
 const SPELL_ID = "test-reveal-until-to-zone-spell";
