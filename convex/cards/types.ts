@@ -819,6 +819,16 @@ export type CardSupertype =
     | "Snow"
     | "World";
 
+/** The type noun a keyword takes as its parameter: "[Type]cycling" (CR
+ *  702.29e) and "Affinity for [text]" (CR 702.41a). One card type, one
+ *  subtype, or the basic land pair ("basic landcycling"): every field present
+ *  is a property the counted or searched-for object must have. */
+export interface KeywordTypeParameter {
+    readonly type?: CardType;
+    readonly subtype?: string;
+    readonly supertype?: CardSupertype;
+}
+
 /** CR 205.4a — every supertype, the `CardSupertype` union as a value. */
 export const CARD_SUPERTYPES = [
     "Basic",

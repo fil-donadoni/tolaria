@@ -109,7 +109,6 @@ describe("Cycling [cost] (CR 702.29a)", () => {
         ["a hybrid pip", "Cycling {W/U}"],
         ["a Phyrexian pip", "Cycling {B/P}"],
         ["a non-mana cost", "Cycling—Pay 2 life."],
-        ["typecycling (CR 702.29e)", "Plainscycling {1}"],
     ])("REFUSES %s", (_why, line) => {
         expect(readLine(line).ok).toBe(false);
     });
