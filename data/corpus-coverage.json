@@ -3,9 +3,9 @@
     "total": {
         "cards": 35423,
         "grammar": 13813,
-        "handWritten": 1805,
-        "botGap": 328,
-        "untested": 0
+        "handWritten": 1804,
+        "botGap": 327,
+        "untested": 1
     },
     "formats": [
         {
@@ -29,32 +29,32 @@
             "cards": 23064,
             "grammar": 10567,
             "handWritten": 752,
-            "botGap": 203,
+            "botGap": 202,
             "untested": 0
         },
         {
             "format": "premodern",
             "cards": 5408,
             "grammar": 2569,
-            "handWritten": 967,
+            "handWritten": 966,
             "botGap": 83,
-            "untested": 0
+            "untested": 1
         },
         {
             "format": "legacy",
             "cards": 32605,
             "grammar": 13714,
-            "handWritten": 1805,
-            "botGap": 325,
-            "untested": 0
+            "handWritten": 1804,
+            "botGap": 324,
+            "untested": 1
         },
         {
             "format": "vintage",
             "cards": 32605,
             "grammar": 13714,
-            "handWritten": 1805,
-            "botGap": 325,
-            "untested": 0
+            "handWritten": 1804,
+            "botGap": 324,
+            "untested": 1
         }
     ]
 }

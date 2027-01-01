@@ -22720,7 +22720,6 @@
         {"key":"never-chosen › Sorcery › forEach+loseLife","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › forEach+mill","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › forEach+moveZone","outcome":"ignored","cards":1},
-        {"key":"never-chosen › Sorcery › gainLife+libraryLook+moveZone","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › grantExtraLandDrops","outcome":"ignored","cards":1},
         {"key":"never-chosen › Sorcery › revealUntilMatch","outcome":"ignored","cards":1},
         {"key":"position-unmodelled › Artifact [flash]","outcome":"ignored","cards":1},
@@ -92579,7 +92578,7 @@
 
         {"oracleId":"fc728cd7-2b5b-45f3-896a-a45648bcb61d","name":"Baron Sengir","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["a56c7ae9404e"]},
 
-        {"oracleId":"fc734a75-93bf-448b-b347-810ae835fe49","name":"Archangel's Light","state":"ready","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["gainLife","libraryLook","moveZone"],"definition":{"name":"Archangel's Light","types":["Sorcery"],"manaCost":{"X":7,"W":1},"oracleText":"You gain 2 life for each card in your graveyard, then shuffle your graveyard into your library.","effects":[{"op":"gainLife","player":"controller","amount":{"count":{"zone":"graveyard","controller":"controller","filter":{},"times":2}}},{"op":"moveZone","player":"controller","from":"graveyard","to":"library"},{"op":"libraryLook","action":"shuffle","player":"controller"}]},"botReach":"ignored","botGap":"never-chosen › Sorcery › gainLife+libraryLook+moveZone"},
+        {"oracleId":"fc734a75-93bf-448b-b347-810ae835fe49","name":"Archangel's Light","state":"quarantine","poolIn":["modern","legacy","vintage","commander"],"slots":["spell"],"opsUsed":["gainLife","libraryLook","moveZone"],"quarantineReasons":[{"kind":"smoke-scenario","detail":"Op \"moveZone\" changes zones on an object/zone the canned generator does not model — covered by the card's own per-card test"}],"definition":{"name":"Archangel's Light","types":["Sorcery"],"manaCost":{"X":7,"W":1},"oracleText":"You gain 2 life for each card in your graveyard, then shuffle your graveyard into your library.","effects":[{"op":"gainLife","player":"controller","amount":{"count":{"zone":"graveyard","controller":"controller","filter":{},"times":2}}},{"op":"moveZone","player":"controller","from":"graveyard","to":"library"},{"op":"libraryLook","action":"shuffle","player":"controller"}]}},
 
         {"oracleId":"fc73bd1b-c713-4825-9f2d-f6ae95dddf09","name":"Venomous Breath","state":"unparsed","poolIn":["premodern","legacy","vintage","commander"],"gaps":["945ce4c3f63c"]},
 

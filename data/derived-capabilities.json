@@ -1,10 +1,10 @@
 {
-  "cardsRead": 15946,
+  "cardsRead": 15945,
   "rules": [
     {"rule":"in-graveyard.any.enabler","fires":2623,"unread":80},
     {"rule":"in-graveyard.land.enabler","fires":1351,"unread":80},
     {"rule":"in-graveyard.creature.enabler","fires":1806,"unread":80},
-    {"rule":"in-graveyard.any.payoff","fires":444,"unread":88},
+    {"rule":"in-graveyard.any.payoff","fires":443,"unread":88},
     {"rule":"in-graveyard.land.payoff","fires":57,"unread":88},
     {"rule":"in-graveyard.creature.payoff","fires":302,"unread":88},
     {"rule":"cheat.creature-from-hand.payoff","fires":6001,"unread":0},
@@ -37,13 +37,13 @@
     {"rule":"discard.payoff","fires":83,"unread":0},
     {"rule":"land-enters.enabler","fires":286,"unread":0},
     {"rule":"land-enters.payoff","fires":134,"unread":0},
-    {"rule":"ramp.payoff","fires":5888,"unread":0},
+    {"rule":"ramp.payoff","fires":5887,"unread":0},
     {"rule":"ramp.enabler","fires":976,"unread":0},
     {"rule":"spells-cast.enabler","fires":73,"unread":0},
     {"rule":"spells-cast.payoff","fires":266,"unread":0},
     {"rule":"artifact-count.enabler","fires":1787,"unread":0},
     {"rule":"artifact-count.payoff","fires":63,"unread":0},
-    {"rule":"cheap-spell.enabler","fires":3428,"unread":0},
+    {"rule":"cheap-spell.enabler","fires":3427,"unread":0},
     {"rule":"cheap-spell.payoff","fires":237,"unread":0},
     {"rule":"go-wide.enabler","fires":1059,"unread":87},
     {"rule":"go-wide.payoff","fires":572,"unread":0},
@@ -64,7 +64,7 @@
     {"rule":"ramp.hate","fires":286,"unread":22},
     {"rule":"go-wide.hate","fires":290,"unread":21},
     {"rule":"mass-removal.hate","fires":43,"unread":7},
-    {"rule":"aggro.hate","fires":1492,"unread":64}
+    {"rule":"aggro.hate","fires":1491,"unread":64}
   ],
   "cards": [
     {"id":"e882c9f9-bf30-46b6-bedc-379d2c80e5cb","name":"+2 Mace","enabler":["artifact-count"],"payoff":[]},
@@ -596,7 +596,6 @@
     {"id":"22bb8779-ac19-43d6-b818-86eb8ee2f87d","name":"Archaeomender","enabler":[],"payoff":["in-graveyard.any","cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","trigger.enters"]},
     {"id":"368144bf-d415-48ab-a957-9d7ac1ceb353","name":"Archangel","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp"]},
     {"id":"531cba81-afd7-4be4-adec-87edb77ba2a9","name":"Archangel of Thune","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard","ramp","go-wide"],"hate":["aggro"]},
-    {"id":"f99837b3-b487-43bb-846b-7a0e8afb6eef","name":"Archangel's Light","enabler":["cheap-spell"],"payoff":["in-graveyard.any","ramp"],"hate":["aggro"]},
     {"id":"0fcf0074-162a-4cc0-9726-8672a0261307","name":"Archers of Qarsi","enabler":[],"payoff":["ramp"]},
     {"id":"64ac0667-8ecc-4034-89bb-dce0af531014","name":"Archers' Parapet","enabler":["direct-damage"],"payoff":[]},
     {"id":"0cf81c9d-ddb2-470e-8a4a-590049713e95","name":"Archghoul of Thraben","enabler":[],"payoff":["cheat.creature-from-hand","cheat.creature-from-library","cheat.creature-from-graveyard","cheat.permanent-from-hand","cheat.permanent-from-library","cheat.permanent-from-graveyard"]},
