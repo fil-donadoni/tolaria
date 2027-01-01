@@ -1,7 +1,8 @@
 ---
 title: A Rebound SORCERY would be suppressed by the free-exile-cast timing gate, in the engine and therefore for the Bot
 discoveredBy: 2983
-status: draft
+status: triaged
+issue: 15489
 confidence: medium
 ---
 
