@@ -6371,9 +6371,15 @@ const OP_SCHEMAS: OpSchemaTable = {
                     `field "faceDown" requires from: "${faceDownFrom}" and to: "exile" (CR 406.3)`
                 );
             }
-            if ("bindCount" in entry && !hasBulk) {
+            // CR 608.2c — the `cards` shape counts the picked cards that
+            // reached a plain zone ("put into your graveyard this way").
+            const countsPickedMove =
+                hasCards &&
+                isMovableZone(entry.to) &&
+                entry.from !== "hand-or-graveyard";
+            if ("bindCount" in entry && !hasBulk && !countsPickedMove) {
                 errors.push(
-                    'field "bindCount" is only valid for the whole-zone bulk mode (no "target"/"cards"/"fromZones") — the other shapes move a chosen or filtered subset and bind the cards themselves (issue #4302)'
+                    'field "bindCount" is only valid for the whole-zone bulk mode, or the "cards" shape moving to a plain zone (library, hand, graveyard, exile) — the other shapes move a chosen or filtered subset and bind the cards themselves (issue #4302)'
                 );
             }
             if (hasBulk) {

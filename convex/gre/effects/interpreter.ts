@@ -5872,6 +5872,15 @@ export const OP_EXECUTORS: {
                 : undefined;
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (op.controller && controllerId === undefined) return;
+            // CR 603.7c + CR 608.2c — `bindCount`: the picked cards this move
+            // put into `to`. A card no longer in `from` is not moved (CR
+            // 400.7), one a replacement sent elsewhere did not arrive (CR
+            // 614), so neither counts. The validator pins `to` to a plain
+            // zone and `from` to one zone.
+            const countedFrom =
+                op.bindCount !== undefined && op.from !== "hand-or-graveyard"
+                    ? new Set(movableZoneCardIds(ctx, playerId, op.from))
+                    : null;
             for (let j = 0; j < ids.length; j++) {
                 const id = ids[j];
                 if (op.to === "battlefield") {
@@ -5998,6 +6007,20 @@ export const OP_EXECUTORS: {
                         }
                     }
                 }
+            }
+            if (
+                op.bindCount !== undefined &&
+                countedFrom !== null &&
+                op.to !== "battlefield"
+            ) {
+                const arrived = new Set(
+                    movableZoneCardIds(ctx, playerId, op.to)
+                );
+                let moved = 0;
+                for (let j = 0; j < ids.length; j++) {
+                    if (countedFrom.has(ids[j]) && arrived.has(ids[j])) moved++;
+                }
+                ctx.noteChoice(op.bindCount, writeTaggedNumber(moved));
             }
             return;
         }

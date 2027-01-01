@@ -4111,8 +4111,13 @@ export const EFFECT_OP_REGISTRY: EffectOpRow[] = [
         // field rather than `bind` for the reason `mill.bindAll` is one — two
         // binding families on one Op, one declaring field each (its schema
         // tag names the family, issue #4451).
-        // Whole-zone shape ONLY (validator-enforced). A parametrization of the
-        // existing Op: no new SpellContext primitive, no structural construct.
+        // The `cards` shape takes it too, to a plain zone (validator-enforced):
+        // there it counts the picked cards the move PUT into `to` — one no
+        // longer in `from` is not moved, one a replacement sent elsewhere did
+        // not arrive (CR 603.7c / 614): "put them into your graveyard, then
+        // create a token for each card put into your graveyard this way". A
+        // parametrization of the existing Op: no new SpellContext primitive,
+        // no structural construct.
         // The `cards` shape's `untilSourceLeaves` declares an "until this leaves
         // the battlefield" exile (CR 610.3b): with the source gone nothing moves,
         // read through `SpellContext.sourceAlreadyLeftBattlefield`, the check

@@ -13,7 +13,8 @@
  * anywhere else. "Choose one of them." between the two narrows an exile of
  * several to the one card "that card" names. The plural is read in the leading
  * "until the end of your next turn" and "until your next end step" forms and
- * in the trailing "until your next end step" one, those a fixture pins; the
+ * in the trailing "until your next end step" and "this turn" ones, those a
+ * fixture pins; the
  * other trailing and this-turn neighbours stay unread until a card earns them.
  */
 
@@ -69,6 +70,9 @@ const PLURAL: ReadonlyArray<readonly [RegExp, ImpulseWindowIR]> = [
         /^(?:Until your next end step, you may play those cards|You may play those cards until your next end step)$/,
         "until-next-end-step",
     ],
+    // CR 608.2c — "those cards" are every card the exile before it moved,
+    // playable until the turn ends.
+    [/^You may play those cards this turn$/, "this-turn"],
 ];
 
 /** CR 305.1 — "play" (not "cast"): a land among the exiled cards is playable too. */
