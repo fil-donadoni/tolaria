@@ -9317,14 +9317,6 @@ export interface SpellContext {
         searcherId: string,
         ownerId: string
     ) => string[] | undefined;
-    /** The same cards for a search that asks no choice, fixed from here to the
-     *  library's next shuffle: until then every search of it in this resolution
-     *  is one search (CR 701.23h), so the cards found must not let deeper ones
-     *  in. */
-    beginLibrarySearch: (
-        searcherId: string,
-        ownerId: string
-    ) => string[] | undefined;
     /** Characteristics of every card in `playerId`'s library, read from the
      *  card registry (CR 108.1). Mirrors `getHandCards`; used to precompute the
      *  `candidateIds` allow-list of a filtered `search-library` choice (CR
@@ -22091,13 +22083,20 @@ export type EffectOp =
      *  the existing `forEach { set: "graveyard" }` idiom, not this shape; no
      *  `to: "library-top"` — meaningless with no ordered pick list). Skipped
      *  when `player` cannot be resolved (CR 608.2b); a zone with zero
-     *  matches simply contributes nothing (no error). */
+     *  matches simply contributes nothing (no error). Never `library`: a
+     *  library is searched (CR 701.23a), the searcher may find fewer than
+     *  all (CR 701.23b) and search triggers fire, so that leg is a
+     *  `choice(kind: "search-library")` — the validator refuses it here. */
     | {
           op: "moveZone";
           player: EffectPlayerRef;
           fromZones: MovableZone[];
           filter: EffectCardFilter;
           to: MovableZone;
+          /** "For each card exiled this way": the cards that arrived in `to`,
+           *  as a picks binding (the whole-zone shape's `bindAll`); left
+           *  uncaptured when nothing moved. */
+          bindAll?: string;
       }
     /** CR 404.3 / 400.7 (issue #1967) — the FIFTH `moveZone` shape: a
      *  DETERMINISTIC POSITIONAL pick out of the ordered graveyard, no player

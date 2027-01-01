@@ -10736,11 +10736,10 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 608.2c + CR 400.7 + CR 701.23a — "Exile all cards from target
-    // player's graveyard other than basic land cards. For each card exiled this
-    // way, search that player's library for all cards with the same name …":
-    // the three sentences fold into one `forEach` over the graveyard. Exhibits
-    // the `forEach` construct over a runtime-selected set and `moveZone` by
+    // CR 701.23h + CR 701.23b — "Exile all cards from target player's
+    // graveyard other than basic land cards. For each card exiled this way,
+    // search that player's library for all cards with the same name …": the
+    // sweep binds what it exiled, then ONE library search over every exiled
     // name, which the canned smoke scenario does not model.
     {
         rule: "effect clause",
@@ -10761,36 +10760,38 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                 "Exile all cards from target player's graveyard other than basic land cards. For each card exiled this way, search that player's library for all cards with the same name as that card and exile them. Then that player shuffles.",
             effects: [
                 {
-                    op: "forEach",
-                    select: {
-                        set: "graveyard",
-                        controller: { target: 0 },
-                        filter: {
-                            any: [
-                                { excludeType: "Land" },
-                                { excludeSupertype: "Basic" },
-                            ],
-                        },
+                    op: "moveZone",
+                    player: { target: 0 },
+                    fromZones: ["graveyard"],
+                    filter: {
+                        any: [
+                            { excludeType: "Land" },
+                            { excludeSupertype: "Basic" },
+                        ],
                     },
-                    effects: [
+                    to: "exile",
+                    bindAll: "$exiled1",
+                },
+                {
+                    op: "if",
+                    predicate: { picksNonEmpty: { ref: "$exiled1" } },
+                    then: [
                         {
-                            op: "moveZone",
-                            player: { target: 0 },
-                            fromZones: ["graveyard"],
-                            filter: {
-                                name: { ref: "$each.name" },
-                                any: [
-                                    { excludeType: "Land" },
-                                    { excludeSupertype: "Basic" },
-                                ],
-                            },
-                            to: "exile",
+                            op: "choice",
+                            kind: "search-library",
+                            player: "controller",
+                            zone: "library",
+                            zoneOwnerId: { target: 0 },
+                            filter: { name: { ref: "$exiled1" } },
+                            count: { min: 0, max: 999 },
+                            prompt: "Search that player's library for cards with the same name as a card exiled this way.",
+                            bind: "$found2",
                         },
                         {
                             op: "moveZone",
+                            cards: { ref: "$found2" },
                             player: { target: 0 },
-                            fromZones: ["library"],
-                            filter: { name: { ref: "$each.name" } },
+                            from: "library",
                             to: "exile",
                         },
                     ],

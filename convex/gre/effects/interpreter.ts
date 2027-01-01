@@ -488,6 +488,34 @@ function resolveNameRef(ctx: SpellContext, ref: string): string | undefined {
     return ctx.getCardName(picked) ?? picked;
 }
 
+/** The names an `EffectCardFilter.name` accepts: one literal, or every name
+ *  its ref reads. A bare picks binding holding SEVERAL cards reads each one's
+ *  name — "all cards with the same name as a card exiled this way" is one
+ *  search for every such name at once (CR 701.23h). Every other ref form reads
+ *  the single name `resolveNameRef` gives. Undefined (the filter matches
+ *  nothing) when the ref resolves to no name. */
+function resolveFilterNames(
+    ctx: SpellContext,
+    name: string | EffectRef
+): string[] | undefined {
+    if (typeof name === "string") return [name];
+    const { ref } = name;
+    const bound =
+        ref.includes(".") || parseTargetNameRef(ref) !== null
+            ? undefined
+            : readBinding(ctx, ref);
+    if (bound === undefined || bound.length < 2) {
+        const single = resolveNameRef(ctx, ref);
+        return single === undefined ? undefined : [single];
+    }
+    const names = new Set<string>();
+    for (let i = 0; i < bound.length; i++) {
+        const resolved = ctx.getCardName(bound[i]) ?? bound[i];
+        if (resolved !== "") names.add(resolved);
+    }
+    return names.size === 0 ? undefined : [...names];
+}
+
 /** The fixed `choiceId` an `optionChoice` Op (issue #849) hands to
  *  `requestOptionChoice`. It need not be author-supplied nor unique across Ops:
  *  `requestOptionChoice` folds the Op's checkpointed pre-order position
@@ -2081,11 +2109,20 @@ function toPermanentFilter(
     }
     let name: string | undefined;
     if (filter.name !== undefined) {
-        name =
-            typeof filter.name === "string"
-                ? filter.name
-                : resolveNameRef(ctx, filter.name.ref);
-        if (name === undefined) return UNMATCHABLE_FILTER;
+        const names = resolveFilterNames(ctx, filter.name);
+        if (names === undefined) return UNMATCHABLE_FILTER;
+        // Several names: one clause per name, each the whole filter with that
+        // literal name, ORed.
+        if (names.length > 1) {
+            const clauses = names
+                .map((n) => toPermanentFilter(ctx, { ...filter, name: n }))
+                .filter(
+                    (clause): clause is PermanentFilter =>
+                        clause !== UNMATCHABLE_FILTER && clause !== undefined
+                );
+            return clauses.length === 0 ? UNMATCHABLE_FILTER : { any: clauses };
+        }
+        name = names[0];
     }
     // issue #897 — the OR-across-fields clause list. A clause whose own name
     // ref is unresolvable matches nothing, so it drops OUT of the OR; an OR
@@ -2512,11 +2549,13 @@ function matchesCardFilter(
     // card shape carries no name, OR when the ref names an uncaptured binding
     // (the naming/choice Op was skipped, CR 608.2b).
     if (filter.name !== undefined) {
-        const wanted =
-            typeof filter.name === "string"
-                ? filter.name
-                : resolveNameRef(ctx, filter.name.ref);
-        if (wanted === undefined || card.name !== wanted) return false;
+        const wanted = resolveFilterNames(ctx, filter.name);
+        if (
+            wanted === undefined ||
+            card.name === undefined ||
+            !wanted.includes(card.name)
+        )
+            return false;
     }
     // CR 709.3a / 712.8c / 716.3a — "an instant or sorcery spell" is asked of
     // each spell the card can be cast as, not of its printed type line.
@@ -5747,31 +5786,36 @@ export const OP_EXECUTORS: {
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (playerId === undefined) return;
             const zoneList = op.fromZones;
+            const moved: string[] = [];
             for (let j = 0; j < zoneList.length; j++) {
                 const zone = zoneList[j];
+                // Never the library: the validator refuses it, since a
+                // library is searched through a `search-library` choice.
                 const cards =
                     zone === "hand"
                         ? ctx.getHandCards(playerId)
-                        : zone === "library"
-                          ? ctx.getLibraryCards(playerId)
-                          : zone === "graveyard"
-                            ? ctx.getGraveyardCards(playerId)
-                            : ctx.getExileCards(playerId);
-                // CR 701.23f — sweeping a library for a description searches
-                // it, so a narrowed searcher finds only among its top cards.
-                const looked =
-                    zone === "library"
-                        ? ctx.beginLibrarySearch(ctx.controller, playerId)
-                        : undefined;
+                        : zone === "graveyard"
+                          ? ctx.getGraveyardCards(playerId)
+                          : zone === "exile"
+                            ? ctx.getExileCards(playerId)
+                            : [];
                 for (let k = 0; k < cards.length; k++) {
                     const card = cards[k];
-                    if (looked !== undefined && !looked.includes(card.id)) {
-                        continue;
-                    }
                     if (matchesCardFilter(ctx, card, op.filter)) {
                         ctx.moveCardById(playerId, card.id, zone, op.to);
+                        moved.push(card.id);
                     }
                 }
+            }
+            // "Each card exiled this way": only the cards that ARRIVED in
+            // `to` (a CR 614 redirect may have sent some elsewhere), the
+            // whole-zone shape's `bindAll` contract; uncaptured when none did.
+            if (op.bindAll !== undefined) {
+                const arrived = new Set(
+                    movableZoneCardIds(ctx, playerId, op.to)
+                );
+                const bound = moved.filter((id) => arrived.has(id));
+                if (bound.length > 0) ctx.noteChoice(op.bindAll, bound);
             }
             return;
         }

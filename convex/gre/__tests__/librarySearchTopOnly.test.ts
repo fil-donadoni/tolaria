@@ -251,7 +251,7 @@ describe("searches before one shuffle are one search (CR 701.23h)", () => {
             );
         }));
 
-    it("Haunting Echoes finds copies only among the same four cards", () => {
+    it("Haunting Echoes searches once, among the top four cards only", () => {
         const giant = getCardByName("Hill Giant").id;
         const state = board();
         const inZone = (
@@ -282,6 +282,19 @@ describe("searches before one shuffle are one search (CR 701.23h)", () => {
             { type: "player", id: "p1" },
         ]);
         resolveTopOfStack(state);
+        // One search over both exiled names, narrowed to the top four: the
+        // Giant and the second Bears below them are never offered.
+        const head = state.pendingChoices![0];
+        expect(head.kind).toBe("search-library");
+        expect(head.searchTopCount).toBe(4);
+        expect(head.candidateIds).toEqual(["p1-l1"]);
+        applyPendingChoiceSubmit(state, {
+            playerId: "p2",
+            stackItemId: head.stackItemId,
+            step: head.step,
+            choiceId: head.choiceId,
+            cardInstanceIds: ["p1-l1"],
+        });
         expect(state.players[0].exile.map((c) => c.id).sort()).toEqual([
             "g1",
             "g2",
