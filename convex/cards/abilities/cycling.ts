@@ -258,7 +258,7 @@ function typeParameterCardFilter(
  *  tutor-to-hand composition (`choice`/search-library → `reveal` → `moveZone`
  *  → `libraryLook` shuffle), with `count: { min: 0, max: 1 }` because a
  *  player may always fail to find (CR 701.23b) and the library is still
- *  looked at and shuffled when nothing matches (CR 401.4 / 701.19a). */
+ *  looked at and shuffled when nothing matches (CR 701.23a, 701.24a). */
 export function typecyclingAbility(
     cost: ManaCost,
     type: string | KeywordTypeParameter,
@@ -275,7 +275,7 @@ export function typecyclingAbility(
         cost: { mana: cost },
         oracleText: `${keyword} ${label} (${reminder})`,
         effects: [
-            // CR 701.23a / 401.4 — a genuine library search: the whole library
+            // CR 701.23a — a genuine library search: the whole library
             // is looked at, so the choice is raised even with no legal hit.
             {
                 op: "choice",
