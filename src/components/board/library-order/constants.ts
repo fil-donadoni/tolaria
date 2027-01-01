@@ -38,16 +38,31 @@ export const DECK_BACKS = 4;
 /** px each card-back peeks to the right of the one behind it. */
 export const DECK_STEP = 16;
 
+/** Past the old desktop size the fan's own steps grow with the card, so a
+ *  bigger card shows the same share of itself. 1 on a phone. */
+export function fanScale(cardW: number): number {
+    return Math.max(1, cardW / CARD_W);
+}
+
 /** Deck mock footprint at a given (possibly responsive, issue #1765) card
  *  width. `layout.ts` and the picker call this directly to compute strip
  *  geometry without mounting React. */
 export function deckWidthFor(cardW: number): number {
-    return cardW + DECK_STEP * (DECK_BACKS - 1);
+    return cardW + DECK_STEP * fanScale(cardW) * (DECK_BACKS - 1);
 }
 
 /** Everything a landscape phone spends around a card's height: the Focused
  *  Choice's header and footer, the zone labels and the drag lift. */
 const SHORT_VIEWPORT_CHROME_Y = 250;
+
+/** PROTOTYPE (issue #15260): on a desktop the cards are as wide as the opening
+ *  hand's (seven in a row, 15rem at most), where the height allows. */
+export function largeTileWidthAt(viewportW: number, viewportH: number): number {
+    return Math.max(
+        CARD_W,
+        Math.floor(Math.min(240, (viewportW - 96) / 7, (viewportH - 440) / 1.4))
+    );
+}
 
 /** The tile width a viewport HEIGHT leaves room for: `CARD_W`, less where a
  *  phone held sideways would crop the card, never under `MIN_CARD_W`. */

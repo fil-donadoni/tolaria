@@ -14,12 +14,14 @@ export type Variant = (typeof VARIANTS)[number]["key"];
 export const SCENES = [
     { key: "keep", name: "Keep or mulligan" },
     { key: "bottom", name: "Mulligan bottoming" },
-    { key: "order", name: "Ordering" },
+    { key: "order", name: "Arrange the top (Ponder)" },
     { key: "kicker", name: "One kicker" },
     { key: "offspring", name: "One offspring" },
     { key: "costs", name: "Several costs and X" },
     { key: "kickers", name: "Two kickers (Cetavolver)" },
     { key: "modes", name: "Choose three (Mystic Confluence)" },
+    { key: "scry", name: "Scry 3" },
+    { key: "surveil", name: "Surveil 2 (key S)" },
 ] as const;
 export type Scene = (typeof SCENES)[number]["key"];
 

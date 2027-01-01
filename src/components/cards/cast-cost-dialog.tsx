@@ -1,5 +1,6 @@
 // surface-form: focused-choice
 import { useState } from "react";
+import { HOTKEYS } from "~/lib/hotkeys";
 import type { CostLine } from "~/components/ui/focused-choice-prototype/cost-line";
 import { isPaid } from "~/components/ui/focused-choice-prototype/cost-line";
 import CostsATiles from "~/components/ui/focused-choice-prototype/costs-a-tiles";
@@ -382,6 +383,7 @@ export default function CastCostDialog({
                     single && {
                         label: "Cast",
                         hint: `Without ${single.label.split(" ")[0].toLowerCase()}`,
+                        keycap: HOTKEYS.skip,
                         onClick: () => submit(undefined, false),
                     }
                 }

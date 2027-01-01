@@ -67,6 +67,9 @@ const MODES = [
     { id: "draw", label: "Draw", oracleText: "Draw a card." },
 ];
 const noop = () => {};
+/** Prints what the cast dialog would submit. */
+const logPayment = (v: unknown) =>
+    console.log("[proto] cast", JSON.stringify(v));
 
 function SceneBody() {
     const scene = useProto()?.scene;
@@ -107,9 +110,29 @@ function SceneBody() {
         case "order":
             return (
                 <LibraryOrderPicker
-                    lookedAt={SCRY}
+                    lookedAt={SCRY.slice(0, 3)}
+                    destination="none"
+                    prompt="Order the top of your library"
+                    submitting={false}
+                    onConfirm={noop}
+                />
+            );
+        case "scry":
+            return (
+                <LibraryOrderPicker
+                    lookedAt={SCRY.slice(0, 3)}
                     destination="library-bottom"
-                    prompt="Scry 4. Keep cards on top or send them to the bottom, in any order."
+                    prompt="Scry — drag cards to keep on top or send to the bottom, then order the top."
+                    submitting={false}
+                    onConfirm={noop}
+                />
+            );
+        case "surveil":
+            return (
+                <LibraryOrderPicker
+                    lookedAt={SCRY.slice(1, 3)}
+                    destination="graveyard"
+                    prompt="Surveil — drag cards to keep on top or put into your graveyard, then order the top."
                     submitting={false}
                     onConfirm={noop}
                 />
@@ -128,7 +151,7 @@ function SceneBody() {
                             multi: false,
                         },
                     ]}
-                    onConfirm={noop}
+                    onConfirm={logPayment}
                     onCancel={noop}
                 />
             );
@@ -146,7 +169,7 @@ function SceneBody() {
                             multi: false,
                         },
                     ]}
-                    onConfirm={noop}
+                    onConfirm={logPayment}
                     onCancel={noop}
                 />
             );
@@ -170,7 +193,7 @@ function SceneBody() {
                         },
                     ]}
                     buyback
-                    onConfirm={noop}
+                    onConfirm={logPayment}
                     onCancel={noop}
                 />
             );
@@ -195,7 +218,7 @@ function SceneBody() {
                             effect: "It enters with a +1/+1 counter on it and with trample.",
                         },
                     ]}
-                    onConfirm={noop}
+                    onConfirm={logPayment}
                     onCancel={noop}
                 />
             );

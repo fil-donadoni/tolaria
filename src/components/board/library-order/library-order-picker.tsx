@@ -44,14 +44,21 @@ import {
 } from "~/lib/reorder-strip-width";
 import OrderCard from "./order-card";
 import DeckMock from "./deck-mock";
+import { useProtoVariant } from "~/components/ui/focused-choice-prototype/proto-store";
+import ZoneSlot from "~/components/ui/focused-choice-prototype/zone-slot";
 import {
+    CARD_W,
     naturalTileWidthAt,
     MIN_CARD_W,
     cardHeightFor,
     deckWidthFor,
+    BOTTOM_OVERLAP,
+    LIB_OVERLAP,
     LIFT,
     DRAG_START_PX,
     REVEAL,
+    fanScale,
+    largeTileWidthAt,
 } from "./constants";
 import { computeLayout, insertionIndex, type Zone } from "./layout";
 import { useEdgeAutoScroll } from "./useEdgeAutoScroll";
@@ -64,6 +71,8 @@ import { focusedChoiceHeading } from "~/lib/focused-choice";
 type ZoneMeta = {
     title: string;
     hint: string;
+    /** Where its cards go, as the Done button says it. */
+    words: string;
     icon: "library" | "hand" | "graveyard" | "battlefield";
 };
 
@@ -99,18 +108,21 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
 
 const META_LIBRARY_TOP: ZoneMeta = {
     title: "Top of library",
-    hint: "rightmost = topmost",
+    hint: "1 is drawn first",
     icon: "library",
+    words: "on top",
 };
 const META_LIBRARY_BOTTOM: ZoneMeta = {
     title: "Bottom of library",
-    hint: "ordered — first here ends up deepest",
+    hint: "leftmost ends up deepest",
     icon: "library",
+    words: "on the bottom",
 };
 const META_HAND: ZoneMeta = {
     title: "Your hand",
     hint: "cards you keep",
     icon: "hand",
+    words: "in hand",
 };
 /** `keepTo: "library-top"` chrome (issue #2070, Thassa's Oracle) — the
  *  "distribute" mode's keep pile when the kept card(s) go back on top of the
@@ -121,6 +133,7 @@ const META_LIBRARY_TOP_KEEP: ZoneMeta = {
     title: "Top of library",
     hint: "cards you keep",
     icon: "library",
+    words: "on top",
 };
 /** `keepTo: "battlefield"` chrome (issue #3249, Aang, at the Crossroads) — the
  *  keep pile when the kept card is PUT onto the battlefield, never cast. */
@@ -128,16 +141,19 @@ const META_BATTLEFIELD_KEEP: ZoneMeta = {
     title: "Battlefield",
     hint: "put onto the battlefield",
     icon: "battlefield",
+    words: "onto the battlefield",
 };
 const META_HAND_POOL: ZoneMeta = {
     title: "Your hand",
     hint: "source pool",
     icon: "hand",
+    words: "in hand",
 };
 const META_GRAVEYARD: ZoneMeta = {
     title: "Graveyard",
-    hint: "discarded / milled",
+    hint: "leaves the library",
     icon: "graveyard",
+    words: "to the graveyard",
 };
 /** `graveyardOrder` chrome (CR 404.3, issue #9554) — the one zone of the
  *  order-only strip when the cards being arranged sit on top of a graveyard. */
@@ -145,12 +161,40 @@ const META_GRAVEYARD_TOP: ZoneMeta = {
     title: "Top of graveyard",
     hint: "rightmost = topmost",
     icon: "graveyard",
+    words: "to the graveyard",
 };
 const META_EXILE: ZoneMeta = {
     title: "Exile",
     hint: "removed from the game",
     icon: "graveyard",
+    words: "to exile",
 };
+
+/** PROTOTYPE (issue #15260): the desktop card width for `count` cards, or null
+ *  on a phone. Fits the widest split, so it never changes while cards move. */
+function largeStripCardWidth(
+    count: number,
+    zones: { hasSecond: boolean; detached: boolean; detachRight: boolean },
+    viewportW: number,
+    viewportH: number
+): number | null {
+    if (libraryStripShrinksAt(viewportW) || viewportH <= 500) return null;
+    const widthOf = (second: number, w: number) =>
+        computeLayout(
+            second,
+            count - second,
+            zones.hasSecond,
+            zones.detached,
+            zones.detachRight,
+            w
+        ).stripW;
+    return fitTileWidth({
+        stripWidthAt: (w) => Math.max(widthOf(0, w), widthOf(count, w)),
+        naturalTileW: largeTileWidthAt(viewportW, viewportH),
+        minTileW: CARD_W,
+        availableWidth: viewportW - 120,
+    });
+}
 
 export type LookedAtCard = { instanceId: string; defId: string };
 
@@ -405,8 +449,24 @@ export default function LibraryOrderPicker({
     // edge auto-scroll (below) carry a large reorder. Only a phone fits: in
     // portrait by width, in landscape by height (`naturalTileWidthAt`).
     const viewportW = useViewportWidth();
-    const naturalCardW = naturalTileWidthAt(useViewportHeight());
-    const cardW = useMemo(
+    const viewportH = useViewportHeight();
+    const naturalCardW = naturalTileWidthAt(viewportH);
+    // PROTOTYPE (issue #15260): the larger desktop strip and its zone aids.
+    const proto = useProtoVariant() === "C";
+    const count = lookedAt.length;
+    const largeCardW = useMemo(
+        () =>
+            proto
+                ? largeStripCardWidth(
+                      count,
+                      { hasSecond, detached, detachRight },
+                      viewportW,
+                      viewportH
+                  )
+                : null,
+        [proto, count, hasSecond, detached, detachRight, viewportW, viewportH]
+    );
+    const fittedCardW = useMemo(
         () =>
             !libraryStripShrinksAt(viewportW)
                 ? naturalCardW
@@ -434,7 +494,9 @@ export default function LibraryOrderPicker({
             naturalCardW,
         ]
     );
+    const cardW = largeCardW ?? fittedCardW;
     const cardH = cardHeightFor(cardW);
+    const labelsInStrip = largeCardW !== null;
 
     // ---- Live drop resolution (pure; recomputed each render while dragging) ----
     const view = useMemo(() => {
@@ -801,6 +863,9 @@ export default function LibraryOrderPicker({
             }
             confirm={{
                 label: "Done",
+                hint: hasSecond
+                    ? `${top.length} ${rightMeta.words}, ${second.length} ${leftMeta?.words}`
+                    : undefined,
                 onClick: handleConfirm,
                 disabled: confirmDisabled,
             }}
@@ -809,14 +874,16 @@ export default function LibraryOrderPicker({
                 {/* Zone labels ABOVE the strip (phase 2, winner A): every zone
                     declares name + ordering hint + icon before you drag. The
                     right zone is the accent one when it's YOURS (hand). */}
-                <div className="flex items-start justify-between gap-4 px-2">
-                    {leftMeta ? (
-                        <ZoneLabel meta={leftMeta} accent={false} />
-                    ) : (
-                        <span />
-                    )}
-                    <ZoneLabel meta={rightMeta} accent={detachRight} />
-                </div>
+                {!labelsInStrip && (
+                    <div className="flex items-start justify-between gap-4 px-2">
+                        {leftMeta ? (
+                            <ZoneLabel meta={leftMeta} accent={false} />
+                        ) : (
+                            <span />
+                        )}
+                        <ZoneLabel meta={rightMeta} accent={detachRight} />
+                    </div>
+                )}
 
                 {/* overflow-x-auto (issue #1765): the strip shrinks its tile
                     width to fit first (`fitTileWidth`), but a strip that still
@@ -846,7 +913,7 @@ export default function LibraryOrderPicker({
                 >
                     <div
                         ref={containerRef}
-                        className="relative shrink-0 touch-none select-none"
+                        className={`relative shrink-0 touch-none select-none ${labelsInStrip ? "mt-14" : ""}`}
                         style={{
                             width: view.layout.stripW,
                             height: containerH,
@@ -856,6 +923,40 @@ export default function LibraryOrderPicker({
                         onPointerCancel={onPointerUp}
                         onLostPointerCapture={onLostPointerCapture}
                     >
+                        {/* Each label stands on its own zone and moves with it. */}
+                        {labelsInStrip && (
+                            <div className="pointer-events-none absolute inset-x-0 bottom-full mb-2">
+                                {leftMeta && (
+                                    <div
+                                        className="absolute bottom-0"
+                                        style={{
+                                            left: view.layout.secondStart,
+                                        }}
+                                    >
+                                        <ZoneLabel
+                                            meta={leftMeta}
+                                            accent={false}
+                                        />
+                                    </div>
+                                )}
+                                <div
+                                    className="absolute bottom-0"
+                                    style={{
+                                        left:
+                                            view.layout.topStart +
+                                            (detachRight
+                                                ? 0
+                                                : LIB_OVERLAP *
+                                                  fanScale(cardW)),
+                                    }}
+                                >
+                                    <ZoneLabel
+                                        meta={rightMeta}
+                                        accent={detachRight}
+                                    />
+                                </div>
+                            </div>
+                        )}
                         {detached && (
                             <div
                                 className="absolute rounded-xl border-2 border-dashed border-secondary-accent/60 bg-secondary-accent/5"
@@ -879,7 +980,10 @@ export default function LibraryOrderPicker({
                                     top: LIFT - 6,
                                     width:
                                         Math.max(
-                                            (top.length - 1) * REVEAL + cardW,
+                                            (top.length - 1) *
+                                                REVEAL *
+                                                fanScale(cardW) +
+                                                cardW,
                                             cardW
                                         ) + 20,
                                     height: cardH + 12,
@@ -888,6 +992,34 @@ export default function LibraryOrderPicker({
                             />
                         )}
 
+                        {proto && hasSecond && second.length === 0 && (
+                            <ZoneSlot
+                                left={view.layout.secondStart}
+                                top={LIFT}
+                                width={cardW}
+                                height={cardH}
+                                hidden={
+                                    detached
+                                        ? 0
+                                        : BOTTOM_OVERLAP * fanScale(cardW)
+                                }
+                                side="left"
+                            />
+                        )}
+                        {proto && top.length === 0 && (
+                            <ZoneSlot
+                                left={view.layout.topStart}
+                                top={LIFT}
+                                width={cardW}
+                                height={cardH}
+                                hidden={
+                                    detachRight
+                                        ? 0
+                                        : LIB_OVERLAP * fanScale(cardW)
+                                }
+                                side="right"
+                            />
+                        )}
                         {!graveyardOrder && (
                             <div
                                 className="absolute"
@@ -959,6 +1091,14 @@ export default function LibraryOrderPicker({
                                         cardW={cardW}
                                         cardH={cardH}
                                     />
+                                    {proto &&
+                                        rightMeta === META_LIBRARY_TOP &&
+                                        top.includes(c.instanceId) && (
+                                            <span className="pointer-events-none absolute top-1 left-1 flex size-6 items-center justify-center rounded-round bg-background type-body text-text shadow-raised">
+                                                {top.length -
+                                                    top.indexOf(c.instanceId)}
+                                            </span>
+                                        )}
                                 </div>
                             );
                         })}

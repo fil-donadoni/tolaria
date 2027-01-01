@@ -1987,6 +1987,7 @@
     min-height: 0;
     width: 100%;
     max-width: 96rem;
+    margin-inline: auto;
     align-items: center;
 }
 .opening-hand-card {

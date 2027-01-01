@@ -9,6 +9,7 @@ import {
     GAP_DETACHED,
     LIB_OVERLAP,
     deckWidthFor,
+    fanScale,
 } from "./constants";
 
 export type Zone = "second" | "top";
@@ -32,7 +33,7 @@ export type StripLayout = {
 /** Visual width of a `n`-card overlapped fan at tile width `cardW` (0 for an
  *  empty fan). */
 function zoneWidth(n: number, cardW: number): number {
-    return n <= 0 ? 0 : (n - 1) * REVEAL + cardW;
+    return n <= 0 ? 0 : (n - 1) * REVEAL * fanScale(cardW) + cardW;
 }
 
 export function computeLayout(
@@ -55,7 +56,11 @@ export function computeLayout(
     const secondSlotW = hasSecond
         ? Math.max(zoneWidth(secondCount, cardW), cardW)
         : 0;
-    const gapL = hasSecond ? (detached ? GAP_DETACHED : -BOTTOM_OVERLAP) : 0;
+    const gapL = hasSecond
+        ? detached
+            ? GAP_DETACHED
+            : -BOTTOM_OVERLAP * fanScale(cardW)
+        : 0;
     const libStart = secondSlotW + gapL;
     const deckW = deckWidthFor(cardW);
     const libCenter = libStart + deckW / 2;
@@ -63,12 +68,12 @@ export function computeLayout(
     // the right zone is detached (distribute HAND).
     const topStart = detachRight
         ? libStart + deckW + GAP_DETACHED
-        : libStart + deckW - LIB_OVERLAP;
+        : libStart + deckW - LIB_OVERLAP * fanScale(cardW);
     const stripW = topStart + Math.max(zoneWidth(topCount, cardW), cardW);
 
     const center = (zone: Zone, index: number): number => {
         const start = zone === "second" ? secondStart : topStart;
-        return start + index * REVEAL + cardW / 2;
+        return start + index * REVEAL * fanScale(cardW) + cardW / 2;
     };
 
     return {

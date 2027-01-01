@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { Dialog, DialogContent } from "~/components/ui/dialog";
 import { FocusedChoiceProvider } from "~/components/ui/focused-choice-context";
 import { useFocusedChoiceConfirmHotkey } from "~/hooks/useFocusedChoiceConfirmHotkey";
+import { useSkipHotkey } from "~/hooks/useSkipHotkey";
 import type { LayoutProps } from "./layout-props";
 import VariantABar from "./variant-a-bar";
 import VariantBColumn from "./variant-b-column";
@@ -20,6 +21,10 @@ export default function ProtoFocusedChoice({
 }) {
     const titleRef = useRef<HTMLHeadingElement>(null);
     useFocusedChoiceConfirmHotkey(!collapsed, props.confirm);
+    const alt = props.alternative;
+    useSkipHotkey(
+        !collapsed && alt?.keycap && !alt.disabled ? alt.onClick : null
+    );
     const Layout = LAYOUT[variant];
     return (
         <Dialog open={!collapsed}>

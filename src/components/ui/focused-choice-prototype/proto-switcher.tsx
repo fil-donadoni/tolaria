@@ -16,7 +16,7 @@ export default function ProtoSwitcher() {
             const i = VARIANTS.findIndex((v) => v.key === proto.variant);
             const step =
                 e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-            const scene = SCENES[Number(e.key) - 1];
+            const scene = e.key === "s" ? SCENES[9] : SCENES[Number(e.key) - 1];
             if (step)
                 setProto({
                     ...proto,
@@ -67,7 +67,7 @@ export default function ProtoSwitcher() {
                         }
                         className={`${CELL} ${s.key === proto.scene ? "bg-fuchsia-400 text-black" : ""}`}
                     >
-                        {i + 1}
+                        {i < 9 ? i + 1 : "S"}
                     </button>
                 ))}
         </div>
