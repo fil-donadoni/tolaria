@@ -258,6 +258,9 @@ const NEUTRAL_ROWS = [
     "animate",
     "attach",
     "becomeCopy",
+    // issue #15477 — a NEW Op, not a re-signed one: the one script it
+    // completes is Mages' Contest's, unparsed before it.
+    "bidLife",
     "captureBinding",
     "chooseCreatureType",
     "chooseLandType",
