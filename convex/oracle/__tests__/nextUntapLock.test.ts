@@ -288,3 +288,117 @@ describe("its controller's next untap step — refusals (fail-closed)", () => {
         ).toBe("unparsed");
     });
 });
+
+// CR 608.2c — "Tap target creature. It doesn't untap during its controller's
+// next untap step.": the lock's "It" is the target the sentence before it
+// announced, whether or not the tap found that creature already tapped.
+const TAKE_INTO_CUSTODY = oracleCard({
+    oracleId: "5e5f92b3-204b-42a3-b86f-8e2a1d263d1d",
+    name: "Take into Custody",
+    manaCost: "{U}",
+    typeLine: "Instant",
+    oracleText:
+        "Tap target creature. It doesn't untap during its controller's next untap step.",
+});
+
+const CHILLBRINGER = oracleCard({
+    oracleId: "604d2a0e-224c-4a7b-aabf-033e7dcee3f2",
+    name: "Chillbringer",
+    manaCost: "{4}{U}",
+    typeLine: "Creature — Elemental",
+    power: "3",
+    toughness: "3",
+    oracleText:
+        "Flying\nWhen this creature enters, tap target creature an opponent controls. It doesn't untap during its controller's next untap step.",
+});
+
+describe("the announced target's pronoun, its controller's next untap step (CR 502.3, CR 608.2c)", () => {
+    it("Take into Custody — a spell", () => {
+        const result = compileCard(TAKE_INTO_CUSTODY);
+        expect(result.state).toBe("ready");
+        if (result.state !== "ready") return;
+        expect(sortKeys(result.definition)).toEqual(
+            sortKeys({
+                name: "Take into Custody",
+                types: ["Instant"],
+                manaCost: { U: 1 },
+                oracleText: TAKE_INTO_CUSTODY.oracleText,
+                targetRequirement: { type: "Creature", count: 1 },
+                effects: [
+                    { op: "tapUntap", action: "tap", target: { target: 0 } },
+                    { op: "skipNextUntap", target: { target: 0 } },
+                ],
+            })
+        );
+    });
+
+    it("Chillbringer — an enters trigger", () => {
+        const result = compileCard(CHILLBRINGER);
+        expect(result.state).toBe("ready");
+        if (result.state !== "ready") return;
+        const text =
+            "When this creature enters, tap target creature an opponent controls. It doesn't untap during its controller's next untap step.";
+        expect(sortKeys(result.definition)).toEqual(
+            sortKeys({
+                name: "Chillbringer",
+                types: ["Creature"],
+                subtypes: ["Elemental"],
+                manaCost: { X: 4, U: 1 },
+                power: 3,
+                toughness: 3,
+                oracleText: CHILLBRINGER.oracleText,
+                staticAbilities: ["flying"],
+                triggerDescriptors: [
+                    {
+                        id: "chillbringer-trigger",
+                        oracleText: text,
+                        head: { kind: "entered", scope: "self" },
+                        targetRequirement: {
+                            type: "Creature",
+                            count: 1,
+                            controller: "opponent",
+                        },
+                        effects: [
+                            {
+                                op: "tapUntap",
+                                action: "tap",
+                                target: { target: 0 },
+                            },
+                            { op: "skipNextUntap", target: { target: 0 } },
+                        ],
+                    },
+                ],
+            })
+        );
+    });
+});
+
+describe("the announced target's pronoun — refusals (fail-closed)", () => {
+    const spell = (text: string) =>
+        compileCard(oracleCard({ typeLine: "Instant", oracleText: text }))
+            .state;
+
+    it("two announced targets before the pronoun", () => {
+        expect(
+            spell(
+                "Tap two target creatures. It doesn't untap during its controller's next untap step."
+            )
+        ).toBe("unparsed");
+    });
+
+    it("a target that left the battlefield before the pronoun", () => {
+        expect(
+            spell(
+                "Return target creature to its owner's hand. It doesn't untap during its controller's next untap step."
+            )
+        ).toBe("unparsed");
+    });
+
+    it("the pronoun with the source's step owner", () => {
+        expect(
+            spell(
+                "Tap target creature. It doesn't untap during your next untap step."
+            )
+        ).toBe("unparsed");
+    });
+});
