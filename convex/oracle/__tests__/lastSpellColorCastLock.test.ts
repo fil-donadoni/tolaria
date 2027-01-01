@@ -29,6 +29,7 @@ import { counterspell } from "../../cards/sets/lea/blue.cards";
 import { emitSpellCastEvent, type GameState } from "../../gre/state";
 import { advancePhase } from "../../gre/phases";
 import { compactState, expandState } from "../../gre/serialize";
+import { projectPublicState } from "../../gameProjections";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
@@ -149,7 +150,8 @@ describe("last-spell colour lock — the cast gate (CR 601.3, 105.2)", () => {
     function gate(
         last: Color[] | undefined,
         spellCardId: string,
-        casterId = "p2"
+        casterId = "p2",
+        viaProjection = false
     ) {
         return withTemporaryDefinition(maze(), () => {
             const state = makeState({
@@ -176,7 +178,11 @@ describe("last-spell colour lock — the cast gate (CR 601.3, 105.2)", () => {
                 ownerId: casterId,
                 zone: "hand",
             });
-            return castProhibitionReason(casterId, spell, state);
+            // The client's cast gate reads the projected state (ADR 0074).
+            const view = viaProjection
+                ? (projectPublicState(state, 1, casterId) as never)
+                : state;
+            return castProhibitionReason(casterId, spell, view);
         });
     }
 
@@ -194,6 +200,9 @@ describe("last-spell colour lock — the cast gate (CR 601.3, 105.2)", () => {
     });
     it("allows everything before any spell this turn", () => {
         expect(gate(undefined, lightningBolt().id)).toBeUndefined();
+    });
+    it("the record survives the wire projection: the client's gate forbids too", () => {
+        expect(gate(["R"], lightningBolt().id, "p2", true)).toBe(LOCK_TEXT);
     });
     it("never forbids a colourless spell", () => {
         // Mana Vault: a colourless artifact spell.
