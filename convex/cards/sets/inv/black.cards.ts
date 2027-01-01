@@ -20,8 +20,8 @@
 //     Annihilate, Phyrexian Reaper, Phyrexian Slayer, Phyrexian Delver, and
 //     Plague Spitter's dies-half moved from `resolve()` to `effects[]` as the
 //     Op vocabulary caught up — `destroy.cantBeRegenerated`, `$event.<field>`
-//     reads for `BLOCKERS_CONFIRMED.blockerId` (ADR 0049, issue #865),
-//     `moveZone`'s `bind` + `ref.manaValue` snapshot (issue #680), and
+//     reads for `BLOCKERS_CONFIRMED.blockerId` (ADR 0049),
+//     `moveZone`'s `bind` + `ref.manaValue` snapshot, and
 //     `diedTrigger`'s `effects?` support all shipped since this tranche's
 //     original authoring. Spreading Plague and Tsabo's Assassin stay
 //     `resolve()`, each with a recorded justification — both hit the SAME
@@ -38,19 +38,19 @@
 //         capability cluster (#1066); Do or Die is a pile-division card and
 //         is NOT emitted here at all (owned by its own cluster's colour file).
 //         Phyrexian Infiltrator (the set's one exchange-control card,
-//         issue #1068) similarly ships below, outside this 38-card tally,
+//         ) similarly ships below, outside this 38-card tally,
 //         once the control-exchange capability landed (no longer a stub).
-//       - Desperate Research shipped below (issue #1085 — the `nameCard` +
+//       - Desperate Research shipped below (the `nameCard` +
 //         `digMatchingToHand` Ops it surfaced are now implemented).
-//       - Twilight's Call shipped below (issue #2146 — the CR 601.3c
+//       - Twilight's Call shipped below (the CR 601.3c
 //         `flashSurcharge` rider).
 //       - Defiling Tears → tracked-by #3720 (a plain DSL ship: every
 //         clause is covered by shipped Ops, see its stub).
-//       - Tsabo's Decree shipped below (issue #3721 — the resolution-time
+//       - Tsabo's Decree shipped below (the resolution-time
 //         `chooseCreatureType` Op and the `{ ref }` form of
 //         `EffectCardFilter.subtype`; the hand-side bulk discard it also
 //         waited on is `discard { player, filter }`, #2713).
-//       - Yawgmoth's Agenda is compiled from its Oracle text (issue #14064):
+//       - Yawgmoth's Agenda is compiled from its Oracle text (ADR 0093 graveyard play):
 //         the spell-count cap, the graveyard play permission (ADR 0093) and
 //         the card-only graveyard exile.
 // ═════════════════════════════════════════════════════════════════════════════
