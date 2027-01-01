@@ -1,11 +1,11 @@
 // Bot-driver coverage for the pile-division divide-then-choose family (ADR
 // 0053, issue #1067). The class-level guard (`bot-action-dispatch.test.ts`)
-// proves `botActionRealisation` routes every "resolution-choice" BotAction to
-// the executor; this file proves the vs-AI/solo path actually REACHES that
-// point without stalling for BOTH roles a pile card can hand the bot — the
-// DIVIDER (a `divide-piles` choice) and the CHOOSER (a `pick-pile` choice) —
-// using a real pile card (Fact or Fiction) through the full
-// project → buildBotView → decideBotAction → chooseResolution path.
+// proves `botActionRealisation` routes every BotAction; this file proves the
+// vs-AI/solo path never stalls for BOTH roles a pile card can hand the bot —
+// the DIVIDER (a `divide-piles` choice) and the CHOOSER (a `pick-pile`
+// choice) — using a real pile card (Fact or Fiction): both are search nodes
+// (project → buildBotView → decideBotAction → search-choice), and the
+// search's own answer is a legal submission that advances the resolution.
 
 import { describe, expect, it } from "vitest";
 import { getCardByName } from "@convex/cards";
@@ -15,13 +15,22 @@ import {
     makeState,
     pushSpell,
 } from "@convex/cards/__tests__/setup.helper";
-import { resolveTopOfStack } from "@convex/gre/state";
+import { resolveTopOfStack, type GameState } from "@convex/gre/state";
+import { choiceCandidates } from "@convex/gre/ai/choiceCandidates";
 import { applyPendingChoiceSubmit } from "@convex/gre/pendingChoiceSubmit";
 import { projectPublicState } from "@convex/gameProjections";
 import { buildBotView } from "../bot-view";
 import { decideBotAction } from "../brain";
 
 const factOrFiction = getCardByName("Fact or Fiction");
+
+/** The first answer the search opens at the head choice. */
+function searchAnswer(state: GameState): string[] {
+    const [first] = choiceCandidates(state, state.pendingChoices![0]!);
+    if (first?.move.kind !== "resolution-choice")
+        throw new Error("no resolution-choice candidate");
+    return first.move.cardInstanceIds;
+}
 
 describe("Pile division bot dispatch (ADR 0053, issue #1067)", () => {
     it("the bot as DIVIDER produces a legal divide-piles submission (never stalls)", () => {
@@ -48,18 +57,15 @@ describe("Pile division bot dispatch (ADR 0053, issue #1067)", () => {
 
         const projected = projectPublicState(state, 1, "p2");
         const view = buildBotView(projected, "p2");
-        const action = decideBotAction(view);
-        // A legal-default, non-"none" action — the game keeps advancing.
-        expect(action.kind).toBe("resolution-choice");
-        if (action.kind !== "resolution-choice") throw new Error("unreachable");
-        // ADR 0016 minimal-legal default: an empty pile A is always legal
-        // (count.min === 0).
+        // The split is an in-tree node (issue #15567): the search answers it.
+        expect(decideBotAction(view).kind).toBe("search-choice");
+        const answer = searchAnswer(state);
         applyPendingChoiceSubmit(state, {
             playerId: "p2",
             stackItemId: state.pendingChoices![0].stackItemId,
             step: state.pendingChoices![0].step,
             choiceId: state.pendingChoices![0].choiceId,
-            cardInstanceIds: action.cardInstanceIds,
+            cardInstanceIds: answer,
         });
         // Progressed to the next choice (pick-pile, owed to the opponent) —
         // not stalled.
@@ -98,11 +104,10 @@ describe("Pile division bot dispatch (ADR 0053, issue #1067)", () => {
 
         const projected = projectPublicState(state, 1, "p2");
         const view = buildBotView(projected, "p2");
-        const action = decideBotAction(view);
-        expect(action.kind).toBe("resolution-choice");
-        if (action.kind !== "resolution-choice") throw new Error("unreachable");
-        expect(action.cardInstanceIds).toHaveLength(1);
-        expect(["A", "B"]).toContain(action.cardInstanceIds[0]);
+        expect(decideBotAction(view).kind).toBe("search-choice");
+        const answer = searchAnswer(state);
+        expect(answer).toHaveLength(1);
+        expect(["A", "B"]).toContain(answer[0]);
 
         const pick = state.pendingChoices![0];
         applyPendingChoiceSubmit(state, {
@@ -110,7 +115,7 @@ describe("Pile division bot dispatch (ADR 0053, issue #1067)", () => {
             stackItemId: pick.stackItemId,
             step: pick.step,
             choiceId: pick.choiceId,
-            cardInstanceIds: action.cardInstanceIds,
+            cardInstanceIds: answer,
         });
         // Resolution completed — no more pending choices, game advances.
         expect(state.pendingChoices ?? []).toHaveLength(0);

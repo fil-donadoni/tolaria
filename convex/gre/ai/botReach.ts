@@ -318,6 +318,9 @@ function battlefieldForEaches(
     if (withSpell) {
         visit(def.effects);
         visit(def.modes);
+        // A `resolve()` card's script is its `aiEffects` shadow: the one the
+        // Bot values it by, so the one its sweep is posed from.
+        if (def.effects === undefined) visit(def.aiEffects);
     }
     extraRoots.forEach(visit);
     return found;
@@ -908,6 +911,10 @@ type PoseWindow =
  *  an outcome-equal result and takes it at the opponent's end step. */
 function isInstantSpeedCard(def: CardDefinition): boolean {
     if (def.types.includes("Instant")) return true;
+    // CR 601.3c — "you may cast this spell as though it had flash if you pay
+    // {N} more": the surcharge buys the same windows, and the position's
+    // spare lands pay it.
+    if (def.flashSurcharge !== undefined) return true;
     return (
         !def.types.includes("Sorcery") &&
         (def.staticAbilities ?? []).includes("flash")
