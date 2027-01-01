@@ -2534,6 +2534,18 @@ function lowerHostClause(
         clause.kind === "set-characteristics"
             ? { filter: clause.filter }
             : { appliesTo: "host" as const };
+    // CR 611.3a — a host-colour gate ("As long as enchanted permanent is red
+    // or green, …") rides the one effect kind that carries it.
+    const hostColors =
+        clause.kind === "enchanted-host" ? clause.hostColors : undefined;
+    if (
+        hostColors !== undefined &&
+        clause.effects.some((effect) => effect.kind !== "triggered-grant")
+    )
+        return {
+            ok: false,
+            reason: "a host-colour gate on an effect other than a triggered grant",
+        };
     const effects: CompiledStaticEffect[] = [];
     const keywords: { ability: string; status: string }[] = [];
     const quotedAbilities: {
@@ -2603,6 +2615,14 @@ function lowerHostClause(
                     kind: "triggered-grant",
                     ...scope,
                     abilityId: id,
+                    ...(hostColors !== undefined
+                        ? {
+                              condition: {
+                                  kind: "host-matches" as const,
+                                  filter: { colors: [...hostColors] },
+                              },
+                          }
+                        : {}),
                 });
                 break;
             }

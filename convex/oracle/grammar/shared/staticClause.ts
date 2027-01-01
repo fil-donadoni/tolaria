@@ -1078,6 +1078,9 @@ export type StaticClauseIR =
           readonly effects: readonly HostEffectIR[];
           /** CR 702.16n — "This effect doesn't remove this Aura." */
           readonly keepsThisAura?: true;
+          /** CR 611.3a — "As long as enchanted <noun> is red or green, …":
+           *  the effects apply only while the host is one of these colours. */
+          readonly hostColors?: readonly Color[];
       }
     /** CR 205.1b / 613.1 — "<set> are Food artifacts in addition to their
      *  other types and have "<ability>"": the host frames' effects over a
@@ -5302,7 +5305,10 @@ function readGrantedKeywords(span: string): RuleResult<readonly KeywordIR[]> {
  * The parse context's TYPE LINE is the host's, not the Aura's: the ability
  * belongs to the enchanted permanent, and the activated slots ask the type
  * line whether a permanent is what they are reading. "Enchanted permanent"
- * names no single type to put there, and is refused rather than given one.
+ * names no single type to put there: its host's type line is left EMPTY
+ * (unknown, `hostTypeOnly`), so a reader asking for a type fails closed, and
+ * only a triggered ability is read — the activated slots are the ones that
+ * consult the type line.
  *
  * Exactly one slot must accept it, the router's own unique-dispatch rule
  * (`router.ts`); a line both an activated and a mana reading accept is a
@@ -5313,11 +5319,6 @@ function readQuotedAbility(
     host: HostNoun,
     ctx: ParseContext
 ): RuleResult<QuotedAbilityIR> {
-    if (host === "permanent")
-        return fail(
-            'a granted ability on "enchanted permanent" names no host type',
-            text
-        );
     // The Aura's own name inside the quote would be the AURA (CR 201.5a), a
     // different object from the one the ability is granted to — and so is
     // "this Aura" / "this enchantment", which modern Oracle text prints in
@@ -5326,6 +5327,21 @@ function readQuotedAbility(
     // this Aura to its owner's hand" would bounce the creature.
     if (text.includes(ctx.selfMarker) || SELF_AURA_PHRASE.test(text))
         return fail("a granted ability naming the Aura itself", text);
+    if (host === "permanent")
+        return soleQuotedReading(
+            text,
+            {
+                ...ctx,
+                typeLine: {
+                    types: [],
+                    supertypes: [],
+                    subtypes: [],
+                    hostTypeOnly: true,
+                },
+            },
+            [triggeredSlot],
+            (value): value is QuotedAbilityIR => value.kind === "triggered"
+        );
     return readQuotedAbilityIn(text, {
         ...ctx,
         typeLine: {
@@ -5675,6 +5691,52 @@ const youControlHostRule: Rule<StaticClauseIR> = pattern(
             host: HOST_NOUNS.get(match[1]!)!,
             effects: [{ kind: "control-change" as const }],
         })
+);
+
+/** "As long as enchanted <noun> is <colour>[ or <colour>], it has "…"". */
+const HOST_COLOUR_GATED_GRANT = new RegExp(
+    `^As long as enchanted (${HOST_NOUN_ALTERNATION}) is (white|blue|black|red|green)(?: or (white|blue|black|red|green))?, it (has ".+")$`
+);
+
+/**
+ * CR 303.4b + CR 611.3a + CR 613.1f — "As long as enchanted permanent is red
+ * or green, it has "<triggered ability>"" (Essence Leak): a quoted triggered
+ * ability granted to the host only while the host is one of the colours, read
+ * live at every layer-6 derivation. The predicate is the host frame's own
+ * quoted-grant reader (`it has "…"` only, so a buff or a keyword never
+ * matches); a type condition ("is a Wizard") fails the frame whole.
+ */
+const hostColourGatedGrantRule: Rule<StaticClauseIR> = rule(
+    "host colour gated grant",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(HOST_COLOUR_GATED_GRANT);
+        if (match === null)
+            return fail(
+                'not "As long as enchanted <noun> is <colour>, it has "<ability>""',
+                span
+            );
+        const host = HOST_NOUNS.get(match[1]!)!;
+        const words = [match[2]!, match[3]].filter(
+            (word): word is string => word !== undefined
+        );
+        if (words.length === 2 && words[0] === words[1])
+            return fail(`"${words[0]} or ${words[1]}" repeats a colour`, span);
+        const effects = readHostPredicate(
+            match[4]!,
+            `Enchanted ${match[1]!}`,
+            host,
+            ctx as ParseContext
+        );
+        if (!effects.ok) return effects;
+        // Lowering reads the gate onto a triggered grant only, and refuses
+        // the card when the quote is any other ability.
+        return ok({
+            kind: "enchanted-host" as const,
+            host,
+            effects: effects.value,
+            hostColors: words.map((word) => COLOR_WORDS.get(word)!),
+        });
+    }
 );
 
 // ── Frame: the equipped creature (CR 301.5a) ──────────────────────────────
@@ -7323,6 +7385,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         selfPtCdaCountRule,
         selfPtCdaExiledTotalsRule,
         enchantedHostRule,
+        hostColourGatedGrantRule,
         youControlHostRule,
         equippedHostRule,
         hostCharacteristicsRule,

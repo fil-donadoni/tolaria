@@ -3823,7 +3823,10 @@ export type DynamicMayPayManaCost = {
            *  position/family as `moveZone`'s `cards` field; the ordered ref
            *  pass enforces it. OR a stack-object `$event` ref (issue #4335 —
            *  `{ ref: "$event.spell" }`, Ice Cave's "pay THAT SPELL's mana
-           *  cost"), read off the spell on the stack with its announced X. */
+           *  cost"), read off the spell on the stack with its announced X.
+           *  OR `{ ref: "$source" }` — the ability's own source permanent
+           *  ("sacrifice this creature unless you pay its mana cost"); one
+           *  with no mana cost cannot pay (CR 118.6), so the Op skips. */
           manaCostOf: EffectRef;
           mana?: never;
       }
@@ -11382,6 +11385,14 @@ export interface StaticTriggeredGrant {
     ) => boolean;
     /** Id on `source.triggeredGrantTemplates[]` to grant. */
     abilityId: string;
+    /** CR 611.3a source-level gate, `StaticKeywordGrant.condition`'s twin:
+     *  "As long as enchanted permanent is red or green, it has '…'". Read by
+     *  the layer-6 walk at every derivation (`gre/layer6.ts`). */
+    condition?: (
+        source: PermanentView,
+        state: StaticEffectStateView,
+        ctx: StaticEffectContext
+    ) => boolean;
 }
 
 /** Continuous static ability that adds card type(s) to a permanent

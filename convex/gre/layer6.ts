@@ -346,9 +346,9 @@ function collectLayer6Sources(state: LayerStateView): Layer6SourcePlan {
             // an Incarnation's graveyard grant is nothing on the battlefield.
             if (!staticEffectFunctionsFrom(effect, zone)) continue;
             // CR 611.2c source-level gate ("as long as ..."), evaluated once
-            // per source against the whole board (Kavu Runner). Only
-            // `keyword-grant` carries one today; reading it off the wider type
-            // keeps a future kind that gains one from shipping inert.
+            // per source against the whole board (Kavu Runner). `keyword-grant`
+            // and `triggered-grant` carry one today; reading it off the wider
+            // type keeps a future kind that gains one from shipping inert.
             const condition = (
                 effect as {
                     condition?: (

@@ -3483,6 +3483,18 @@ function resolveMayPayCost(
             if (!onStack) return MAY_PAY_COST_UNRESOLVABLE;
             return { mana: reduceGenericMana(onStack, amount) };
         }
+        // CR 202.1b / 118.6 — "pay ITS mana cost" where "it" is the ability's
+        // own source: the live permanent, gone or costless = unpayable, so
+        // the Op skips and the "if you don't" branch runs.
+        if (cost.manaCostOf.ref === SOURCE_BINDING) {
+            const source = resolveObjectRef(ctx, cost.manaCostOf);
+            const own =
+                source?.type === "permanent"
+                    ? ctx.getManaCost(source)
+                    : undefined;
+            if (!own) return MAY_PAY_COST_UNRESOLVABLE;
+            return { mana: reduceGenericMana(own, amount) };
+        }
         const ids = resolvePicks(ctx, cost.manaCostOf);
         const id = ids?.[0];
         if (!id || ctx.getOwnerId(id) === undefined) {
