@@ -268,6 +268,7 @@
     {"oracleId":"df2cc4ba-70b8-4875-8f84-9c268ab8d5f6","name":"Sunspire Gatekeepers","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
     {"oracleId":"61a1748c-e772-4338-9edd-720cd5d2fc12","name":"Surprise Deployment","source":"hand-written","cause":"position-unmodelled","formats":["premodern","legacy","vintage"]},
     {"oracleId":"fa482ded-b24c-4f9e-948e-d0620e907b8b","name":"Surreal Memoir","source":"grammar","cause":"never-chosen","formats":["modern","legacy","vintage"]},
+    {"oracleId":"c023538d-2feb-4af5-a44e-b355a190f081","name":"Sweet Oblivion","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
     {"oracleId":"c68627b1-025c-48c9-9646-98eb2d268e71","name":"Swerve","source":"grammar","cause":"position-unmodelled","formats":["modern","legacy","vintage"]},
     {"oracleId":"d363e135-0a76-4d0e-b3b7-3293944f392c","name":"Swift Justice","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
     {"oracleId":"dc5cb229-82c9-4a87-9a10-490350cbdfc0","name":"Swirling Sandstorm","source":"grammar","cause":"never-chosen","formats":["premodern","legacy","vintage"]},
