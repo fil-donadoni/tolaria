@@ -1451,7 +1451,9 @@ type SourceCountersCount = Extract<
     { readonly kind: "source-counters" }
 >;
 
-const PER_NAMED_COUNTER = /^for each ([a-z]+) counter on (.+)$/;
+/** The counter kinds the phrase names: a word ("charge", "oil") or the one
+ *  P/T kind, "+1/+1" (CR 122.1a), keyed as the engine keys it. */
+const PER_NAMED_COUNTER = /^for each ([a-z]+|\+1\/\+1) counter on (.+)$/;
 
 /**
  * CR 122.1 + CR 613.4c — "for each <kind> counter on <referent>": the counters

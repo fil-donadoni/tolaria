@@ -591,6 +591,16 @@ export type SlotIR =
           readonly description: string;
       }
     /**
+     * CR 702.103a — a "Bestow [cost]" line: the alternative cost, lowered onto
+     * `CardDefinition.bestow`, which the `getDefinition` seam expands into the
+     * bestowed Aura's characteristics. `description` is the printed line.
+     */
+    | {
+          readonly kind: "bestow";
+          readonly cost: ManaCost;
+          readonly description: string;
+      }
+    /**
      * CR 702.137a — a "Spectacle [cost]" line: an alternative cost available
      * only if an opponent lost life this turn, lowered onto one
      * `CardDefinition.alternativeCosts` entry. `description` is the printed

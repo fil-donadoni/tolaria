@@ -310,6 +310,8 @@ interface Accumulator {
     impending?: AlternativeCost;
     /** CR 702.185a — the card's warp alternative cost. */
     warp?: AlternativeCost;
+    /** CR 702.103a — the "Bestow [cost]" alternative cost. */
+    bestow?: AlternativeCost;
     /** CR 702.138a — the card's escape cost (mana + other cards exiled). */
     escape?: EscapeCost;
     echo?: MayPayCost;
@@ -1531,6 +1533,16 @@ function lowerLine(
             acc.staticAbilities.push("warp");
             return null;
         }
+        case "bestow": {
+            if (acc.bestow !== undefined)
+                return "a card declares bestow twice (CR 702.103a)";
+            acc.bestow = {
+                id: "bestow",
+                description: ir.description,
+                mana: ir.cost,
+            };
+            return null;
+        }
         case "spectacle": {
             // CR 702.137a — the alternative cost, gated on an opponent's life
             // loss this turn. The id is the key `announceCast` names.
@@ -2674,8 +2686,17 @@ export function lowerCard(
     // without an enchant line has no host we read, and a noun its enchant
     // restriction can never satisfy ("Enchant land" + "Enchanted creature")
     // names an object the Aura cannot be attached to — both misreads.
+    // CR 702.103b — a bestowed spell "gains enchant creature": the host a
+    // bestow card's "enchanted creature" names, with no enchant line printed.
     if (acc.hostNouns.length > 0) {
-        const requirement = acc.enchantRequirement;
+        const requirement =
+            acc.enchantRequirement ??
+            (acc.bestow !== undefined
+                ? ({ type: "Creature" } satisfies Pick<
+                      TargetRequirement,
+                      "type"
+                  >)
+                : undefined);
         if (requirement === undefined)
             return {
                 ok: false,
@@ -2821,6 +2842,7 @@ export function lowerCard(
     if (acc.morph !== undefined) definition.morph = acc.morph;
     if (acc.impending !== undefined) definition.impending = acc.impending;
     if (acc.warp !== undefined) definition.warp = acc.warp;
+    if (acc.bestow !== undefined) definition.bestow = acc.bestow;
     if (acc.escape !== undefined) definition.escape = acc.escape;
     if (acc.echo !== undefined) definition.echo = acc.echo;
     if (acc.cumulativeUpkeep !== undefined)
