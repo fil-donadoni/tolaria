@@ -14,7 +14,7 @@ import { validateEffectScript } from "../../../../gre/effects/validate";
 import { projectPublicState } from "../../../../gameProjections";
 import { registerTokenDefinition } from "../../..";
 import { getDefinition, withTemporaryDefinition } from "../../../index";
-import type { CardDefinition } from "../../../types";
+import type { ExpandedCardDefinition } from "../../../types";
 
 const innocentBlood = getDefinition("d26af8f6-df64-4027-880c-f2fae2d8103f");
 const entomb = getDefinition("f60a2091-fb97-4f04-911b-fce9b6351044");
@@ -417,7 +417,7 @@ describe("Haunting Echoes (CR 205.4a / 201.2a / 701.23a / 701.23b / 701.23h / 70
      *  — a test-local watcher, since every shipped search trigger reads
      *  "searches THEIR library" and a caster searching a target's library is
      *  not that (CR 701.23a). */
-    const WATCHER: CardDefinition = {
+    const WATCHER: ExpandedCardDefinition = {
         id: "test-odyb-search-watcher",
         name: "test-odyb-search-watcher",
         rarity: "common",
