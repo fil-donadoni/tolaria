@@ -9433,9 +9433,9 @@ export function waitsUnchanged(
     if (!after) return false;
     if (after.opponent !== before.opponent) return false;
     if (after.pool > before.pool) return false;
-    const opened = after.sorceryCasts.filter(
-        (id) => !before.sorceryCasts.includes(id)
-    );
+    const opened = resolutionLoses(settled, pid, weights)
+        ? []
+        : after.sorceryCasts.filter((id) => !before.sorceryCasts.includes(id));
     if (opened.some((id) => knownTo(state, pid, id))) return false;
     const drawn = drawnBy(state, settled, pid);
     const chosen = chosenFromLibrary(
@@ -9472,6 +9472,20 @@ function resolvedProbe(
     } catch {
         return undefined;
     }
+}
+
+/** Whether the resolution leaves `pid` with a lost game — ended, or read as
+ *  a loss by the evaluation (a delayed trigger, CR 603.7a, whose effect
+ *  makes it lose the game, CR 104.3e, with a cost it cannot pay). A cast it
+ *  opens is then worth nothing, so it is no reason to act now rather than
+ *  wait. */
+function resolutionLoses(
+    settled: GameState,
+    pid: string,
+    weights: EvalWeights
+): boolean {
+    if (settled.gameOver) return settled.gameOver.winnerId !== pid;
+    return evaluate(settled, pid, weights) <= -terminalMagnitude(weights);
 }
 
 /** The cards `pid` drew between `before` and `after`: its draw tally

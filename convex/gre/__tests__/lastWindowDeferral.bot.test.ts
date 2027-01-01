@@ -366,6 +366,28 @@ describe("last-window-deferral — a tutor whose pick opens a sorcery-speed cast
         });
     });
 
+    it("HOLD: the tutored creature is castable, but the tutor's upkeep cost cannot be paid (CR 104.3e)", () => {
+        // Three Forests: Grizzly Bears can be cast now, the Pact's {2}{G}{G}
+        // at the next upkeep cannot, and losing the game opens no cast.
+        const state = tutorState(3);
+        const inLibrary = (cardId: string, id: string) =>
+            makeInstance(cardId, {
+                id,
+                zone: "library",
+                ownerId: "p1",
+                controllerId: "p1",
+            });
+        state.players[0].library = [
+            inLibrary(FOREST, "libfor"),
+            inLibrary(ISLAND, "libisl"),
+            inLibrary(GRIZZLY_BEARS, "bears"),
+        ];
+        expect(pick(tied(), [PACT_CAST, PASS], state)).toEqual({
+            kind: "pass",
+            mechanism: "last-window-deferral",
+        });
+    });
+
     /** A {G} instant with `effects`, cast with the Titan on top of the
      *  library: the resolution opens the Titan's cast by the library's order. */
     function topCardHold(effects: CardDefinition["effects"]) {
