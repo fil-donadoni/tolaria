@@ -717,6 +717,12 @@ export type CompiledStaticEffect =
            *  does NOT match; carried onto the effect as data. Exclusive with
            *  the two fields above. */
           readonly neverAgainst?: CombatCounterpartFilter;
+          /** CR 509.1b — `block-restriction` only: "can't be blocked except
+           *  by creatures with flying". The restriction is on the creature AS
+           *  an attacker (`side: "attacker"`) and the block is legal only when
+           *  the blocker DOES match; carried onto the effect as data.
+           *  Exclusive with the three fields above. */
+          readonly onlyBlockedBy?: CombatCounterpartFilter;
           /** CR 508.1c — "can't attack unless <condition>": the attack is
            *  legal only while the condition holds. Absent = unconditional.
            *  Attack side only. */
@@ -1828,6 +1834,14 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                     id: descriptor.id,
                     side: "blocker",
                     onlyAgainst: descriptor.onlyAgainst,
+                    oracleText: descriptor.oracleText,
+                };
+            if (descriptor.onlyBlockedBy !== undefined)
+                return {
+                    kind: "block-restriction",
+                    id: descriptor.id,
+                    side: "attacker",
+                    onlyAgainst: descriptor.onlyBlockedBy,
                     oracleText: descriptor.oracleText,
                 };
             if (descriptor.neverAgainst !== undefined)

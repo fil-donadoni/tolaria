@@ -138,6 +138,17 @@ export const ARTIFACT_SUBTYPES: ReadonlySet<string> = set(
         "Vehicle,Vibranium"
 );
 
+/** CR 700.12 — "outlaw": an object with the Assassin, Mercenary, Pirate,
+ *  Rogue and/or Warlock creature types. A word that names a GROUP of creature
+ *  types, never a subtype of its own. */
+export const OUTLAW_SUBTYPES: readonly string[] = [
+    "Assassin",
+    "Mercenary",
+    "Pirate",
+    "Rogue",
+    "Warlock",
+];
+
 /** CR 205.3h — enchantment types. */
 export const ENCHANTMENT_SUBTYPES: ReadonlySet<string> = set(
     "Aura,Background,Cartouche,Case,Class,Curse,Plan,Role,Room,Rune,Saga," +

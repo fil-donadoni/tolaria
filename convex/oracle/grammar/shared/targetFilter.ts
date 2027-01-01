@@ -73,6 +73,7 @@ import {
     ARTIFACT_SUBTYPES,
     CREATURE_SUBTYPES,
     ENCHANTMENT_SUBTYPES,
+    OUTLAW_SUBTYPES,
     isPermanentSubtype,
     singularOfPermanentSubtype,
     LAND_SUBTYPES,
@@ -490,6 +491,12 @@ function readAdjective(
         // subtype (CR 205.3).
         if (token.startsWith("non-")) {
             const subtype = token.slice(4);
+            // CR 700.12 — "non-outlaw": none of the five creature types the
+            // word groups, so each of them is excluded.
+            if (subtype === "outlaw") {
+                into.excludeSubtypes.push(...OUTLAW_SUBTYPES);
+                return null;
+            }
             // CR 205.3h — an enchantment type may be negated too ("non-Aura
             // enchantments"). Only the NEGATIVE reads the enchantment table:
             // a bare positive "Aura" noun stays unread (it implies no card
