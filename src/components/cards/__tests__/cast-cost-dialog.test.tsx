@@ -27,6 +27,8 @@ function renderDialog(
     return { onConfirm, onCancel };
 }
 
+const withButton = (cost: string) =>
+    screen.getByRole("button", { name: `Cast with ${cost}` });
 const castButton = () => screen.getByRole("button", { name: "Cast" });
 
 describe("CastCostDialog (CR 601.2b {X} + CR 702.33 Kicker)", () => {
@@ -80,23 +82,22 @@ describe("CastCostDialog (CR 601.2b {X} + CR 702.33 Kicker)", () => {
         expect(screen.queryByText(/\{2\}\{U\}/)).toBeNull();
     });
 
-    it("renders a yes/no checkbox for a single kicker and returns 1 when checked", () => {
+    it("asks a single kicker with two answers, and pays it on Cast with kicker", () => {
         const { onConfirm } = renderDialog({
             askX: false,
             kickers: [
                 { id: "kicker", description: "Kicker {2}", multi: false },
             ],
         });
-        const checkbox = screen.getByRole("checkbox");
-        fireEvent.click(checkbox);
-        fireEvent.click(castButton());
+        expect(screen.queryByRole("switch")).toBeNull();
+        fireEvent.click(withButton("kicker"));
         expect(onConfirm).toHaveBeenCalledWith({
             chosenX: undefined,
             kickerPayments: { kicker: 1 },
         });
     });
 
-    it("returns no payments for an unchecked single kicker (declining after seeing the cost)", () => {
+    it("returns no payments for a declined single kicker (declining after seeing the cost)", () => {
         const { onConfirm } = renderDialog({
             askX: false,
             kickers: [
@@ -208,19 +209,14 @@ describe("CastCostDialog (CR 601.2b {X} + CR 702.33 Kicker)", () => {
 });
 
 describe("CastCostDialog (CR 702.27 Buyback)", () => {
-    it("omits the buyback checkbox when buyback is unset", () => {
+    it("omits buyback when buyback is unset", () => {
         renderDialog({ askX: false });
-        expect(
-            screen.queryByRole("checkbox", { name: "Pay buyback cost" })
-        ).toBeNull();
+        expect(screen.queryByText(/buyback/i)).toBeNull();
     });
 
-    it("renders a yes/no checkbox for buyback and returns true when checked", () => {
+    it("asks buyback with two answers and pays it on Cast with buyback", () => {
         const { onConfirm } = renderDialog({ askX: false, buyback: true });
-        fireEvent.click(
-            screen.getByRole("checkbox", { name: "Pay buyback cost" })
-        );
-        fireEvent.click(castButton());
+        fireEvent.click(withButton("buyback"));
         expect(onConfirm).toHaveBeenCalledWith({
             chosenX: undefined,
             kickerPayments: undefined,
@@ -228,7 +224,7 @@ describe("CastCostDialog (CR 702.27 Buyback)", () => {
         });
     });
 
-    it("returns buyback false when the checkbox stays unchecked", () => {
+    it("returns buyback false when declined", () => {
         const { onConfirm } = renderDialog({ askX: false, buyback: true });
         fireEvent.click(castButton());
         expect(onConfirm).toHaveBeenCalledWith({
@@ -250,11 +246,9 @@ describe("CastCostDialog (CR 702.27 Buyback)", () => {
             target: { value: "2" },
         });
         fireEvent.click(
-            screen.getByRole("checkbox", { name: "Pay Kicker 2 generic mana" })
+            screen.getByRole("switch", { name: "Pay Kicker 2 generic mana" })
         );
-        fireEvent.click(
-            screen.getByRole("checkbox", { name: "Pay buyback cost" })
-        );
+        fireEvent.click(screen.getByRole("switch", { name: "Pay Buyback" }));
         fireEvent.click(castButton());
         expect(onConfirm).toHaveBeenCalledWith({
             chosenX: 2,
@@ -280,16 +274,16 @@ describe("CastCostDialog — plural kickers (CR 702.33, ADR 0079)", () => {
     it("renders one control per kicker with its own cost text", () => {
         renderDialog({ askX: false, kickers: twoKickers });
         expect(
-            screen.getByRole("checkbox", {
+            screen.getByRole("switch", {
                 name: "Pay Kicker 2 generic mana blue mana",
             })
         ).toBeTruthy();
         expect(
-            screen.getByRole("checkbox", {
+            screen.getByRole("switch", {
                 name: "Pay Kicker 2 generic mana red mana",
             })
         ).toBeTruthy();
-        expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+        expect(screen.getAllByRole("switch")).toHaveLength(2);
     });
 
     it("returns ONLY the kickers the caster toggled on", () => {
@@ -298,7 +292,7 @@ describe("CastCostDialog — plural kickers (CR 702.33, ADR 0079)", () => {
             kickers: twoKickers,
         });
         fireEvent.click(
-            screen.getByRole("checkbox", {
+            screen.getByRole("switch", {
                 name: "Pay Kicker 2 generic mana red mana",
             })
         );
@@ -315,12 +309,12 @@ describe("CastCostDialog — plural kickers (CR 702.33, ADR 0079)", () => {
             kickers: twoKickers,
         });
         fireEvent.click(
-            screen.getByRole("checkbox", {
+            screen.getByRole("switch", {
                 name: "Pay Kicker 2 generic mana blue mana",
             })
         );
         fireEvent.click(
-            screen.getByRole("checkbox", {
+            screen.getByRole("switch", {
                 name: "Pay Kicker 2 generic mana red mana",
             })
         );
@@ -355,9 +349,7 @@ describe("CastCostDialog — plural kickers (CR 702.33, ADR 0079)", () => {
             ],
         });
         expect(
-            screen.getByRole("checkbox", {
-                name: "Pay Kicker — Sacrifice two lands",
-            })
+            screen.getByText("Pay Kicker — Sacrifice two lands")
         ).toBeTruthy();
     });
 
@@ -376,7 +368,7 @@ describe("CastCostDialog — plural kickers (CR 702.33, ADR 0079)", () => {
             }
         );
         fireEvent.click(
-            screen.getByRole("checkbox", { name: "Pay Kicker black mana" })
+            screen.getByRole("switch", { name: "Pay Kicker black mana" })
         );
         fireEvent.click(castButton());
         expect(onConfirm).toHaveBeenCalledWith({
@@ -418,13 +410,13 @@ describe("CastCostDialog — Kicker {X} (CR 107.3a / 601.2b, issue #2141)", () =
     it("hides the X stepper until the Kicker {X} is toggled on", () => {
         renderDialog({ askX: false, kickers: kickerX });
         expect(screen.queryByLabelText("Choose X")).toBeNull();
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         expect(screen.getByLabelText("Choose X")).toBeTruthy();
     });
 
     it("sends the X with the kick", () => {
         const { onConfirm } = renderDialog({ askX: false, kickers: kickerX });
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         fireEvent.change(screen.getByLabelText("Choose X"), {
             target: { value: "4" },
         });
@@ -461,7 +453,7 @@ describe("CastCostDialog — Kicker {X} minimum X (CR 107.3, issue #3248)", () =
 
     it("blocks Cast while the kicked X is below the floor", () => {
         renderDialog({ askX: false, kickers: flooredKicker });
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         fireEvent.change(screen.getByLabelText("Choose X"), {
             target: { value: "0" },
         });
@@ -514,7 +506,7 @@ describe("CastCostDialog — distinct-colour X (CR 107.3a / 601.2h, issue #4506)
         expect(
             queryByLabelText(document.body, "Spend white mana on X")
         ).toBeNull();
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         expect(
             getByLabelText(document.body, "Spend white mana on X")
         ).toBeTruthy();
@@ -522,7 +514,7 @@ describe("CastCostDialog — distinct-colour X (CR 107.3a / 601.2h, issue #4506)
 
     it("disables Cast until exactly X distinct colours are picked", () => {
         renderDialog({ askX: false, kickers: distinctColorKicker });
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         fireEvent.change(screen.getByLabelText("Choose X"), {
             target: { value: "2" },
         });
@@ -535,7 +527,7 @@ describe("CastCostDialog — distinct-colour X (CR 107.3a / 601.2h, issue #4506)
 
     it("clicking a picked colour again deselects it", () => {
         renderDialog({ askX: false, kickers: distinctColorKicker });
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         fireEvent.change(screen.getByLabelText("Choose X"), {
             target: { value: "1" },
         });
@@ -550,7 +542,7 @@ describe("CastCostDialog — distinct-colour X (CR 107.3a / 601.2h, issue #4506)
             askX: false,
             kickers: distinctColorKicker,
         });
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         fireEvent.change(screen.getByLabelText("Choose X"), {
             target: { value: "1" },
         });
@@ -567,7 +559,7 @@ describe("CastCostDialog — distinct-colour X (CR 107.3a / 601.2h, issue #4506)
             askX: false,
             kickers: distinctColorKicker,
         });
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         fireEvent.change(screen.getByLabelText("Choose X"), {
             target: { value: "3" },
         });
@@ -606,7 +598,7 @@ describe("CastCostDialog — distinct-colour X (CR 107.3a / 601.2h, issue #4506)
                 },
             ],
         });
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         expect(queryByLabelText(document.body, /Spend \{.\} on X/)).toBeNull();
     });
 });
@@ -646,5 +638,75 @@ describe("CastCostDialog — flash surcharge symbols (#2934, CR 601.3c)", () => 
     it("renders no surcharge notice when the cast owes none", () => {
         renderDialog({});
         expect(screen.queryByTestId("cast-cost-flash-surcharge")).toBeNull();
+    });
+});
+
+// Issue #15260: one yes/no cost IS the choice, so its two answers carry it and
+// each has a key; several costs are one list with a single Cast.
+describe("CastCostDialog — the answers (issue #15260)", () => {
+    const kicker = [{ id: "k", description: "Kicker {1}{G}", multi: false }];
+    const press = (key: string, code: string) =>
+        fireEvent.keyDown(document.body, { key, code });
+
+    it("casts without on N and with on Space", () => {
+        const { onConfirm } = renderDialog({ kickers: kicker });
+        press("n", "KeyN");
+        expect(onConfirm).toHaveBeenLastCalledWith(
+            expect.objectContaining({ kickerPayments: undefined })
+        );
+        press(" ", "Space");
+        expect(onConfirm).toHaveBeenLastCalledWith(
+            expect.objectContaining({ kickerPayments: { k: 1 } })
+        );
+        expect(onConfirm).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+        ["Kicker—Sacrifice a land", "kicker"],
+        ["Offspring {3}", "offspring"],
+        ["Collect evidence 4", "collect evidence"],
+    ])("names the cost of %s", (description, cost) => {
+        renderDialog({ kickers: [{ id: "k", description, multi: false }] });
+        expect(withButton(cost)).toBeTruthy();
+    });
+
+    it("says on Cast what several costs add up to", () => {
+        renderDialog({
+            askX: true,
+            kickers: [{ id: "k", description: "Multikicker {2}", multi: true }],
+            buyback: true,
+        });
+        const hint = () =>
+            document.getElementById(
+                castButton().getAttribute("aria-describedby")!
+            )!.textContent;
+        fireEvent.change(screen.getByLabelText("Choose X"), {
+            target: { value: "3" },
+        });
+        expect(hint()).toBe("X is 3");
+        fireEvent.click(screen.getByRole("switch", { name: "Pay Buyback" }));
+        expect(hint()).toBe("X is 3, Buyback");
+        // N declines nothing here: only Cast answers.
+        expect(castButton().getAttribute("aria-keyshortcuts")).toBe("Space");
+    });
+
+    it("says both bounds of X, and why it is capped", () => {
+        renderDialog({
+            askX: true,
+            maxX: 4,
+            kickers: [
+                {
+                    id: "k",
+                    description: "Kicker {X}",
+                    multi: false,
+                    announcesX: true,
+                    minX: 1,
+                },
+            ],
+        });
+        expect(screen.getByText(/Max 4 — you must exile X cards/)).toBeTruthy();
+        fireEvent.click(screen.getByRole("switch"));
+        expect(screen.getByText(/X can't be less than 1/)).toBeTruthy();
+        expect(screen.getByText(/Max 4 — you must exile X cards/)).toBeTruthy();
     });
 });

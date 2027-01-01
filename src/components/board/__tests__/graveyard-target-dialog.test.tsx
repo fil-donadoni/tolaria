@@ -373,6 +373,10 @@ describe("GraveyardTargetDialog is a Focused Choice (issue #12181)", () => {
         renderDialog(pending(TRIGGER), [me], [triggerItem()]);
         expect(button("Cancel")).toBeNull();
         expect(button("Done")).toBeNull();
+        // An answer like Done, so it sits with the answers (issue #15260).
+        expect(
+            button("Choose no target")!.closest("[data-focused-choice-footer]")
+        ).toBeTruthy();
         fireEvent.click(button("Choose no target")!);
         expect(cancelTarget).toHaveBeenCalledTimes(1);
         expect(cancelTarget.mock.calls[0][0]).toEqual({
@@ -413,6 +417,9 @@ describe("GraveyardTargetDialog is a Focused Choice (issue #12181)", () => {
     it("Cancel aborts a cast; Done commits a ranged one", () => {
         renderDialog(pending({ count: 1 }), [me]);
         expect(button("Done")).toBeNull();
+        expect(
+            button("Cancel")!.closest("[data-focused-choice-footer]")
+        ).toBeNull();
         fireEvent.click(button("Cancel")!);
         expect(cancelTarget).toHaveBeenCalledTimes(1);
         cleanup();

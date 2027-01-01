@@ -1,9 +1,9 @@
 // The Focused Choice container (PRD issue #11621 § B, issue #11648): one
-// dialog, one fixed footer, collapsible without losing what its body holds.
+// dialog, one fixed layout, collapsible without losing what its body holds.
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { setHotkeyOverrides } from "~/lib/hotkeys";
+import { HOTKEYS, setHotkeyOverrides } from "~/lib/hotkeys";
 import FocusedChoice from "../focused-choice";
 
 type Props = React.ComponentProps<typeof FocusedChoice>;
@@ -33,53 +33,96 @@ function CountingBody() {
     );
 }
 
-const slots = () =>
-    [
-        ...document.querySelectorAll<HTMLElement>(
-            "[data-focused-choice-footer] [data-slot-name]"
-        ),
-    ].map((el) => el.dataset.slotName);
+const slot = (name: string) =>
+    document.querySelector<HTMLElement>(`[data-slot-name="${name}"]`);
+const footer = () =>
+    document.querySelector<HTMLElement>("[data-focused-choice-footer]")!;
+const button = (name: string) => screen.getByRole("button", { name });
+const noop = () => {};
 
-describe("FocusedChoice — the footer", () => {
-    it("on a phone, a choice with no Cancel gives the counter the whole top row (issue #11650)", () => {
-        const slot = (name: string) =>
-            document.querySelector<HTMLElement>(`[data-slot-name="${name}"]`)!;
-        const { unmount } = render(choice({ counter: "1 of 2" }));
-        // The slot stays mounted (desktop keeps its place) but takes no cell.
-        expect(slot("cancel").classList.contains("hidden")).toBe(true);
-        expect(slot("counter").classList.contains("col-span-2")).toBe(true);
-        expect(slot("counter").classList.contains("max-sm:hidden")).toBe(false);
-        unmount();
-
-        const withCancel = render(
-            choice({
-                counter: "1 of 2",
-                cancel: { label: "Cancel", onClick: () => {} },
-            })
-        );
-        expect(slot("cancel").classList.contains("hidden")).toBe(false);
-        expect(slot("counter").classList.contains("col-span-2")).toBe(false);
-        withCancel.unmount();
-
-        // Nothing counted and nothing to cancel: no top row at all.
-        render(choice());
-        expect(slot("counter").classList.contains("max-sm:hidden")).toBe(true);
-    });
-
-    it("keeps the same slots in the same order whatever the choice offers", () => {
-        const { unmount } = render(choice());
-        const forced = slots();
-        unmount();
+describe("FocusedChoice — where its controls are (issue #15260)", () => {
+    it("puts the ways out on top and only the answers in the footer", () => {
         render(
             choice({
-                cancel: { label: "Cancel", onClick: () => {} },
-                counter: "1 of 2",
+                cancel: { label: "Cancel", onClick: noop },
+                onMenu: noop,
+                alternative: { label: "Cast", onClick: noop },
+                confirm: { label: "Cast with kicker", onClick: noop },
             })
         );
-        expect(forced).toEqual(["look", "cancel", "counter", "confirm"]);
-        expect(slots()).toEqual(forced);
+        const inFooter = [...footer().querySelectorAll("button")];
+        expect(inFooter).toEqual([button("Cast"), button("Cast with kicker")]);
+        const out = slot("ways-out")!;
+        for (const name of ["Cancel", "Game menu", "Look at the board"])
+            expect(out.contains(button(name))).toBe(true);
     });
 
+    it("centres the answers, one or two", () => {
+        render(choice());
+        expect(button("Done").parentElement!.className).toContain(
+            "justify-center"
+        );
+    });
+
+    it("draws no ghost button", () => {
+        const ghost = (el: Element) => el.className.includes("btn-tone-ghost");
+        render(
+            choice({
+                cancel: { label: "Cancel", onClick: noop },
+                onMenu: noop,
+                alternative: { label: "Mulligan", onClick: noop },
+            })
+        );
+        const all = screen.getAllByRole("button");
+        expect(all).toHaveLength(5);
+        expect(all.filter(ghost)).toEqual([]);
+    });
+
+    it("says what an answer does without changing its name", () => {
+        render(
+            choice({
+                confirm: { label: "Keep", hint: "Play on", onClick: noop },
+            })
+        );
+        const describedBy = button("Keep").getAttribute("aria-describedby");
+        expect(document.getElementById(describedBy!)?.textContent).toBe(
+            "Play on"
+        );
+    });
+
+    it("counts above the answers and states the table's status", () => {
+        render(choice({ counter: "1 of 2", status: "Opponent: Deciding" }));
+        expect(footer().contains(slot("counter"))).toBe(true);
+        expect(slot("counter")!.textContent).toBe("1 of 2");
+        expect(screen.getByRole("status").textContent).toBe(
+            "Opponent: Deciding"
+        );
+    });
+});
+
+describe("FocusedChoice — N gives the other answer (issue #15260)", () => {
+    const pressN = () =>
+        fireEvent.keyDown(document.body, { key: "n", code: "KeyN" });
+
+    it("only where the answer carries the skip key", () => {
+        const onClick = vi.fn();
+        const skip = { label: "Cast", onClick, keycap: HOTKEYS.skip };
+        const { rerender } = render(choice({ alternative: skip }));
+        pressN();
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(button("Cast").getAttribute("aria-keyshortcuts")).toBe("N");
+
+        rerender(choice({ alternative: { ...skip, keycap: undefined } }));
+        pressN();
+        rerender(choice({ alternative: { ...skip, disabled: true } }));
+        pressN();
+        rerender(choice({ alternative: skip, collapsed: true }));
+        pressN();
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("FocusedChoice — the footer", () => {
     it("keeps Enter from the board's hotkeys, and lets C through", () => {
         const onWindowKey = vi.fn();
         window.addEventListener("keydown", onWindowKey);

@@ -2,14 +2,18 @@
 import { useState } from "react";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
-import NumberStepper from "~/components/ui/number-stepper";
-import CastCostKickerField from "~/components/cards/cast-cost-kicker-field";
-import { Checkbox } from "~/components/ui/checkbox";
+import type { CardInstance } from "~/types/game";
+import CardBesideList from "~/components/cards/card-beside-list";
+import CastCostRow from "~/components/cards/cast-cost-row";
+import { costKeyword } from "~/lib/cast-cost-line";
+import { HOTKEYS } from "~/lib/hotkeys";
 import { formatOracleText } from "~/lib/oracle-text";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 type CastCostDialogProps = {
     open: boolean;
+    /** The card being cast / whose ability is activated, drawn large. */
+    card?: CardInstance | { id: string };
     /** The card being cast / ability being activated — the dialog title. */
     cardName: string;
     /** Optional secondary line (e.g. the ability's oracle text). */
@@ -34,6 +38,8 @@ type CastCostDialogProps = {
         id: string;
         description: string;
         multi: boolean;
+        /** What paying it gives, where the card has several (`kickerEffect`). */
+        effect?: string;
         announcesX?: boolean;
         /** CR 107.3a / 601.2h (issue #4506) — this Kicker's `{X}` carries
          *  "spend only colored mana on X, no more than one of each color"
@@ -46,9 +52,9 @@ type CastCostDialogProps = {
          *  stepper's floor and blocks submit below it. */
         minX?: number;
     }[];
-    /** CR 702.27 — true when the card has an optional Buyback cost: render a
-     *  single yes/no "pay the buyback cost" toggle, mirroring the single
-     *  (non-multi) Kicker checkbox — Buyback has no repeatable variant. */
+    /** CR 702.27 — true when the card has an optional Buyback cost: a single
+     *  yes/no cost, like a non-multi Kicker — Buyback has no repeatable
+     *  variant. */
     buyback?: boolean;
     /** CR 601.3c — the conditional-flash SURCHARGE this cast owes, already
      *  rendered ("{2}"). Present only when the server says the surcharge is
@@ -95,9 +101,14 @@ function parseNonNegInt(raw: string): number | null {
  *  is announced — the {X} value (CR 601.2b) and/or the optional Kicker cost
  *  (CR 702.33) — replacing the old native `window.prompt` / `window.confirm`.
  *  Rides the Focused Choice container like every other cast picker; Cancel
- *  dismisses without casting, Enter in a field submits, Escape answers nothing. */
+ *  dismisses without casting, Enter in a field submits, Escape answers nothing.
+ *
+ *  ONE yes/no cost is the whole choice, so the two answers carry it: "Cast"
+ *  (N) and "Cast with kicker" (Space). Anything more is a list with one Cast
+ *  (owner's pick on issue #15260). */
 export default function CastCostDialog({
     open,
+    card,
     cardName,
     subtitle,
     askX,
@@ -192,55 +203,26 @@ export default function CastCostDialog({
         });
     };
 
-    const submit = () => {
-        if (!valid) return;
-        // CR 702.33 — only the PAID Kickers reach the mutation; an all-declined
-        // dialog sends `undefined` (not kicked), so declining after seeing the
-        // cost casts the spell unkicked.
-        const payments: Record<string, number> = {};
-        for (const k of kickerCounts) {
-            if (k.count && k.count > 0) payments[k.id] = k.count;
-        }
+    // CR 702.33 — only the PAID Kickers reach the mutation; an all-declined
+    // dialog sends `undefined` (not kicked), so declining after seeing the
+    // cost casts the spell unkicked.
+    const cast = (payments: Record<string, number>, payBuyback: boolean) =>
         onConfirm({
             chosenX: showX ? (xValue as number) : undefined,
             kickerPayments:
                 Object.keys(payments).length > 0 ? payments : undefined,
-            buyback: buyback ? buybackPay : undefined,
+            buyback: buyback ? payBuyback : undefined,
             payFlashSurcharge: flashSurcharge !== undefined ? true : undefined,
             chosenXColors: distinctColorXNeeded ? xColors : undefined,
         });
+    const submit = () => {
+        if (!valid) return;
+        const payments: Record<string, number> = {};
+        for (const k of kickerCounts) {
+            if (k.count && k.count > 0) payments[k.id] = k.count;
+        }
+        cast(payments, buybackPay);
     };
-
-    const xField = (
-        <div className="flex flex-col gap-1.5">
-            <label
-                htmlFor="cast-cost-x"
-                className="text-sm font-medium text-text"
-            >
-                Choose X
-            </label>
-            <NumberStepper
-                id="cast-cost-x"
-                aria-label="Choose X"
-                value={xRaw}
-                onChange={setXRaw}
-                min={minX}
-                max={maxX}
-                autoFocus
-            />
-            {minX > 0 && (
-                <span className="text-xs text-text-muted">
-                    X can&apos;t be less than {minX} while kicked.
-                </span>
-            )}
-            {maxX !== undefined && (
-                <span className="text-xs text-text-muted">
-                    Max {maxX} — you must exile X cards from your graveyard to
-                    pay the flashback cost.
-                </span>
-            )}
-        </div>
-    );
 
     // CR 107.3a / 601.2h (issue #4506) — "spend only colored mana on X, no
     // more than one mana of each color" (Emblazoned Golem's Kicker): asks for
@@ -248,8 +230,8 @@ export default function CastCostDialog({
     // already makes the caster announce a hybrid pip's non-hybrid equivalent
     // at this same announcement step.
     const xColorPicker = (
-        <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-text">
+        <div className="flex flex-col gap-1.5 pt-2">
+            <span className="type-body text-text">
                 Choose {xValue} distinct colour{xValue === 1 ? "" : "s"} to
                 spend on X ({xColors.length}/{xValue ?? 0})
             </span>
@@ -286,79 +268,161 @@ export default function CastCostDialog({
     );
 
     if (!open) return null;
+
+    // The one yes/no cost the two answers carry, when there is nothing else to
+    // choose. A Kicker that announces X is not one: paying it asks for X.
+    const onlyKicker = kickers?.length === 1 ? kickers[0] : undefined;
+    const single = askX
+        ? undefined
+        : onlyKicker && !buyback && !onlyKicker.multi && !onlyKicker.announcesX
+          ? { text: onlyKicker.description, payments: { [onlyKicker.id]: 1 } }
+          : buyback && !kickers?.length
+            ? { text: "Buyback", payments: {} }
+            : undefined;
+    const costCount = (kickers?.length ?? 0) + (buyback ? 1 : 0);
+    const paid = [
+        ...(askX && xValue !== null ? [`X is ${xValue}`] : []),
+        ...(kickers ?? []).flatMap((k, i) => {
+            const count = kickerCounts[i].count ?? 0;
+            if (count === 0) return [];
+            return [k.multi ? `${k.description} ×${count}` : k.description];
+        }),
+        ...(!askX && kickerAsksX && xValue !== null ? [`X is ${xValue}`] : []),
+        ...(buybackPay ? ["Buyback"] : []),
+    ].join(", ");
+
+    const xRow = (
+        <CastCostRow
+            label="{X}"
+            kind="x"
+            value={xRaw}
+            onChange={setXRaw}
+            min={minX}
+            max={maxX}
+            autoFocus
+            note={
+                [
+                    ...(minX > 0
+                        ? [`X can't be less than ${minX} while kicked.`]
+                        : []),
+                    ...(maxX !== undefined
+                        ? [
+                              `Max ${maxX} — you must exile X cards from your graveyard to pay the flashback cost.`,
+                          ]
+                        : []),
+                ].join(" ") || undefined
+            }
+        >
+            {distinctColorXNeeded && xColorPicker}
+        </CastCostRow>
+    );
+    const notice = flashSurcharge !== undefined && (
+        <p
+            data-testid="cast-cost-flash-surcharge"
+            className="type-body text-text"
+        >
+            Casting this now costs an additional{" "}
+            {formatOracleText(flashSurcharge)}.
+        </p>
+    );
+    const rows = !single && (askX || costCount > 0) && (
+        /* Enter in a field casts (the answers are outside the form, so implicit
+           submission has no button to press). */
+        <form
+            onSubmit={(e) => {
+                e.preventDefault();
+                submit();
+            }}
+            onKeyDown={(e) => {
+                if (
+                    e.key === "Enter" &&
+                    e.target instanceof HTMLInputElement &&
+                    e.target.type !== "checkbox"
+                ) {
+                    e.preventDefault();
+                    submit();
+                }
+            }}
+        >
+            {askX && xRow}
+            {(kickers ?? []).map((k, i) => (
+                <CastCostRow
+                    key={k.id}
+                    label={k.description}
+                    effect={k.effect}
+                    kind={k.multi ? "count" : "toggle"}
+                    value={kickerRaw[k.id] ?? "0"}
+                    onChange={(next) =>
+                        setKickerRaw((prev) => ({ ...prev, [k.id]: next }))
+                    }
+                    autoFocus={!askX && i === 0 && k.multi}
+                />
+            ))}
+            {/* A Kicker-only X sits BELOW the toggle that reveals it, so
+                turning the Kicker on never shifts the toggle itself. */}
+            {!askX && kickerAsksX && xRow}
+            {buyback && (
+                <CastCostRow
+                    label="Buyback"
+                    kind="toggle"
+                    value={buybackPay ? "1" : "0"}
+                    onChange={(next) => setBuybackPay(next !== "0")}
+                />
+            )}
+        </form>
+    );
+
     return (
         <FocusedChoice
             collapsed={collapsed}
             onCollapse={collapse}
             title={cardName}
-            subtitle={subtitle}
+            subtitle={
+                subtitle ??
+                (costCount === 0
+                    ? askX
+                        ? "Choose X"
+                        : undefined
+                    : costCount === 1 && !askX
+                      ? "Pay its optional cost?"
+                      : "Choose which costs to pay")
+            }
             cancel={{ label: "Cancel", onClick: onCancel }}
-            confirm={{ label: "Cast", disabled: !valid, onClick: submit }}
+            alternative={
+                single && {
+                    label: "Cast",
+                    hint: `Without ${costKeyword(single.text)}`,
+                    keycap: HOTKEYS.skip,
+                    onClick: () => cast({}, false),
+                }
+            }
+            confirm={
+                single
+                    ? {
+                          label: `Cast with ${costKeyword(single.text)}`,
+                          hint: `Pay ${single.text}`,
+                          onClick: () => cast(single.payments, true),
+                      }
+                    : {
+                          label: "Cast",
+                          hint:
+                              paid ||
+                              (costCount > 0
+                                  ? "Nothing extra paid"
+                                  : undefined),
+                          disabled: !valid,
+                          onClick: submit,
+                      }
+            }
         >
-            {/* Enter in a field casts (the footer is outside the form, so
-                implicit submission has no button to press). */}
-            <form
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    submit();
-                }}
-                onKeyDown={(e) => {
-                    if (
-                        e.key === "Enter" &&
-                        e.target instanceof HTMLInputElement &&
-                        e.target.type !== "checkbox"
-                    ) {
-                        e.preventDefault();
-                        if (valid) submit();
-                    }
-                }}
-                className="mx-auto flex w-full max-w-md flex-col gap-4"
-            >
-                {askX && xField}
-                {askX && distinctColorXNeeded && xColorPicker}
-
-                {(kickers ?? []).map((k, i) => (
-                    <CastCostKickerField
-                        key={k.id}
-                        kickerId={k.id}
-                        description={k.description}
-                        multi={k.multi}
-                        value={kickerRaw[k.id] ?? "0"}
-                        onChange={(next) =>
-                            setKickerRaw((prev) => ({ ...prev, [k.id]: next }))
-                        }
-                        autoFocus={!askX && i === 0 && k.multi}
-                    />
-                ))}
-
-                {/* A Kicker-only X sits BELOW the toggle that reveals it, so
-                    turning the Kicker on never shifts the toggle itself. */}
-                {!askX && kickerAsksX && xField}
-                {!askX && distinctColorXNeeded && xColorPicker}
-
-                {buyback && (
-                    <label className="flex items-center gap-2.5">
-                        <Checkbox
-                            checked={buybackPay}
-                            onCheckedChange={setBuybackPay}
-                        />
-                        <span className="text-sm font-medium text-text">
-                            Pay buyback cost
-                        </span>
-                    </label>
+            <CardBesideList card={card}>
+                {(rows || notice) && (
+                    <>
+                        {rows}
+                        {notice}
+                    </>
                 )}
-
-                {flashSurcharge !== undefined && (
-                    <p
-                        data-testid="cast-cost-flash-surcharge"
-                        className="text-sm font-medium text-text"
-                    >
-                        Casting this now costs an additional{" "}
-                        {formatOracleText(flashSurcharge)} — you may cast it as
-                        though it had flash only if you pay that much more.
-                    </p>
-                )}
-            </form>
+            </CardBesideList>
         </FocusedChoice>
     );
 }

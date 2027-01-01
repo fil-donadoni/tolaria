@@ -27,7 +27,7 @@ A [surface](#g-surface) declares exactly one:
 | ------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Card Menu          | `card-menu`      | Anchored to the card it concerns; opens on LEFT click (right click is always the card preview); full ability text, never truncated; brace tokens drawn as symbols. Hand cards, pile verbs, modes, costs too |
 | Board Guidance     | `board-guidance` | The request lives in the controller pod (with its progress, Done and Cancel); the board highlights what can be picked                                                                                       |
-| Focused Choice     | `focused-choice` | One shared central container with no frame, on the blurred board: title and subtitle, a body within the design system, a fixed footer — "Look at the board `C`" left, Cancel / Confirm `Space` and the counter right; Space confirms whatever has focus (issue #15417). Collapsible into the pod          |
+| Focused Choice     | `focused-choice` | One shared central container with no frame, on the blurred board: the ways out on top (Cancel and the Game menu left, "Look at the board `C`" right), title and subtitle right above a body within the design system, and at the bottom the counter over the answers: one or two centred plates, each with a line saying what it does (issue #15260). Space gives the primary one whatever has focus (issue #15417), `N` the other where declining costs nothing. Collapsible into the pod          |
 | Out-of-game dialog | `dialog`         | The existing shared modal, outside a game                                                                                                                                                                   |
 
 **How a surface declares its form.** One comment in its file:
@@ -46,10 +46,13 @@ wrong declaration, not a migrated surface.
 search, the cards looked at or revealed, another player's hand, a graveyard or
 exile pick. `CardsPile` takes a `choice` prop for it and renders the cards in
 `PilePickChoice` (`src/components/board/pile-pick-choice.tsx`), which hands the
-fixed footer its Done / Skip / Shuffle (or Return / Decline for a may-pay's
-graveyard leg) and its counter; the picks stay in the shared choice buffer. On
-a phone, a choice with no Cancel gives the counter the whole top row of the
-footer instead of leaving it alone beside an empty cell.
+footer its Done / Skip / Shuffle (or Return / Decline for a may-pay's
+graveyard leg) and its counter; the picks stay in the shared choice buffer.
+
+**Cancel or the other answer?** (issue #15260) `cancel` takes the question back
+with nothing answered and sits on top; what the game goes on from ("Mulligan",
+"Decline", "Draw first", "Cast" without the kicker) is the `alternative`, a
+plate beside the primary one. Anything else a choice offers belongs in its body.
 
 **A target picked out of a graveyard is one too** (issue #12181):
 `GraveyardTargetDialog`, with a tab per eligible graveyard. It has no Confirm

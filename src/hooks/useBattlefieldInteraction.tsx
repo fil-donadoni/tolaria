@@ -1694,6 +1694,9 @@ export function useBattlefieldInteraction(player: Player) {
             {abilityModeChoiceState && (
                 <ModePicker
                     modes={abilityModeChoiceState.modes}
+                    card={player.battlefield.find(
+                        (c) => c.id === abilityModeChoiceState.cardInstanceId
+                    )}
                     cardName={abilityModeChoiceState.cardName}
                     anchor={permanentElement(
                         abilityModeChoiceState.cardInstanceId
@@ -1719,6 +1722,9 @@ export function useBattlefieldInteraction(player: Player) {
             {abilityXChoiceState && (
                 <CastCostDialog
                     open
+                    card={player.battlefield.find(
+                        (c) => c.id === abilityXChoiceState.cardInstanceId
+                    )}
                     cardName={abilityXChoiceState.cardName}
                     subtitle={abilityXChoiceState.oracleText}
                     askX

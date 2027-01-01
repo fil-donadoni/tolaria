@@ -99,17 +99,17 @@ describe("fitTileWidth (issue #1765)", () => {
 
     // Review fix (issue #1765): the chrome padding is breakpoint-aware —
     // these assert the ACTUAL pixel numbers the container and the strip
-    // wrapper render (the Focused Choice gap and inset, `px-0 sm:px-10`),
+    // wrapper render (the Focused Choice inset, `px-0 sm:px-10`),
     // not a restatement of `modalChromePaddingX`'s own formula, so a change
     // to either class without a matching change here fails the test.
     it("returns the desktop chrome (container chrome + px-10, both sides) at and above the sm breakpoint", () => {
-        expect(modalChromePaddingX(MOBILE_BREAKPOINT_PX)).toBe(95); // 15 + 40 * 2
-        expect(modalChromePaddingX(1024)).toBe(95);
+        expect(modalChromePaddingX(MOBILE_BREAKPOINT_PX)).toBe(128); // 48 + 40 * 2
+        expect(modalChromePaddingX(1024)).toBe(128);
     });
 
     it("returns the shrunk mobile chrome (container chrome + px-0, both sides) below the sm breakpoint", () => {
-        expect(modalChromePaddingX(MOBILE_BREAKPOINT_PX - 1)).toBe(15); // 15 + 0
-        expect(modalChromePaddingX(390)).toBe(15);
+        expect(modalChromePaddingX(MOBILE_BREAKPOINT_PX - 1)).toBe(12); // 12 + 0
+        expect(modalChromePaddingX(390)).toBe(12);
     });
 
     // The whole point of shrinking the chrome (not just the tile floor): at
@@ -117,7 +117,7 @@ describe("fitTileWidth (issue #1765)", () => {
     // yet — `computeLayout`'s "reserve one card for the empty second zone"
     // shape) must now fit at MIN_CARD_W without falling back to scroll. Under
     // the OLD fixed 128px chrome this never happened for any real scry. The
-    // Focused Choice container (issue #11648) leaves 375px.
+    // Focused Choice container (issue #11648) leaves 378px.
     it("a 3-card scry's floor footprint now fits a 390px viewport (review finding: was previously inert)", () => {
         const MIN_CARD_W = 72;
         const CARD_W_NATURAL = 116;

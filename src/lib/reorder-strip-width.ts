@@ -73,30 +73,37 @@ export function fitTileWidth(opts: {
  *  apart. */
 export const MOBILE_BREAKPOINT_PX = 640;
 
-/** The Focused Choice layout box's widest extent (`max-w-6xl`, 72rem): past
- *  it the box stops growing, so a strip never has more room than this. */
-export const FOCUSED_CHOICE_MAX_W = 1152;
+/** The widest the trigger-order strip spreads before its tiles shrink: the
+ *  board's right column takes the rest of a desktop (`--right-piles-w`). */
+export const TRIGGER_STRIP_MAX_W = 1152;
 
 /** Strip wrapper's own horizontal padding (`px-*`, one side), by breakpoint. */
-const STRIP_WRAPPER_PADDING_X = { mobile: 0, desktop: 40 } as const; // px-0 / px-10
+export const STRIP_WRAPPER_PADDING_X = { mobile: 0, desktop: 40 } as const; // px-0 / px-10
 
 /** What surrounds the trigger-order strip inside the Focused Choice container
- *  (both sides combined): the container's own gap and body inset
- *  (`FOCUSED_CHOICE_PHONE_CHROME_X`) plus the strip wrapper's padding. Feed
- *  `min(viewportW, FOCUSED_CHOICE_MAX_W) - modalChromePaddingX(viewportW)` to
+ *  (both sides combined): the container's own body inset
+ *  (`FOCUSED_CHOICE_CHROME_X`) plus the strip wrapper's padding. Feed
+ *  `min(viewportW, TRIGGER_STRIP_MAX_W) - modalChromePaddingX(viewportW)` to
  *  `fitTileWidth` as `availableWidth`, so the fit reads the same numbers the
  *  JSX renders with (issue #1765, issue #11649). */
 export function modalChromePaddingX(viewportW: number): number {
     const bucket = viewportW < MOBILE_BREAKPOINT_PX ? "mobile" : "desktop";
-    return FOCUSED_CHOICE_PHONE_CHROME_X + STRIP_WRAPPER_PADDING_X[bucket] * 2;
+    const container =
+        bucket === "mobile"
+            ? FOCUSED_CHOICE_PHONE_CHROME_X
+            : FOCUSED_CHOICE_CHROME_X;
+    return container + STRIP_WRAPPER_PADDING_X[bucket] * 2;
 }
 
 /** What surrounds a strip inside the Focused Choice container on a PHONE (both
- *  sides combined): the layout box's 0.25rem gap to the viewport and the
- *  body's 0.2rem focus inset, so a 3-card scry still fits 390px at the
+ *  sides combined): the body's 0.375rem inset, so a 3-card scry still fits 390px at the
  *  readability floor. From the `sm` breakpoint up no tile shrinks
  *  (`libraryStripShrinksAt`), so no number is needed. */
-export const FOCUSED_CHOICE_PHONE_CHROME_X = Math.ceil((4 + 3.2) * 2);
+export const FOCUSED_CHOICE_PHONE_CHROME_X = 6 * 2;
+
+/** The same from the `sm` breakpoint up: the body's 0.5rem inset and the
+ *  content's 1rem (both sides combined). */
+const FOCUSED_CHOICE_CHROME_X = (8 + 16) * 2;
 
 /** Whether the library-order strip (`LibraryOrderPicker`) still SHRINKS its
  *  tiles to fit the viewport (issue #9813). Only below the mobile breakpoint:

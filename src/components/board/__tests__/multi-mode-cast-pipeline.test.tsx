@@ -24,6 +24,7 @@ const noopBuffer: PendingChoiceBuffer = {
 
 const playCard = vi.fn();
 const announceCast = vi.fn();
+vi.mock("~/components/cards/card-image", () => ({ default: () => null }));
 vi.mock("convex/react", () => ({
     useMutation: (ref: { _name: string }) =>
         ref._name === "playCard" ? playCard : announceCast,
@@ -133,8 +134,8 @@ describe("multi-select mode picker on the cast pipeline (issue #2264)", () => {
     it("with a Wizard, offers two modes and dispatches both in printed order on Confirm", () => {
         renderButton({ wizard: true });
         fireEvent.click(screen.getByRole("button", { name: "Flashback" }));
-        fireEvent.click(screen.getByRole("button", { name: /Mode three/ }));
-        fireEvent.click(screen.getByRole("button", { name: /Mode one/ }));
+        fireEvent.click(screen.getByRole("switch", { name: /Mode three/ }));
+        fireEvent.click(screen.getByRole("switch", { name: /Mode one/ }));
         // Picking never commits — only Confirm does.
         expect(announceCast).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
@@ -149,11 +150,11 @@ describe("multi-select mode picker on the cast pipeline (issue #2264)", () => {
     it("without a Wizard, the count stays one — a second mode can't be picked", () => {
         renderButton({ wizard: false });
         fireEvent.click(screen.getByRole("button", { name: "Flashback" }));
-        fireEvent.click(screen.getByRole("button", { name: /Mode one/ }));
+        fireEvent.click(screen.getByRole("switch", { name: /Mode one/ }));
         expect(
-            screen.getByRole("button", {
-                name: /Mode three/,
-            }) as HTMLButtonElement
-        ).toHaveProperty("disabled", true);
+            screen
+                .getByRole("switch", { name: /Mode three/ })
+                .hasAttribute("data-disabled")
+        ).toBe(true);
     });
 });

@@ -48,6 +48,7 @@ import type { CardInstanceState } from "@convex/gre/state";
 import PhyrexianPicker from "~/components/cards/phyrexian-picker";
 import AdditionalCostPicker from "~/components/cards/additional-cost-picker";
 import CastCostDialog from "~/components/cards/cast-cost-dialog";
+import { kickerEffect } from "~/lib/cast-cost-line";
 import type {
     AdditionalCostLeg,
     AlternativeCost,
@@ -155,6 +156,7 @@ type CostDialogState = {
               id: string;
               description: string;
               multi: boolean;
+              effect?: string;
               announcesX: boolean;
               /** CR 107.3a / 601.2h (issue #4506) — this Kicker's `{X}` is
                *  "spend only colored mana on X, no more than one of each
@@ -878,6 +880,10 @@ export function useHandCardCommit(
                     id: k.id,
                     description: k.description,
                     multi: k.multi === true,
+                    effect:
+                        offeredKickers.length > 1
+                            ? kickerEffect(def.oracleText, k.description)
+                            : undefined,
                     announcesX: kickerAnnouncesX(k),
                     requiresDistinctColorX: kickerAnnouncesDistinctColorX(k),
                     ...(k.minX !== undefined ? { minX: k.minX } : {}),
@@ -928,6 +934,7 @@ export function useHandCardCommit(
         modePickerState && def.modes ? (
             <ModePicker
                 modes={def.modes}
+                card={cardInstance}
                 cardName={def.name}
                 anchor={modePickerState.anchor}
                 onSelect={(modeId) =>
@@ -1157,6 +1164,7 @@ export function useHandCardCommit(
     const costDialogOverlay = costDialogState ? (
         <CastCostDialog
             open
+            card={cardInstance}
             cardName={def.name}
             askX={costDialogState.askX}
             // CR 702.34a / 118.5 — a flashback cast whose exile cost demands X

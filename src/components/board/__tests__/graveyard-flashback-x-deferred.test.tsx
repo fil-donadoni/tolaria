@@ -47,6 +47,8 @@ vi.mock("@convex/cards", () => ({
     tryGetDefinition: () => undefined,
 }));
 
+vi.mock("~/components/cards/card-image", () => ({ default: () => null }));
+
 import GraveyardFlashbackButton from "../graveyard-flashback-button";
 
 function foiCard(): CardInstance {

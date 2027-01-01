@@ -109,6 +109,13 @@ export default function GraveyardTargetDialog({
         />
     ) : null;
 
+    const leave = prompt.cancelLabel
+        ? {
+              label: prompt.cancelLabel,
+              disabled: isPending,
+              onClick: () => void run(() => cancelTarget({ gameId, playerId })),
+          }
+        : undefined;
     return (
         <FocusedChoice
             collapsed={isMinimized}
@@ -116,18 +123,11 @@ export default function GraveyardTargetDialog({
             title={prompt.title}
             subtitle={prompt.subtitle}
             counter={prompt.counter}
-            cancel={
-                prompt.cancelLabel
-                    ? {
-                          label: prompt.cancelLabel,
-                          disabled: isPending,
-                          onClick: () =>
-                              void run(() =>
-                                  cancelTarget({ gameId, playerId })
-                              ),
-                      }
-                    : undefined
-            }
+            // Leaving a trigger's target unchosen ("Choose no target") is an
+            // answer; leaving a spell's takes the cast back.
+            {...(pendingTarget.kind === "trigger"
+                ? { alternative: leave }
+                : { cancel: leave })}
             confirm={
                 prompt.confirm
                     ? {

@@ -6,6 +6,7 @@
 // their onDragMove / onDragEnd callbacks; slot centers come from the SAME pure
 // fan the component uses (useElementSize is stubbed to a fixed box), so the
 // pointer x fed to a drag is chosen to snap onto a known slot.
+import { clearHandOrder, handOrderKey } from "~/hooks/useHandOrder";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, cleanup, act } from "@testing-library/react";
 import type { CardInstance, Player } from "~/types/game";
@@ -102,6 +103,7 @@ beforeEach(() => {
     dragMoves.clear();
     dragEnds.clear();
     cleanup();
+    clearHandOrder(handOrderKey(undefined, "me"));
 });
 
 describe("BoardHand drag-reorder v2 (deferred commit)", () => {

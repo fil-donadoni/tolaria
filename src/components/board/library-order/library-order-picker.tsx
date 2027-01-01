@@ -31,29 +31,38 @@ import {
     type PickCategory,
 } from "@convex/gre/categorizedPick";
 import { SLOT_SPRING } from "~/lib/board-motion";
-import { Hand, Layers, Skull, Swords } from "lucide-react";
+import { Hand, Skull, Swords } from "lucide-react";
 import { activateTileOnKey } from "~/lib/card-tile-keyboard";
 import { cardDefName } from "~/lib/restricted-mana";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
+import { useLateElementWidth } from "~/hooks/useLateElementWidth";
 import { useViewportHeight } from "~/hooks/useViewportHeight";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
 import {
     fitTileWidth,
     libraryStripShrinksAt,
     FOCUSED_CHOICE_PHONE_CHROME_X,
+    STRIP_WRAPPER_PADDING_X,
 } from "~/lib/reorder-strip-width";
 import OrderCard from "./order-card";
 import DeckMock from "./deck-mock";
+import LibraryLayersIcon from "./library-layers-icon";
+import ZoneSlot from "./zone-slot";
 import {
+    CARD_W,
     naturalTileWidthAt,
     MIN_CARD_W,
     cardHeightFor,
     deckWidthFor,
+    BOTTOM_OVERLAP,
+    LIB_OVERLAP,
     LIFT,
     DRAG_START_PX,
     REVEAL,
+    fanScale,
+    largeTileWidthAt,
 } from "./constants";
-import { computeLayout, insertionIndex, type Zone } from "./layout";
+import { insertionIndex, stripLayout, type Zone } from "./layout";
 import { useEdgeAutoScroll } from "./useEdgeAutoScroll";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { focusedChoiceHeading } from "~/lib/focused-choice";
@@ -64,7 +73,14 @@ import { focusedChoiceHeading } from "~/lib/focused-choice";
 type ZoneMeta = {
     title: string;
     hint: string;
-    icon: "library" | "hand" | "graveyard" | "battlefield";
+    /** Where its cards go, as the Done button says it. */
+    words: string;
+    icon:
+        | "library-top"
+        | "library-bottom"
+        | "hand"
+        | "graveyard"
+        | "battlefield";
 };
 
 function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
@@ -73,9 +89,7 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
             ? Hand
             : meta.icon === "graveyard"
               ? Skull
-              : meta.icon === "battlefield"
-                ? Swords
-                : Layers;
+              : Swords;
     return (
         <div
             className={`flex items-center gap-2 rounded-sm border px-2 py-1 ${
@@ -84,7 +98,13 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
                     : "border-border-subtle bg-surface-elevated/40 text-text-muted"
             }`}
         >
-            <Icon className="h-4 w-4" />
+            {meta.icon === "library-top" || meta.icon === "library-bottom" ? (
+                <LibraryLayersIcon
+                    layer={meta.icon === "library-top" ? "top" : "bottom"}
+                />
+            ) : (
+                <Icon className="h-4 w-4" />
+            )}
             <div className="leading-tight">
                 <p className="type-label font-bold whitespace-nowrap">
                     {meta.title}
@@ -99,18 +119,21 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
 
 const META_LIBRARY_TOP: ZoneMeta = {
     title: "Top of library",
-    hint: "rightmost = topmost",
-    icon: "library",
+    hint: "1 is drawn first",
+    icon: "library-top",
+    words: "on top",
 };
 const META_LIBRARY_BOTTOM: ZoneMeta = {
     title: "Bottom of library",
-    hint: "ordered — first here ends up deepest",
-    icon: "library",
+    hint: "leftmost ends up deepest",
+    icon: "library-bottom",
+    words: "on the bottom",
 };
 const META_HAND: ZoneMeta = {
     title: "Your hand",
     hint: "cards you keep",
     icon: "hand",
+    words: "in hand",
 };
 /** `keepTo: "library-top"` chrome (issue #2070, Thassa's Oracle) — the
  *  "distribute" mode's keep pile when the kept card(s) go back on top of the
@@ -120,7 +143,8 @@ const META_HAND: ZoneMeta = {
 const META_LIBRARY_TOP_KEEP: ZoneMeta = {
     title: "Top of library",
     hint: "cards you keep",
-    icon: "library",
+    icon: "library-top",
+    words: "on top",
 };
 /** `keepTo: "battlefield"` chrome (issue #3249, Aang, at the Crossroads) — the
  *  keep pile when the kept card is PUT onto the battlefield, never cast. */
@@ -128,16 +152,19 @@ const META_BATTLEFIELD_KEEP: ZoneMeta = {
     title: "Battlefield",
     hint: "put onto the battlefield",
     icon: "battlefield",
+    words: "onto the battlefield",
 };
 const META_HAND_POOL: ZoneMeta = {
     title: "Your hand",
     hint: "source pool",
     icon: "hand",
+    words: "in hand",
 };
 const META_GRAVEYARD: ZoneMeta = {
     title: "Graveyard",
-    hint: "discarded / milled",
+    hint: "leaves the library",
     icon: "graveyard",
+    words: "to the graveyard",
 };
 /** `graveyardOrder` chrome (CR 404.3, issue #9554) — the one zone of the
  *  order-only strip when the cards being arranged sit on top of a graveyard. */
@@ -145,12 +172,49 @@ const META_GRAVEYARD_TOP: ZoneMeta = {
     title: "Top of graveyard",
     hint: "rightmost = topmost",
     icon: "graveyard",
+    words: "to the graveyard",
 };
 const META_EXILE: ZoneMeta = {
     title: "Exile",
     hint: "removed from the game",
     icon: "graveyard",
+    words: "to exile",
 };
+
+/** A phone on its side: as short as `short-viewport` (`src/index.css`). */
+const SHORT_VIEWPORT_H = 500;
+
+/** The desktop card width for `count` cards in a box `boxW` wide, or null on a
+ *  phone and before the box is measured. The strip is as wide as its widest
+ *  split (`stripLayout`), so the size never changes while cards move. */
+function largeStripCardWidth(
+    count: number,
+    zones: { hasSecond: boolean; detached: boolean; detachRight: boolean },
+    boxW: number,
+    viewportW: number,
+    viewportH: number
+): number | null {
+    if (boxW <= 0 || libraryStripShrinksAt(viewportW)) return null;
+    if (viewportH <= SHORT_VIEWPORT_H) return null;
+    return fitTileWidth({
+        stripWidthAt: (w) =>
+            stripLayout(
+                count,
+                0,
+                count,
+                zones.hasSecond,
+                zones.detached,
+                zones.detachRight,
+                w
+            ).stripW,
+        naturalTileW: largeTileWidthAt(boxW, viewportH),
+        minTileW: CARD_W,
+        availableWidth: boxW - 2 * STRIP_WRAPPER_PADDING_X.desktop,
+    });
+}
+
+/** The library, the labels and the zone boxes move as the cards do. */
+const SLIDE = `left ${SLOT_SPRING.cssDuration} ${SLOT_SPRING.cssEasing}, width ${SLOT_SPRING.cssDuration} ${SLOT_SPRING.cssEasing}`;
 
 export type LookedAtCard = { instanceId: string; defId: string };
 
@@ -400,19 +464,34 @@ export default function LibraryOrderPicker({
     // is what the Focused Choice box leaves the strip on a phone
     // (`FOCUSED_CHOICE_PHONE_CHROME_X`), so even a 3-card scry fits 390px.
     //
-    // Desktop/tablet (issue #9813): no shrink at all — every tile keeps the
-    // natural CARD_W whatever the batch size, and the horizontal scroll plus
+    // Desktop/tablet (issue #9813): never below the natural CARD_W
+    // whatever the batch size (above it, `largeStripCardWidth`), and the horizontal scroll plus
     // edge auto-scroll (below) carry a large reorder. Only a phone fits: in
     // portrait by width, in landscape by height (`naturalTileWidthAt`).
     const viewportW = useViewportWidth();
-    const naturalCardW = naturalTileWidthAt(useViewportHeight());
-    const cardW = useMemo(
+    const viewportH = useViewportHeight();
+    const naturalCardW = naturalTileWidthAt(viewportH);
+    const { ref: boxRef, width: boxW } = useLateElementWidth<HTMLDivElement>();
+    const count = lookedAt.length;
+    const largeCardW = useMemo(
+        () =>
+            largeStripCardWidth(
+                count,
+                { hasSecond, detached, detachRight },
+                boxW,
+                viewportW,
+                viewportH
+            ),
+        [count, hasSecond, detached, detachRight, boxW, viewportW, viewportH]
+    );
+    const fittedCardW = useMemo(
         () =>
             !libraryStripShrinksAt(viewportW)
                 ? naturalCardW
                 : fitTileWidth({
                       stripWidthAt: (w) =>
-                          computeLayout(
+                          stripLayout(
+                              count,
                               second.length,
                               top.length,
                               hasSecond,
@@ -425,6 +504,7 @@ export default function LibraryOrderPicker({
                       availableWidth: viewportW - FOCUSED_CHOICE_PHONE_CHROME_X,
                   }),
         [
+            count,
             second.length,
             top.length,
             hasSecond,
@@ -434,12 +514,15 @@ export default function LibraryOrderPicker({
             naturalCardW,
         ]
     );
+    const cardW = largeCardW ?? fittedCardW;
     const cardH = cardHeightFor(cardW);
+    const labelsInStrip = largeCardW !== null;
 
     // ---- Live drop resolution (pure; recomputed each render while dragging) ----
     const view = useMemo(() => {
         if (!drag) {
-            const layout = computeLayout(
+            const layout = stripLayout(
+                count,
                 second.length,
                 top.length,
                 hasSecond,
@@ -468,7 +551,8 @@ export default function LibraryOrderPicker({
         const top0 = top.filter((id) => id !== drag.id);
         const second0 = second.filter((id) => id !== drag.id);
 
-        const hit = computeLayout(
+        const hit = stripLayout(
+            count,
             second0.length,
             top0.length,
             hasSecond,
@@ -510,8 +594,17 @@ export default function LibraryOrderPicker({
             destZone = "second";
         }
         const destArr = destZone === "second" ? second0 : top0;
+        const layout = stripLayout(
+            count,
+            second0.length + (destZone === "second" ? 1 : 0),
+            top0.length + (destZone === "top" ? 1 : 0),
+            hasSecond,
+            detached,
+            detachRight,
+            cardW
+        );
         const dropIndex = insertionIndex(
-            hit,
+            layout,
             destZone,
             destArr.length,
             drag.pointerX
@@ -525,14 +618,6 @@ export default function LibraryOrderPicker({
             drag.id
         );
 
-        const layout = computeLayout(
-            nextSecond.length,
-            nextTop.length,
-            hasSecond,
-            detached,
-            detachRight,
-            cardW
-        );
         const place = new Map<string, { x: number; z: number }>();
         nextSecond.forEach((id, i) =>
             place.set(id, { x: layout.center("second", i), z: 10 + i })
@@ -566,6 +651,7 @@ export default function LibraryOrderPicker({
         topCap,
         eligibleIds,
         categories,
+        count,
         cardW,
     ]);
 
@@ -576,7 +662,8 @@ export default function LibraryOrderPicker({
             dragEndedRef.current = false;
             const zone = top.includes(id) ? "top" : "second";
             const idx = (zone === "top" ? top : second).indexOf(id);
-            const layout = computeLayout(
+            const layout = stripLayout(
+                count,
                 second.length,
                 top.length,
                 hasSecond,
@@ -601,6 +688,7 @@ export default function LibraryOrderPicker({
             hasSecond,
             detached,
             detachRight,
+            count,
             cardW,
             localX,
             submitting,
@@ -801,24 +889,30 @@ export default function LibraryOrderPicker({
             }
             confirm={{
                 label: "Done",
+                hint: hasSecond
+                    ? `${top.length} ${rightMeta.words}, ${second.length} ${leftMeta?.words}`
+                    : undefined,
                 onClick: handleConfirm,
                 disabled: confirmDisabled,
             }}
         >
-            <div className="mx-auto flex w-fit min-w-[min(100%,34rem)] max-w-full flex-col gap-4 short-viewport:gap-2">
-                {/* Zone labels ABOVE the strip (phase 2, winner A): every zone
+            <div ref={boxRef} className="w-full min-w-0">
+                <div className="mx-auto flex w-fit min-w-[min(100%,34rem)] max-w-full flex-col gap-4 short-viewport:gap-2">
+                    {/* Zone labels ABOVE the strip (phase 2, winner A): every zone
                     declares name + ordering hint + icon before you drag. The
                     right zone is the accent one when it's YOURS (hand). */}
-                <div className="flex items-start justify-between gap-4 px-2">
-                    {leftMeta ? (
-                        <ZoneLabel meta={leftMeta} accent={false} />
-                    ) : (
-                        <span />
+                    {!labelsInStrip && (
+                        <div className="flex items-start justify-between gap-4 px-2">
+                            {leftMeta ? (
+                                <ZoneLabel meta={leftMeta} accent={false} />
+                            ) : (
+                                <span />
+                            )}
+                            <ZoneLabel meta={rightMeta} accent={detachRight} />
+                        </div>
                     )}
-                    <ZoneLabel meta={rightMeta} accent={detachRight} />
-                </div>
 
-                {/* overflow-x-auto (issue #1765): the strip shrinks its tile
+                    {/* overflow-x-auto (issue #1765): the strip shrinks its tile
                     width to fit first (`fitTileWidth`), but a strip that still
                     can't fit even at the readability floor (MIN_CARD_W) falls
                     back to an obvious horizontal scroll rather than clipping
@@ -839,129 +933,209 @@ export default function LibraryOrderPicker({
                     by scroll. `safe center` (CR-of-CSS: falls back to `start`
                     alignment when the content overflows) keeps both ends
                     scrollable. */}
-                <div
-                    ref={scrollerRef}
-                    onScroll={refreshDragPointer}
-                    className="flex justify-center-safe overflow-x-auto overflow-y-hidden px-0 pb-8 pt-2 sm:px-10 short-viewport:pt-0 short-viewport:pb-2"
-                >
                     <div
-                        ref={containerRef}
-                        className="relative shrink-0 touch-none select-none"
-                        style={{
-                            width: view.layout.stripW,
-                            height: containerH,
-                        }}
-                        onPointerMove={onPointerMove}
-                        onPointerUp={onPointerUp}
-                        onPointerCancel={onPointerUp}
-                        onLostPointerCapture={onLostPointerCapture}
+                        ref={scrollerRef}
+                        onScroll={refreshDragPointer}
+                        className="flex justify-center-safe overflow-x-auto overflow-y-hidden px-0 pb-8 pt-2 sm:px-10 short-viewport:pt-0 short-viewport:pb-2"
                     >
-                        {detached && (
-                            <div
-                                className="absolute rounded-xl border-2 border-dashed border-secondary-accent/60 bg-secondary-accent/5"
-                                style={{
-                                    left: view.layout.secondStart - 10,
-                                    top: LIFT - 6,
-                                    width: view.layout.secondSlotW + 20,
-                                    height: cardH + 12,
-                                    zIndex: 0,
-                                }}
-                            />
-                        )}
-                        {/* The distribute HAND zone's accent panel (QA Narset):
+                        <div
+                            ref={containerRef}
+                            className={`relative shrink-0 touch-none select-none ${labelsInStrip ? "mt-14" : ""}`}
+                            style={{
+                                width: view.layout.stripW,
+                                height: containerH,
+                            }}
+                            onPointerMove={onPointerMove}
+                            onPointerUp={onPointerUp}
+                            onPointerCancel={onPointerUp}
+                            onLostPointerCapture={onLostPointerCapture}
+                        >
+                            {/* Each label stands on its own zone and moves with it. */}
+                            {labelsInStrip && (
+                                <div className="pointer-events-none absolute inset-x-0 bottom-full mb-2">
+                                    {leftMeta && (
+                                        <div
+                                            className="absolute bottom-0"
+                                            style={{
+                                                transition: SLIDE,
+                                                left: view.layout.secondStart,
+                                            }}
+                                        >
+                                            <ZoneLabel
+                                                meta={leftMeta}
+                                                accent={false}
+                                            />
+                                        </div>
+                                    )}
+                                    <div
+                                        className="absolute bottom-0"
+                                        style={{
+                                            transition: SLIDE,
+                                            left:
+                                                view.layout.topStart +
+                                                (detachRight
+                                                    ? 0
+                                                    : LIB_OVERLAP *
+                                                      fanScale(cardW)),
+                                        }}
+                                    >
+                                        <ZoneLabel
+                                            meta={rightMeta}
+                                            accent={detachRight}
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                            {detached && (
+                                <div
+                                    className="absolute rounded-xl border-2 border-dashed border-secondary-accent/60 bg-secondary-accent/5"
+                                    style={{
+                                        transition: SLIDE,
+                                        left: view.layout.secondStart - 10,
+                                        top: LIFT - 6,
+                                        width: view.layout.secondSlotW + 20,
+                                        height: cardH + 12,
+                                        zIndex: 0,
+                                    }}
+                                />
+                            )}
+                            {/* The distribute HAND zone's accent panel (QA Narset):
                             a solid accent frame set apart from the library —
                             "yours", never confusable with the top of it. */}
-                        {detachRight && (
-                            <div
-                                className="absolute rounded-xl border border-accent/60 bg-accent-soft/10"
-                                style={{
-                                    left: view.layout.topStart - 10,
-                                    top: LIFT - 6,
-                                    width:
-                                        Math.max(
-                                            (top.length - 1) * REVEAL + cardW,
-                                            cardW
-                                        ) + 20,
-                                    height: cardH + 12,
-                                    zIndex: 0,
-                                }}
-                            />
-                        )}
-
-                        {!graveyardOrder && (
-                            <div
-                                className="absolute"
-                                style={{
-                                    left: view.layout.libStart,
-                                    top: LIFT,
-                                    width: deckWidthFor(cardW),
-                                    height: cardH,
-                                    zIndex: 100,
-                                }}
-                            >
-                                <DeckMock cardW={cardW} cardH={cardH} />
-                            </div>
-                        )}
-
-                        {lookedAt.map((c) => {
-                            const p = view.place.get(c.instanceId);
-                            const isDrag = drag?.id === c.instanceId;
-                            const x = isDrag ? view.dragX : (p?.x ?? 0);
-                            const z = isDrag ? 999 : (p?.z ?? 1);
-                            return (
+                            {detachRight && (
                                 <div
-                                    key={c.instanceId}
-                                    className={
-                                        submitting
-                                            ? "absolute"
-                                            : "absolute cursor-grab active:cursor-grabbing"
-                                    }
-                                    role="button"
-                                    tabIndex={0}
-                                    aria-disabled={submitting || undefined}
-                                    aria-label={`${cardDefName(defById[c.instanceId]) ?? "Card"} — ${
-                                        top.includes(c.instanceId)
-                                            ? rightMeta.title
-                                            : (leftMeta?.title ??
-                                              rightMeta.title)
-                                    }${hasSecond ? ". Enter to move to the other zone, arrow keys to reorder" : ". Arrow keys to reorder"}`}
-                                    onClick={() => {
-                                        if (dragEndedRef.current) {
-                                            dragEndedRef.current = false;
-                                            return;
-                                        }
-                                        toggleCard(c.instanceId);
-                                    }}
-                                    onKeyDown={(e) =>
-                                        onCardKeyDown(e, c.instanceId)
-                                    }
-                                    onPointerDown={(e) =>
-                                        onPointerDown(e, c.instanceId)
-                                    }
+                                    className="absolute rounded-xl border border-accent/60 bg-accent-soft/10"
                                     style={{
-                                        left: 0,
+                                        transition: SLIDE,
+                                        left: view.layout.topStart - 10,
+                                        top: LIFT - 6,
+                                        width:
+                                            Math.max(
+                                                (top.length - 1) *
+                                                    REVEAL *
+                                                    fanScale(cardW) +
+                                                    cardW,
+                                                cardW
+                                            ) + 20,
+                                        height: cardH + 12,
+                                        zIndex: 0,
+                                    }}
+                                />
+                            )}
+
+                            {hasSecond && second.length === 0 && (
+                                <ZoneSlot
+                                    left={view.layout.secondStart}
+                                    top={LIFT}
+                                    width={cardW}
+                                    height={cardH}
+                                    hidden={
+                                        detached
+                                            ? 0
+                                            : BOTTOM_OVERLAP * fanScale(cardW)
+                                    }
+                                    side="left"
+                                />
+                            )}
+                            {top.length === 0 && (
+                                <ZoneSlot
+                                    left={view.layout.topStart}
+                                    top={LIFT}
+                                    width={cardW}
+                                    height={cardH}
+                                    hidden={
+                                        detachRight
+                                            ? 0
+                                            : LIB_OVERLAP * fanScale(cardW)
+                                    }
+                                    side="right"
+                                />
+                            )}
+                            {!graveyardOrder && (
+                                <div
+                                    className="absolute"
+                                    style={{
+                                        transition: SLIDE,
+                                        left: view.layout.libStart,
                                         top: LIFT,
-                                        width: cardW,
-                                        zIndex: z,
-                                        transform: `translate(${x - cardW / 2}px, ${
-                                            isDrag ? -LIFT : 0
-                                        }px) scale(${isDrag ? 1.05 : 1})`,
-                                        transition: isDrag
-                                            ? "none"
-                                            : `transform ${SLOT_SPRING.cssDuration} ${SLOT_SPRING.cssEasing}`,
-                                        filter: isDrag
-                                            ? "drop-shadow(0 12px 18px rgba(0,0,0,0.5))"
-                                            : undefined,
+                                        width: deckWidthFor(cardW),
+                                        height: cardH,
+                                        zIndex: 100,
                                     }}
                                 >
-                                    <OrderCard
-                                        defId={defById[c.instanceId]}
-                                        cardW={cardW}
-                                        cardH={cardH}
-                                    />
+                                    <DeckMock cardW={cardW} cardH={cardH} />
                                 </div>
-                            );
-                        })}
+                            )}
+
+                            {lookedAt.map((c) => {
+                                const p = view.place.get(c.instanceId);
+                                const isDrag = drag?.id === c.instanceId;
+                                const x = isDrag ? view.dragX : (p?.x ?? 0);
+                                const z = isDrag ? 999 : (p?.z ?? 1);
+                                return (
+                                    <div
+                                        key={c.instanceId}
+                                        className={
+                                            submitting
+                                                ? "absolute"
+                                                : "absolute cursor-grab active:cursor-grabbing"
+                                        }
+                                        role="button"
+                                        tabIndex={0}
+                                        aria-disabled={submitting || undefined}
+                                        aria-label={`${cardDefName(defById[c.instanceId]) ?? "Card"} — ${
+                                            top.includes(c.instanceId)
+                                                ? rightMeta.title
+                                                : (leftMeta?.title ??
+                                                  rightMeta.title)
+                                        }${hasSecond ? ". Enter to move to the other zone, arrow keys to reorder" : ". Arrow keys to reorder"}`}
+                                        onClick={() => {
+                                            if (dragEndedRef.current) {
+                                                dragEndedRef.current = false;
+                                                return;
+                                            }
+                                            toggleCard(c.instanceId);
+                                        }}
+                                        onKeyDown={(e) =>
+                                            onCardKeyDown(e, c.instanceId)
+                                        }
+                                        onPointerDown={(e) =>
+                                            onPointerDown(e, c.instanceId)
+                                        }
+                                        style={{
+                                            left: 0,
+                                            top: LIFT,
+                                            width: cardW,
+                                            zIndex: z,
+                                            transform: `translate(${x - cardW / 2}px, ${
+                                                isDrag ? -LIFT : 0
+                                            }px) scale(${isDrag ? 1.05 : 1})`,
+                                            transition: isDrag
+                                                ? "none"
+                                                : `transform ${SLOT_SPRING.cssDuration} ${SLOT_SPRING.cssEasing}`,
+                                            filter: isDrag
+                                                ? "drop-shadow(0 12px 18px rgba(0,0,0,0.5))"
+                                                : undefined,
+                                        }}
+                                    >
+                                        <OrderCard
+                                            defId={defById[c.instanceId]}
+                                            cardW={cardW}
+                                            cardH={cardH}
+                                        />
+                                        {rightMeta === META_LIBRARY_TOP &&
+                                            top.includes(c.instanceId) && (
+                                                <span className="pointer-events-none absolute top-1 left-1 flex size-6 items-center justify-center rounded-round bg-background type-body text-text shadow-raised">
+                                                    {top.length -
+                                                        top.indexOf(
+                                                            c.instanceId
+                                                        )}
+                                                </span>
+                                            )}
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
             </div>

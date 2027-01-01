@@ -13,7 +13,7 @@ import { rememberedTriggerOrderFor, triggerOrderKeys } from "~/lib/yields";
 import { Checkbox } from "~/components/ui/checkbox";
 import { useViewportWidth } from "~/hooks/useViewportWidth";
 import {
-    FOCUSED_CHOICE_MAX_W,
+    TRIGGER_STRIP_MAX_W,
     fitTileWidth,
     modalChromePaddingX,
 } from "~/lib/reorder-strip-width";
@@ -215,9 +215,9 @@ export default function TriggerOrderPrompt({
                 minTileW: MIN_TILE_W,
                 // `modalChromePaddingX` (issue #1765, #11649): the Focused
                 // Choice container's own chrome plus the strip wrapper's
-                // padding, against the container's widest extent.
+                // padding.
                 availableWidth:
-                    Math.min(viewportW, FOCUSED_CHOICE_MAX_W) -
+                    Math.min(viewportW, TRIGGER_STRIP_MAX_W) -
                     modalChromePaddingX(viewportW),
             }),
         [order.length, viewportW]
