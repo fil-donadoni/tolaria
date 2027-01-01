@@ -4779,6 +4779,24 @@ export function pendingTargetingSource(
     };
 }
 
+/** CR 115.7a — a change of targets makes each new target legal for the object
+ *  itself, so protection, hexproof and "you control" filters are read against
+ *  the stack object's controller, not the player who picks (Psychic Battle's
+ *  winner may be its opponent). Every other pending target is answered by the
+ *  controller, so the selecting player stands. */
+export function pendingTargetLegalityPlayer(
+    state: GameState,
+    pt: Pick<PendingTarget, "kind" | "cardInstanceId">,
+    selectingPlayerId: string
+): string {
+    if (resolvePendingTargetKind(pt.kind) !== "retarget")
+        return selectingPlayerId;
+    return (
+        state.stack.find((x) => x.id === pt.cardInstanceId)?.controllerId ??
+        selectingPlayerId
+    );
+}
+
 export function getLegalTargets(
     state: GameState,
     requirement: TargetRequirement,

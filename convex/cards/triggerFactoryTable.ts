@@ -541,11 +541,11 @@ export const TRIGGER_FACTORY_TABLE: Readonly<
             maxTriggersPerTurn: { descriptor: "maxTriggersPerTurn" },
         }
     ),
-    // No head reads "whenever a player chooses one or more targets" yet: the
-    // factory is the engine half, built by hand until a grammar rule emits it.
+    // Only a hand-written descriptor carries this head: no grammar rule emits
+    // "whenever a player chooses one or more targets" yet.
     "triggers/targetsChosenTrigger.ts": row<TargetsChosenTriggerArgs>(
         "targetsChosenTrigger",
-        [],
+        ["targets-chosen"],
         {
             id: ID,
             oracleText: ORACLE,

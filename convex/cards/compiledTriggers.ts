@@ -135,6 +135,7 @@ import {
 import { expendTrigger } from "./abilities/triggers/expendTrigger";
 import { foragedTrigger } from "./abilities/triggers/foragedTrigger";
 import { crimeCommittedTrigger } from "./abilities/triggers/crimeCommittedTrigger";
+import { targetsChosenTrigger } from "./abilities/triggers/targetsChosenTrigger";
 import {
     spellKickedTrigger,
     type SpellKickedScope,
@@ -1032,6 +1033,10 @@ export type TriggerHead =
     | { readonly kind: "foraged"; readonly scope: "you" }
     /** CR 700.13 — "whenever you commit a crime" (`crimeCommittedTrigger`). */
     | { readonly kind: "crime-committed"; readonly scope: "you" }
+    /** CR 601.2c + CR 602.2b + CR 603.3d — "whenever a player chooses one or
+     *  more targets" (`targetsChosenTrigger`): any player, any target. Hand-
+     *  written only: no grammar rule emits it. */
+    | { readonly kind: "targets-chosen" }
     /** CR 606.2 + CR 606.3 — "whenever you activate a loyalty ability"
      *  (`abilityActivatedTrigger`): only a permanent's controller activates
      *  its loyalty abilities, so "you" is the controller of the permanent. */
@@ -2967,6 +2972,8 @@ function resolveTriggerHead(
                     ? { maxTriggersPerTurn: descriptor.maxTriggersPerTurn }
                     : {}),
             });
+        case "targets-chosen":
+            return targetsChosenTrigger(common);
         case "loyalty-ability-activated":
             // CR 606.3 — the activator of a loyalty ability controls the
             // permanent, so "you activate" is a permanent of yours.

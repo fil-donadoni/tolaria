@@ -38,7 +38,11 @@ import {
     nextUnmetRequirement,
     isSacrificeCandidateLegal,
 } from "./sacrificeChoice";
-import { getLegalTargets, pendingTargetingSource } from "./rules";
+import {
+    getLegalTargets,
+    pendingTargetingSource,
+    pendingTargetLegalityPlayer,
+} from "./rules";
 // CR 601.2c — the single authority on "an effect says an object must be chosen
 // as a target" (Flagbearer), shared with the accepting mutation.
 import { computeRequiredTargetChoiceIds } from "./targetChoiceRequirements";
@@ -356,7 +360,7 @@ function targetActions(
             // ABSENT-kind default lives inside that helper (issue #2296
             // review), so no caller re-states it.
             pendingTargetingSource(state, pt.cardInstanceId, pt.kind),
-            playerId,
+            pendingTargetLegalityPlayer(state, pt, playerId),
             pt.chosenX,
             // CR 601.2c — `getLegalTargets` itself now excludes objects
             // already chosen under this same requirement

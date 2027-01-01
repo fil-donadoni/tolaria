@@ -66,6 +66,7 @@ const HEAD_KINDS: Record<TriggerHead["kind"], true> = {
     expend: true,
     foraged: true,
     "crime-committed": true,
+    "targets-chosen": true,
     "loyalty-ability-activated": true,
     "counters-put": true,
     "life-gained": true,

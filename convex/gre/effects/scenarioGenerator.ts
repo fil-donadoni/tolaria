@@ -433,6 +433,8 @@ const COMPILED_TRIGGER_SOURCE_SURVIVES: Record<
     foraged: () => true,
     // CR 700.13 — the source watches its controller commit a crime.
     "crime-committed": () => true,
+    // CR 601.2c — the source watches any player choose targets.
+    "targets-chosen": () => true,
     // CR 606.2 — the source watches its controller activate a loyalty
     // ability.
     "loyalty-ability-activated": () => true,
