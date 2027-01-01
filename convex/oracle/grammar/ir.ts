@@ -16,6 +16,7 @@ import type {
     Color,
     BoardManaAmountSource,
     EffectCardFilter,
+    KeywordTypeParameter,
     ManaCost,
     ModeSelection,
     PermanentFilter,
@@ -493,6 +494,16 @@ export type SlotIR =
      */
     | { readonly kind: "cycling"; readonly cost: ManaCost }
     /**
+     * CR 702.29e — a "[Type]cycling [cost]" line: the same cycling ability
+     * with a library search for its type parameter, lowered through the
+     * `typecyclingAbility` factory the catalogue uses.
+     */
+    | {
+          readonly kind: "typecycling";
+          readonly cost: ManaCost;
+          readonly parameter: KeywordTypeParameter;
+      }
+    /**
      * CR 702.35a — a "Madness [cost]" line: the cost to cast the card when it
      * is discarded, lowered onto `CardDefinition.madness`.
      */
@@ -520,14 +531,15 @@ export type SlotIR =
      */
     | { readonly kind: "mayhem"; readonly cost: ManaCost }
     /**
-     * CR 702.41a — an "Affinity for [text]" line whose text is one subtype
-     * noun: the printed plural and the subtype it counts, lowered through the
-     * `affinity` factory onto the declared keyword AND its self cost reduction.
+     * CR 702.41a — an "Affinity for [text]" line whose text is one type
+     * noun: the printed plural and the type parameter it counts, lowered
+     * through the `affinity` factory onto the declared keyword AND its self
+     * cost reduction.
      */
     | {
           readonly kind: "affinity";
           readonly quality: string;
-          readonly subtype: string;
+          readonly parameter: KeywordTypeParameter;
       }
     /**
      * CR 702.94a — a "Miracle [cost]" line: the cost a card revealed as its

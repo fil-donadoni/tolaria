@@ -42,7 +42,11 @@
 // printed non-artifact variants need no new code: "Affinity for Islands"
 // (Somber Hoverguard) is `{ subtypes: "Island" }`, "Affinity for Equipment"
 // is `{ subtypes: "Equipment" }`.
-import type { PermanentFilter, SelfCostReduction } from "../types";
+import type {
+    KeywordTypeParameter,
+    PermanentFilter,
+    SelfCostReduction,
+} from "../types";
 
 /** What `affinity()` contributes to a `CardDefinition`: the declared keyword
  *  string(s) and the reduction that enforces the affinity one. `staticAbilities`
@@ -111,4 +115,21 @@ export function affinityForArtifacts(
         filter: { types: "Artifact" },
         alsoKeywords,
     });
+}
+
+/** The permanents one "[text] you control" counts (CR 702.41a), for a type
+ *  parameter the Oracle compiler read off the keyword line: each property the
+ *  parameter names is one the counted permanent must have. */
+export function affinityCountFilter(
+    parameter: KeywordTypeParameter
+): PermanentFilter {
+    return {
+        ...(parameter.type !== undefined ? { types: parameter.type } : {}),
+        ...(parameter.subtype !== undefined
+            ? { subtypes: parameter.subtype }
+            : {}),
+        ...(parameter.supertype !== undefined
+            ? { supertypes: parameter.supertype }
+            : {}),
+    };
 }

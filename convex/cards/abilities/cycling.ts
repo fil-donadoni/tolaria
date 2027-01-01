@@ -39,8 +39,10 @@
 
 import type {
     ActivatedAbility,
+    EffectCardFilter,
     EffectOp,
     GameEvent,
+    KeywordTypeParameter,
     ManaCost,
     SpellContext,
     TargetRequirement,
@@ -208,16 +210,47 @@ export function cycledTrigger(args: {
     };
 }
 
-/** "a" / "an" for a subtype word, so the printed reminder text reads
+/** "a" / "an" for a type noun, so the printed reminder text reads
  *  "an Island card" but "a Mountain card" (CR 702.29e's template renders the
  *  English article, not a placeholder). */
 function indefiniteArticle(word: string): string {
     return /^[aeiou]/i.test(word) ? "an" : "a";
 }
 
+/** The noun a typecycling parameter prints: a subtype as written
+ *  ("Island"), a card type in lower case ("artifact"), the basic land pair as
+ *  "basic land" (CR 205.4a — the supertype printed before the type). */
+function typeParameterNoun(parameter: KeywordTypeParameter): string {
+    const words: string[] = [];
+    if (parameter.supertype !== undefined)
+        words.push(parameter.supertype.toLowerCase());
+    if (parameter.type !== undefined) words.push(parameter.type.toLowerCase());
+    if (parameter.subtype !== undefined) words.push(parameter.subtype);
+    return words.join(" ");
+}
+
+/** The library-search filter a typecycling parameter asks for: every
+ *  property it names, ANDed (CR 702.29e "a [type] card"). */
+function typeParameterCardFilter(
+    parameter: KeywordTypeParameter
+): EffectCardFilter {
+    return {
+        ...(parameter.type !== undefined ? { type: parameter.type } : {}),
+        ...(parameter.subtype !== undefined
+            ? { subtype: parameter.subtype }
+            : {}),
+        ...(parameter.supertype !== undefined
+            ? { supertype: parameter.supertype }
+            : {}),
+    };
+}
+
 /** Builds a Typecycling activated ability (CR 702.29e) — "[Type]cycling
  *  [cost]" — for a card whose printed typecycling cost is `cost` and whose
- *  searched-for type is the SUBTYPE `subtype` ("Mountain", "Island", …).
+ *  searched-for type is `type`: a bare string is ONE subtype ("Mountain",
+ *  "Island", …), the hand-written catalogue's form; a
+ *  {@link KeywordTypeParameter} also carries a card type or the basic land
+ *  pair ("basic landcycling"), the forms CR 702.29e names beside a subtype.
  *
  *  CR 702.29e: "[Cost], Discard this card: Search your library for a [type]
  *  card, reveal it, and put it into your hand. Then shuffle your library."
@@ -225,39 +258,34 @@ function indefiniteArticle(word: string): string {
  *  tutor-to-hand composition (`choice`/search-library → `reveal` → `moveZone`
  *  → `libraryLook` shuffle), with `count: { min: 0, max: 1 }` because a
  *  player may always fail to find (CR 701.23b) and the library is still
- *  looked at and shuffled when nothing matches (CR 401.4 / 701.19a).
- *
- *  SCOPE (CR 702.29e): this factory covers the "usually a subtype" case — a
- *  single subtype word, which is every printed typecycling card in the pool
- *  (basic land types, plus the likes of "slivercycling"). The rule's
- *  card-type / supertype / combination forms ("basic landcycling") are NOT
- *  built: they would need a multi-clause `EffectCardFilter` and a different
- *  reminder-text renderer, and no card in the catalogue prints one. */
+ *  looked at and shuffled when nothing matches (CR 701.23a, 701.24a). */
 export function typecyclingAbility(
     cost: ManaCost,
-    subtype: string,
+    type: string | KeywordTypeParameter,
     id = CYCLING_ABILITY_ID
 ): ActivatedAbility {
+    const parameter = typeof type === "string" ? { subtype: type } : type;
+    const noun = typeParameterNoun(parameter);
     const label = cyclingCostLabel(cost);
-    const keyword = `${subtype[0].toUpperCase()}${subtype.slice(1).toLowerCase()}cycling`;
-    const article = indefiniteArticle(subtype);
-    const reminder = `${label}, Discard this card: Search your library for ${article} ${subtype} card, reveal it, put it into your hand, then shuffle.`;
+    const keyword = `${noun[0].toUpperCase()}${noun.slice(1).toLowerCase()}cycling`;
+    const article = indefiniteArticle(noun);
+    const reminder = `${label}, Discard this card: Search your library for ${article} ${noun} card, reveal it, put it into your hand, then shuffle.`;
     return cyclingActivationShell({
         id,
         cost: { mana: cost },
         oracleText: `${keyword} ${label} (${reminder})`,
         effects: [
-            // CR 701.23a / 401.4 — a genuine library search: the whole library
+            // CR 701.23a — a genuine library search: the whole library
             // is looked at, so the choice is raised even with no legal hit.
             {
                 op: "choice",
                 kind: "search-library",
                 player: "controller",
                 zone: "library",
-                filter: { subtype },
+                filter: typeParameterCardFilter(parameter),
                 // CR 701.23b — "search" never compels a find.
                 count: { min: 0, max: 1 },
-                prompt: `Search your library for ${article} ${subtype} card (or none).`,
+                prompt: `Search your library for ${article} ${noun} card (or none).`,
                 bind: "$typecycled",
             },
             // CR 702.29e — "reveal it, and put it into your hand."

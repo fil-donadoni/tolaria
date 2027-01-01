@@ -37,7 +37,7 @@ export const oliphaunt = defineCard(() => ({
             id: "oliphaunt-attack-pump",
             oracleText:
                 "Whenever this creature attacks, another target creature you control gets +2/+0 and gains trample until end of turn.",
-            head: { kind: "attacks", scope: "self" },
+            head: { kind: "attacks" },
             // CR 603.3d — "another target creature you control".
             targetRequirement: {
                 type: "Creature",
