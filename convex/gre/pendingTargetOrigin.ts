@@ -56,7 +56,7 @@ import {
     landTriggerAnnouncementPriority,
     raiseTriggerTargetSelection,
 } from "./rules";
-import { resolvePendingTargetKind } from "./constants";
+import { isSpellStackItem, resolvePendingTargetKind } from "./constants";
 import { advancePendingTargetGroup } from "./targetGroupWalk";
 import { writeFinalModeSpans } from "./modeSelection";
 import { findPermanent } from "./lookup";
@@ -362,14 +362,16 @@ function keepDivisionByPosition(
 }
 
 /** CR 115.7 / 707.10c — the "becomes the target" events of writing `targets`
- *  onto `item`, a spell already on the stack. Call BEFORE the write: only an
- *  object the spell did not already target becomes its target (CR 603.2e), so a
- *  target left unchanged, or one that only moved to another slot (CR 115.7e),
- *  fires nothing. */
+ *  onto `item`, a spell or ability already on the stack, as `pt`'s chooser
+ *  picked them. Call BEFORE the write: only an object the item did not already
+ *  target becomes its target (CR 603.2e), so a target left unchanged, or one
+ *  that only moved to another slot (CR 115.7e), fires nothing — and a choice
+ *  that changed nothing chose no targets. */
 function emitNewlyTargeted(
     state: GameState,
     item: StackItem,
-    targets: readonly TargetSelection[]
+    targets: readonly TargetSelection[],
+    pt: PendingTarget
 ): void {
     const key = (t: TargetSelection) => `${t.type}:${t.id}`;
     const already = new Set((item.targets ?? []).map(key));
@@ -378,7 +380,23 @@ function emitNewlyTargeted(
         targets.filter((t) => !already.has(key(t))),
         item.controllerId,
         item.id,
-        "spell-new-target"
+        isSpellStackItem(item) ? "spell-new-target" : "ability-new-target",
+        {
+            chooserId: pt.playerId,
+            ...(pt.withoutTargetsChosen ? { withoutTargetsChosen: true } : {}),
+        }
+    );
+}
+
+/** CR 115.7a — a change of every target made it: each slot names something
+ *  other than what it named before (the final set alone is judged, so two
+ *  targets may trade places, CR 115.7e). */
+function everyTargetChanged(
+    before: readonly TargetSelection[],
+    after: readonly TargetSelection[]
+): boolean {
+    return after.every(
+        (t, i) => t.type !== before[i]?.type || t.id !== before[i]?.id
     );
 }
 
@@ -512,7 +530,7 @@ export function applyRaisedTargetFinalization(
     if (kind === "copy-retarget") {
         const copy = state.stack.find((s) => s.id === cardInstanceId);
         if (copy) {
-            emitNewlyTargeted(state, copy, targets);
+            emitNewlyTargeted(state, copy, targets, pt);
             copy.targets = targets;
             // CR 608.2b (issue #2985) — new targets, so any earlier
             // illegal-slot verdict is void.
@@ -530,7 +548,15 @@ export function applyRaisedTargetFinalization(
         // CR 115.7d — the number of targets is the one the cast fixed: a walk
         // over a variable-count group that ended on another number changes
         // nothing.
-        if (spell && targets.length === (spell.targets?.length ?? 0)) {
+        // CR 115.7a — unless every target changed, none does.
+        if (
+            spell &&
+            targets.length === (spell.targets?.length ?? 0) &&
+            !(
+                pt.changeEveryTarget &&
+                !everyTargetChanged(spell.targets ?? [], targets)
+            )
+        ) {
             // CR 115.7f — the original division can't be changed: each new
             // target takes the amount of the target it replaces.
             if (spell.targetAmounts) {
@@ -540,7 +566,7 @@ export function applyRaisedTargetFinalization(
                     targets
                 );
             }
-            emitNewlyTargeted(state, spell, targets);
+            emitNewlyTargeted(state, spell, targets, pt);
             spell.targets = targets;
             // CR 608.2b (issue #2985) — see the copy branch above.
             delete spell.illegalTargetSlots;

@@ -460,6 +460,12 @@ export const EVENT_FIELD_KINDS: {
     FORAGED: { playerId: "player" },
     // CR 700.13 — the player who committed the crime.
     CRIME_COMMITTED: { playerId: "player" },
+    // CR 601.2c / 115.7 — the player who chose targets, and for what.
+    TARGETS_CHOSEN: {
+        playerId: "player",
+        sourceInstanceId: "object",
+        sourceKind: "scalar",
+    },
     // CR 701.3a — the attachment, its controller, and the host it became
     // attached to (a permanent or a player) with that host's types then.
     PERMANENT_ATTACHED: {
