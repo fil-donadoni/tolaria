@@ -789,7 +789,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Tinder Wall",
     "Titania's Song",
     "Tolaria",
-    "Torsten, Founder of Benalia",
     "Total War",
     "Touch of Darkness",
     "Touch of Vitae",

@@ -15382,6 +15382,32 @@ function lowerLookDistribute(
         return lowerWindowSplit(look.value, route.play, walk);
     if (route.kind === "revealed-pick-offer")
         return lowerRevealedPickOffer(look.value, route, walk);
+    if (route.kind === "all-of-type" || route.kind === "all-of-chosen-type") {
+        // CR 701.20a — the revealed window splits with no player choice:
+        // every card of the type to the hand, the rest to the graveyard
+        // (`digMatchingToHand`, the Op where the filter alone decides).
+        const dig = (type: CardType): EffectOp => ({
+            op: "digMatchingToHand",
+            player: "controller",
+            look: look.value,
+            filter: { type },
+            destination: "graveyard",
+        });
+        if (route.kind === "all-of-type") return lowered([dig(route.type)]);
+        // CR 608.2d — the type is chosen as the effect applies, before the
+        // reveal: one mode per printed type, each running its own split.
+        return lowered([
+            {
+                op: "optionChoice",
+                prompt: `${route.prompt} (${site.selfName}).`,
+                modes: route.types.map((type) => ({
+                    id: type,
+                    label: type,
+                    effects: [dig(type)],
+                })),
+            },
+        ]);
+    }
     if (route.kind === "all-of-subtype")
         return lowered([
             {
@@ -15424,7 +15450,12 @@ function lowerLookDistribute(
             keepTo: onto ? "battlefield" : "hand",
             player: "controller",
             look: look.value,
-            take: route.pick.upTo ?? 1,
+            // CR 107.1c — "any number of" may keep the whole window; the
+            // filter clamps the keep to the cards it admits.
+            take:
+                route.pick.anyNumber === true
+                    ? look.value
+                    : (route.pick.upTo ?? 1),
             filter: route.pick.pick.filter,
             optional: true,
             ...(onto
