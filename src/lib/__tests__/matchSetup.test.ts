@@ -332,6 +332,7 @@ describe("startRequest — the payload Start sends per opponent", () => {
         expect(req?.args).toMatchObject({
             name: "Filo vs Bot",
             vsAi: true,
+            lobbyBotDifficulty: READY_BOT.difficulty,
             bestOf: 3,
             matchFormat: "premodern",
             deck: { id: "burn", format: "premodern" },

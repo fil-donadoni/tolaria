@@ -1831,6 +1831,14 @@ _Avoid_: Mind control (that is an object changing **Controller**), possession, s
 A **User** flagged with elevated rights (`isAdmin` on the users row). The only **User** allowed to create, edit, or delete **Preset Decks**. The flag is the sole authority — server mutations check it directly; hiding controls in the UI is cosmetic only. Distinct from a **Player** (a seat in a **Game**) and from **Owner** (deck/card ownership in a **Game**).
 _Avoid_: Superuser, moderator, root
 
+**Match Record**:
+One **User**'s permanent line about one finished **Match**: opponent, **Format**, **Deck**, result, score, how it ended. Written once per **User** when the **Match** finishes, whichever way it finishes, and never changed by what happens to the **Match**, which is deleted later. A Bo3 is one record. The source of every "Matches" number an **Admin** sees; nothing before the first record is counted (`convex/userActivityStore.ts`, issue #15571).
+_Avoid_: Game history, match log (there is no event log)
+
+**Activity Status**:
+Whether a **User** is coming or going, derived when read and never stored: New (joined in the last 14 days), Active (seen in the last 7), Fading (seen 8 to 30 days ago), Gone (longer, or never). "Seen" means the app was open and visible while signed in, not that a **Match** was played.
+_Avoid_: Online status, churn
+
 ### Interaction
 
 **Play Area**:

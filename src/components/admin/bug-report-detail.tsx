@@ -4,6 +4,7 @@
 // of the same boundary, not a substitute for it.
 import { useState } from "react";
 import { useQuery } from "convex/react";
+import { Link } from "@tanstack/react-router";
 import { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import type { Id } from "@convex/_generated/dataModel";
@@ -92,6 +93,19 @@ export default function BugReportDetail({
                 </p>
 
                 <div className="flex flex-col gap-1 text-xs text-text-muted">
+                    {report.match && (
+                        <Link
+                            to="/admin/users"
+                            search={{
+                                user: report.match.userId,
+                                tab: "matches",
+                                match: report.match.recordId,
+                            }}
+                            className="self-start text-accent-strong underline underline-offset-2 hover:text-accent"
+                        >
+                            Open the match
+                        </Link>
+                    )}
                     {report.route && <span>Route: {report.route}</span>}
                     {report.userAgent && (
                         <span>User agent: {report.userAgent}</span>

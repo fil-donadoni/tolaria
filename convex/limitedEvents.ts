@@ -61,6 +61,7 @@ import {
     loadMemberEvents,
     syncEventMembers,
 } from "./limitedEventMemberStore";
+import { bumpActivity } from "./userActivityStore";
 import { resolveSheetCardMeta } from "./limitedCardMeta";
 import {
     makeResolveCardFromRows,
@@ -2287,6 +2288,7 @@ export const createLimitedEvent = mutation({
             updatedAt: now,
         });
         await syncEventMembers(ctx, eventId, seats, "open");
+        await bumpActivity(ctx, creator._id, "limitedCreated", 1);
         return eventId;
     },
 });
@@ -2603,6 +2605,7 @@ export const cancelLimitedEvent = mutation({
             await deleteCubePool(ctx, args.eventId);
             await deletePickLayerSnapshot(ctx, args.eventId);
             await ctx.db.delete(args.eventId);
+            await bumpActivity(ctx, event.createdBy, "limitedCreated", -1);
             return null;
         }
         // Started/drafting/playing: force-finish in place. Every other field

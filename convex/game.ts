@@ -1,4 +1,5 @@
 import { concludeEventMembers } from "./limitedEventMemberStore";
+import { gameOverEnding, recordFinishedMatch } from "./userActivityStore";
 import {
     announceGraveyardPermissionCast,
     withPermissionCosts,
@@ -248,7 +249,10 @@ import {
     unbindPairingMatch,
 } from "./limited/pairingMatch";
 import type { LimitedRound } from "./limited/eventTypes";
-import { resolveEventBotDifficulty } from "./limited/botDifficulty";
+import {
+    difficultyValidator,
+    resolveEventBotDifficulty,
+} from "./limited/botDifficulty";
 import { pickBotPlaneswalkerName } from "./limited/planeswalkerNames";
 import type { Difficulty } from "./gre/difficulty";
 import type { AdvanceRoundResult } from "./limited/rounds";
@@ -1157,6 +1161,13 @@ export async function finalizeGameOver(
     // A no-op unless the patch actually FINISHED the Match (a Bo3 routing to
     // "sideboarding" is not a decided pairing).
     await recordLimitedPairingResult(ctx, { ...match, ...patch }, now);
+    // The Match Record of the admin Users page (issue #15571): the same
+    // finishing paths, the same no-op while the Match goes on.
+    await recordFinishedMatch(
+        ctx,
+        { ...match, ...patch },
+        { ending: gameOverEnding(state.gameOver), lastTurn: state.turn, now }
+    );
 }
 
 /** Taps a battlefield card as a mana source during a payment phase (pendingCast
@@ -3677,6 +3688,10 @@ export const createSoloGame = mutation({
         /** When true the second seat is driven by the AI brain (ADR 0000).
          *  Still structurally a solo game — no new game mode or move surface. */
         vsAi: v.optional(v.boolean()),
+        /** The difficulty chosen in the lobby, kept for the Match Record
+         *  (issue #15571). A lobby vs-AI Match only; the driver still reads
+         *  the browser's own choice. */
+        lobbyBotDifficulty: v.optional(difficultyValidator),
         /** Limited Event this playtest belongs to ("Play vs the Table", PRD
          *  #1107 story 25). Binds the solo/vs-AI Match to the event exactly the
          *  way `challengeLimitedSeat` binds a human-vs-human one, so the client
@@ -3814,6 +3829,10 @@ export const createSoloGame = mutation({
             solo: true,
             vsAi: args.vsAi === true ? true : undefined,
             botDifficulty,
+            lobbyBotDifficulty:
+                args.vsAi === true && !args.limitedEventId
+                    ? args.lobbyBotDifficulty
+                    : undefined,
             limitedEventId: args.limitedEventId,
             ...matchClockFields(args.clockMinutes),
             createdAt: now,
@@ -4384,8 +4403,10 @@ async function endMatchAgainst(
     // If a Game is in progress, end it too so the board shows the result.
     // The opponent (the Match winner) is the Game winner.
     const winnerId = patch.winner;
+    let lastTurn: number | undefined;
     if (match.currentGameId && winnerId) {
         const gameState = await getLatestGameState(ctx, match.currentGameId);
+        lastTurn = gameState?.state.turn;
         if (gameState && !gameState.state.gameOver) {
             const state = structuredClone(gameState.state) as GameState;
             endGame(state, {
@@ -4411,6 +4432,15 @@ async function endMatchAgainst(
             });
         }
     }
+    await recordFinishedMatch(
+        ctx,
+        { ...match, ...patch },
+        {
+            ending: reason === "timeout" ? "timeout" : "conceded",
+            lastTurn,
+            now,
+        }
+    );
 }
 
 /** A Match Clock ran out (issue #2308, `convex/matchClock.ts`): armed by the

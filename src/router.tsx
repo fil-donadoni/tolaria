@@ -17,6 +17,8 @@ import BugReportFloatingButton from "./components/bug-report/bug-report-floating
 import { lazyWithProps } from "~/lib/lazyWithProps";
 import AppShell from "./components/chrome/app-shell";
 import UserPreferencesEffect from "./components/settings/user-preferences-effect";
+import PresenceEffect from "./components/chrome/presence-effect";
+import { parseUsersSearch } from "./lib/adminUsersSearch";
 import NotFoundPage from "./components/ui/not-found-page";
 import OfflineBanner from "./components/ui/offline-banner";
 import { isDeckPageView, type DeckPageView } from "./lib/deckViewPrefs";
@@ -44,6 +46,7 @@ const rootRoute = createRootRoute({
     component: () => (
         <AuthGate>
             <UserPreferencesEffect />
+            <PresenceEffect />
             <AppShell />
             {/* Issue #3419: the dialog's owner is always mounted; its
                 floating trigger stands down on the board and on a phone
@@ -412,6 +415,16 @@ const adminBugReportsRoute = createRoute({
     ),
 });
 
+// Every account with its activity (issue #15571).
+const adminUsersRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: "users",
+    validateSearch: parseUsersSearch,
+    component: lazyRouteComponent(
+        () => import("./routes/admin/admin-users.route")
+    ),
+});
+
 // Limited Deck Archive (PRD #8407, issue #8410): every player's Limited decks
 // by Limited Origin, read-only.
 const adminLimitedDecksRoute = createRoute({
@@ -471,6 +484,7 @@ const routeTree = rootRoute.addChildren([
         adminCardProfilesRoute,
         adminBugReportsRoute,
         adminLimitedDecksRoute,
+        adminUsersRoute,
         adminBotFindingsRoute,
         adminDraftLabRoute,
         adminDesignSystemRoute,

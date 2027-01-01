@@ -33,6 +33,7 @@ import {
     resolveLimitedDeckLegality,
 } from "./limited/poolResolution";
 import { limitedOriginKey } from "./limited/limitedOrigin";
+import { bumpActivity, deckCounter } from "./userActivityStore";
 import {
     deleteDeckPool,
     loadDeckPool,
@@ -468,6 +469,7 @@ export async function insertUserDeck(
         layout: args.layout,
     });
     await refreshDeckPool(ctx, deckId, args);
+    await bumpActivity(ctx, userId, deckCounter(args.format), 1);
 
     // Limited Event play phase (PRD #1628, ADR 0076, issue #1644): this
     // insert may have been the LAST seat's deck, which is exactly the
@@ -563,6 +565,7 @@ export const remove = mutation({
         const deck = await assertOwnsDeck(ctx, args.id, userId);
         await ctx.db.delete(args.id);
         await deleteDeckPool(ctx, args.id);
+        await bumpActivity(ctx, userId, deckCounter(deck.format), -1);
         // A Dropped Seat's submitted deck stood in for its Auto-Built one:
         // without it the seat is owed one, and only this write knows. A no-op
         // for every other seat.
@@ -805,8 +808,10 @@ export const deleteUnrecoverableLimitedDecks = internalMutation({
                 skipped.push(deckId);
                 continue;
             }
+            const deck = await ctx.db.get(id);
             await ctx.db.delete(id);
             await deleteDeckPool(ctx, id);
+            if (deck) await bumpActivity(ctx, deck.userId, "limitedDecks", -1);
             deleted.push(deckId);
         }
         return { deleted, skipped };

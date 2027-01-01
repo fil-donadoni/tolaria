@@ -659,6 +659,7 @@ export type StartRequest = { seat: "own" | "p1" } & (
               deck: DeckArg;
               deck2?: DeckArg;
               vsAi?: true;
+              lobbyBotDifficulty?: Difficulty;
               bestOf: GamesFormat;
               matchFormat: FormatId;
               clockMinutes?: number;
@@ -782,6 +783,7 @@ export function startRequest(
                     deck,
                     ...(deck2 && { deck2 }),
                     vsAi: true,
+                    lobbyBotDifficulty: s.difficulty,
                     bestOf,
                     matchFormat: mf,
                     ...clockArg,

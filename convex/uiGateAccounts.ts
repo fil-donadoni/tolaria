@@ -51,6 +51,7 @@ import {
 import { seatBelongsToUser } from "./gameLifecycle";
 import { deleteDeckPool } from "./limitedDeckPoolStore";
 import { deleteSeats } from "./limitedSeatStore";
+import { deleteUserActivity } from "./userActivityStore";
 import { deletePickLayerSnapshot } from "./limitedPickSnapshotStore";
 import {
     isLaneAccountEmail,
@@ -359,6 +360,12 @@ async function deleteIndexedAccountRows(
             bump("authRateLimits");
         }
     }
+
+    // Last of the owned rows: deleting a deck or a Seat moves a counter.
+    for (const [table, n] of Object.entries(
+        await deleteUserActivity(ctx, user._id)
+    ))
+        bump(table, n);
 
     await ctx.db.delete(user._id);
     bump("users");
