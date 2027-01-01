@@ -174,6 +174,8 @@ export function diedTrigger(args: DiedTriggerArgs): TriggeredAbility {
                     subtypes: event.creatureSubtypes ?? [],
                     // CR 603.10a — the keywords it died with.
                     staticAbilities: event.creatureKeywords ?? [],
+                    // CR 603.10a + CR 111.1 — whether it died a token.
+                    isToken: event.creatureIsToken === true,
                     controllerId: event.creatureControllerId,
                     power: event.creaturePower,
                     toughness: event.creatureToughness,
