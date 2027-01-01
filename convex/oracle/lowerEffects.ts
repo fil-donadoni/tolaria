@@ -15007,23 +15007,6 @@ function lowerEachPlayerPuts(
 }
 
 /**
- * CR 111.1 — create creature tokens (CR 205.2a: also artifacts when printed
- * so, and then colorless — CR 105.2c, `colors: []`), lowered to `createToken`
- * in the shape every hand-written producer writes: the controller creates them (CR 111.2),
- * the name is the one the sentence gives, else the subtypes — a DEVIATION from
- * CR 111.4, which appends the word "Token", kept because it is the
- * catalogue's convention for every unnamed token and the key
- * `token-prints.json` art is looked up by — and the art is NOT pinned on the spec: the runtime resolves
- * it per producer from `token-prints.json` (`tokenPrintIdFor`), and the
- * compiled pool's art-completeness guard (`tokenPrintLookup.test.ts`) holds
- * every compiled producer to it.
- *
- * "where X is that <noun>'s mana value" (CR 202.3) reads the object the
- * sentence before acted on, snapshotted by that Op's `bind` before it left
- * the battlefield (CR 608.2h) — the Artifact Mutation shape. A noun that is
- * not the announced object's type names an object we cannot point at.
- */
-/**
  * CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any of
  * those cards remain exiled, put them into your graveyard, then create a
  * <token> for each card put into your graveyard this way.": a delayed trigger
@@ -15124,6 +15107,23 @@ function lowerTokenSpec(token: TokenIR): Lowered<EffectTokenSpec> {
     return lowered(spec);
 }
 
+/**
+ * CR 111.1 — create creature tokens (CR 205.2a: also artifacts when printed
+ * so, and then colorless — CR 105.2c, `colors: []`), lowered to `createToken`
+ * in the shape every hand-written producer writes: the controller creates them (CR 111.2),
+ * the name is the one the sentence gives, else the subtypes — a DEVIATION from
+ * CR 111.4, which appends the word "Token", kept because it is the
+ * catalogue's convention for every unnamed token and the key
+ * `token-prints.json` art is looked up by — and the art is NOT pinned on the spec: the runtime resolves
+ * it per producer from `token-prints.json` (`tokenPrintIdFor`), and the
+ * compiled pool's art-completeness guard (`tokenPrintLookup.test.ts`) holds
+ * every compiled producer to it.
+ *
+ * "where X is that <noun>'s mana value" (CR 202.3) reads the object the
+ * sentence before acted on, snapshotted by that Op's `bind` before it left
+ * the battlefield (CR 608.2h) — the Artifact Mutation shape. A noun that is
+ * not the announced object's type names an object we cannot point at.
+ */
 function lowerCreateToken(
     sentence: Extract<
         EffectSentenceIR,
