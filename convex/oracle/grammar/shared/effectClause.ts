@@ -15038,9 +15038,9 @@ function verbSentence(
     if (targetLock !== null) {
         // A subject this grammar cannot read refuses the WHOLE clause, so the
         // Grammar Gap keeps naming the lock rather than its subject alone.
-        // CR 608.2c — "It" names the one permanent the sentence before it
-        // announced ("Tap target creature. It doesn't untap …"); which
-        // target, and that there is exactly one, the lowering checks.
+        // CR 608.2c — "It" names the one permanent target the ability
+        // announced ("Tap target creature. It doesn't untap …"); that there
+        // is exactly one such target, the lowering checks.
         const subject = subjectRule.run(targetLock[1]!, ctx);
         if (
             !subject.ok ||
