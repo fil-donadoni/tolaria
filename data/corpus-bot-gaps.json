@@ -325,6 +325,5 @@
     {"oracleId":"face0a43-6604-4508-b511-81ab0bef7b18","name":"Worst Fears","source":"grammar","cause":"never-chosen","formats":["pioneer","modern","legacy","vintage"]},
     {"oracleId":"a1e232c0-dc38-47be-a5a0-f68bc1d86a29","name":"Yawgmoth, Thran Physician","source":"hand-written","cause":"never-chosen","formats":["modern","legacy","vintage"]},
     {"oracleId":"634ec9d3-24c9-4090-a087-2624b6d5bf5b","name":"Yawning Fissure","source":"grammar","cause":"never-chosen","formats":["modern","legacy","vintage"]},
-    {"oracleId":"c1157d79-38ea-4a88-b346-7b12614ff78a","name":"You Are Already Dead","source":"grammar","cause":"position-unmodelled","formats":["pioneer","modern","legacy","vintage"]},
-    {"oracleId":"fb82cd81-0e71-43ab-88f9-b1fa158f5138","name":"Zahur, Glory's Past","source":"grammar","cause":"never-chosen","formats":["standard","pioneer","modern","legacy","vintage"]}
+    {"oracleId":"c1157d79-38ea-4a88-b346-7b12614ff78a","name":"You Are Already Dead","source":"grammar","cause":"position-unmodelled","formats":["pioneer","modern","legacy","vintage"]}
 ]
