@@ -925,7 +925,7 @@ describe("Flashback capability (CR 702.34)", () => {
             });
         });
 
-        describe("counted sacrifice and tap legs (CR 702.34a / 118.8)", () => {
+        describe("counted sacrifice and tap legs (CR 702.34a flashback, CR 701.21a / 701.26a)", () => {
             const CREATURE = { types: ["Creature"] as string[] };
             const GREEN_CREATURE = {
                 types: ["Creature"] as string[],

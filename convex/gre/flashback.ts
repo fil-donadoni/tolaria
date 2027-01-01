@@ -121,7 +121,7 @@ export function getFlashbackAdditionalCost(
         ...(fb.sacrificeCount !== undefined
             ? { sacrificeCount: fb.sacrificeCount }
             : {}),
-        // CR 702.34a / 118.8 — "Tap N untapped <filter>" (Battle Screech).
+        // CR 702.34a flashback, CR 701.26a — "Tap N untapped <filter>" (Battle Screech).
         ...(fb.tap !== undefined ? { tap: fb.tap } : {}),
         ...(fb.exileFromHand !== undefined
             ? { exileFromHand: fb.exileFromHand }

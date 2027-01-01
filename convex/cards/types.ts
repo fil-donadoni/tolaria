@@ -328,10 +328,10 @@ export interface FlashbackCost {
      *  auto-picked. {@link sacrificeCount} permanents are sacrificed per
      *  flashback cast (one when absent). */
     sacrifice?: PermanentFilter;
-    /** CR 702.34a / 118.8 — how many permanents the {@link sacrifice} leg
+    /** CR 702.34a flashback, CR 118.8 / 701.21a — how many permanents the {@link sacrifice} leg
      *  takes ("Sacrifice three creatures", Dread Return). Absent = 1. */
     sacrificeCount?: number;
-    /** CR 702.34a / 118.8 — "Tap N untapped <filter> you control" (Battle
+    /** CR 702.34a flashback, CR 118.8 / 701.26a — "Tap N untapped <filter> you control" (Battle
      *  Screech, Group Project). The caster picks WHICH permanents through the
      *  same permanent-cost selection as {@link sacrifice}, as a `"tap"`
      *  requirement; they stay on the battlefield, tapped. The cost has no {T}

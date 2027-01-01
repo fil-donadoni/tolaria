@@ -2955,7 +2955,7 @@ function hasPayableFlashbackAdditionalCost(
     flashbackCardId: string
 ): boolean {
     if (!add) return true;
-    // CR 702.34a / 118.8 — the sacrifice and tap legs, counted, from distinct
+    // CR 702.34a flashback, CR 701.21a / 701.26a — the sacrifice and tap legs, counted, from distinct
     // permanents: the same requirements the announcement charges.
     if (
         !canAffordSacrifice(

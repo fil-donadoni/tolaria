@@ -690,7 +690,7 @@ const flashbackLine: Rule<SlotIR> = rule<SlotIR>("flashback", (span, ctx) => {
             if (atom.count !== 1) out.sacrificeCount = atom.count;
             continue;
         }
-        // CR 702.34a / 118.8 — "Tap three untapped white creatures you
+        // CR 702.34a flashback, CR 701.26a — "Tap three untapped white creatures you
         // control" (Battle Screech): a `"tap"` requirement of the same
         // selection. No {T} symbol, so summoning sickness does not bind the
         // creatures tapped (CR 302.6).

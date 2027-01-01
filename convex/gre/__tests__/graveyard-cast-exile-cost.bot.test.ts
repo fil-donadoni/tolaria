@@ -279,7 +279,7 @@ describe("non-mana flashback cast enumeration (CR 702.34a / 118.8)", () => {
         expect(castsOf(state, "dart")).toEqual([]);
     });
 
-    describe("counted sacrifice and tap legs (CR 702.34a / 118.8)", () => {
+    describe("counted sacrifice and tap legs (CR 702.34a flashback, CR 701.21a / 701.26a)", () => {
         const CREATURE = { types: ["Creature"] as string[] };
         function bear(id: string, isTapped = false): CardInstanceState {
             return makeInstance(grizzlyBears().id, {
