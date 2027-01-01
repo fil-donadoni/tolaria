@@ -961,8 +961,7 @@ export const kavuRunner = defineCard(() => ({
 // Still blocked: Ghitu Fire (#2146 — conditional flash for an ADDITIONAL
 // cost, CR 601.3c; five INV cards share this one gap), Turf Wound (#2145 —
 // per-PLAYER land-play restriction; the only lock today is global), Mages'
-// Contest (#1332 — bidding, a single-consumer line on the INV one-off bucket,
-// gated behind #2071's voting sequencer and #1421's `chooseNumber`).
+// Contest (#15477 — the bidding Op).
 // ─────────────────────────────────────────────────────────────────────────
 
 // Ancient Kavu — {3}{R} Creature — Kavu, 3/3. "{2}: This creature becomes
@@ -1138,18 +1137,11 @@ export const loafingGiant = defineCard(() => ({
 // life. You start the bidding with a bid of 1. In turn order, each player may
 // top the high bid. The bidding ends if the high bid stands. The high bidder
 // loses life equal to the high bid. If you win the bidding, counter that
-// spell." Blocked on a bidding protocol: no alternating, dynamically-
-// terminated round-robin PendingChoice exists, and no free-form integer entry
-// exists. The 2026-08-04 audit corrected #1095's "needs its own ADR from
-// scratch" premise — #2071 (will-of-the-council voting, CR 701.38) builds the
-// per-player sequential-suspend PendingChoice family, its client prompt and
-// its bot dispatch arm, and #1421 owns the `chooseNumber` primitive (it was
-// #1120 gap 6(a); #1120 was retired by its 2026-08-04 audit); bidding is
-// those two plus an unbounded loop terminated by a pass. Multi-suspend inside
-// one Op is NOT the blocker — `castDuringResolution` (effects/interpreter.ts)
-// and `divideIntoPiles` already do it. Do this after #2071 and #1421.
-// Single-consumer (the only card in the catalogue that bids), so it is a line
-// on the INV one-off bucket rather than its own issue. tracked-by: #1332
+// spell." Blocked on a bidding protocol: an unbounded, turn-ordered run of
+// `number-pick` answers that a standing high bid ends, then the life loss and
+// the win-gated counter. `chooseNumber` (the number-pick family) and the
+// multi-suspend replay (`castDuringResolution`, `divideIntoPiles`) already
+// exist; the bidding Op does not. tracked-by: #15477
 // export const magesContest: CardDefinition = {
 //     id: "c516861c-68d9-4d02-a343-689dba0526c6",
 //     name: "Mages' Contest",
