@@ -342,7 +342,11 @@ describe("changing the target(s) of a spell or ability (CR 115.7a)", () => {
         const state = board();
         const ability = pushSorcererAbility(state);
         change(state, CHANGER, ability);
-        answer(state, [player("p1")]);
+        applyOneTargetSelection(state, "p2", {
+            targetType: "player",
+            targetId: "p1",
+        });
+        expect(state.pendingTarget).toBeUndefined();
 
         expect(ability.targets).toEqual([player("p1")]);
         expect(watcherTriggers(state)).toHaveLength(1);
@@ -358,7 +362,11 @@ describe("changing the target(s) of a spell or ability (CR 115.7a)", () => {
         const state = board();
         const ability = pushSorcererAbility(state);
         change(state, QUIET_CHANGER, ability);
-        answer(state, [player("p1")]);
+        applyOneTargetSelection(state, "p2", {
+            targetType: "player",
+            targetId: "p1",
+        });
+        expect(state.pendingTarget).toBeUndefined();
 
         expect(ability.targets).toEqual([player("p1")]);
         expect(watcherTriggers(state)).toEqual([]);
