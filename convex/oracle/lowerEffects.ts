@@ -129,6 +129,7 @@ import { SELF_MARKER } from "./normalize";
 import type { ThisTurnTriggerIR } from "./grammar/shared/thisTurnTrigger";
 import { lowerCreatedTrigger } from "./triggeredAbilityLowering";
 import type { ImpulseWindowIR } from "./grammar/shared/impulsePlay";
+import type { RemainExiledIR } from "./grammar/shared/remainExiled";
 import type { PlayerRefIR } from "./grammar/shared/playerRef";
 import type { CountedSetIR } from "./grammar/shared/quantity";
 import type {
@@ -136,6 +137,7 @@ import type {
     CreateEquipmentTokenIR,
     CreatePredefinedTokenIR,
     LinkedExileTokenIR,
+    TokenIR,
 } from "./grammar/shared/tokenSpec";
 import {
     PREDEFINED_TOKEN_SPECS,
@@ -9460,6 +9462,18 @@ function lowerFrameChain(
                         // exiled cards is playable too.
                         includesLand: true,
                     });
+                if (sentence.remainExiled !== undefined) {
+                    if (playable === undefined)
+                        return unlowerable(
+                            '"those cards" names no exile of the top of a library'
+                        );
+                    const delayed = lowerRemainExiled(
+                        sentence.remainExiled,
+                        playable
+                    );
+                    if (!delayed.ok) return delayed;
+                    ops.push(delayed.value);
+                }
                 break;
             }
             case "searchZonesForName": {
@@ -14993,37 +15007,51 @@ function lowerEachPlayerPuts(
 }
 
 /**
- * CR 111.1 — create creature tokens (CR 205.2a: also artifacts when printed
- * so, and then colorless — CR 105.2c, `colors: []`), lowered to `createToken`
- * in the shape every hand-written producer writes: the controller creates them (CR 111.2),
- * the name is the one the sentence gives, else the subtypes — a DEVIATION from
- * CR 111.4, which appends the word "Token", kept because it is the
- * catalogue's convention for every unnamed token and the key
- * `token-prints.json` art is looked up by — and the art is NOT pinned on the spec: the runtime resolves
- * it per producer from `token-prints.json` (`tokenPrintIdFor`), and the
- * compiled pool's art-completeness guard (`tokenPrintLookup.test.ts`) holds
- * every compiled producer to it.
- *
- * "where X is that <noun>'s mana value" (CR 202.3) reads the object the
- * sentence before acted on, snapshotted by that Op's `bind` before it left
- * the battlefield (CR 608.2h) — the Artifact Mutation shape. A noun that is
- * not the announced object's type names an object we cannot point at.
+ * CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any of
+ * those cards remain exiled, put them into your graveyard, then create a
+ * <token> for each card put into your graveyard this way.": a delayed trigger
+ * whose body moves the exiled cards still there, frozen as the exile bound
+ * them, and counts what reached the graveyard (a card played since left
+ * exile; one a replacement sent elsewhere was not put there "this way").
+ * DIVERGENCE (out of scope): the engine's delayed triggers carry no
+ * intervening-if (CR 603.4), so with none left the trigger still resolves,
+ * doing nothing.
  */
-function lowerCreateToken(
-    sentence: Extract<
-        EffectSentenceIR,
-        { kind: "create-token" } & CreateDefinedTokenIR
-    >,
-    walk: SentenceWalk,
-    site: SiteOptions
-): Lowered<EffectOp[]> {
-    const { token, count } = sentence;
-    // CR 111.2 — "you" create the tokens unless the sentence names who does.
-    const creator =
-        sentence.creator === undefined
-            ? lowered<EffectPlayerRef>("controller")
-            : playerRef(sentence.creator, walk.targets, site);
-    if (!creator.ok) return creator;
+function lowerRemainExiled(
+    remain: RemainExiledIR,
+    exiled: string
+): Lowered<EffectOp> {
+    const token = lowerTokenSpec(remain.perCard);
+    if (!token.ok) return token;
+    return lowered({
+        op: "delayedTrigger",
+        timing: "next-end-step",
+        oracleText:
+            remain.followUp === undefined
+                ? remain.printed
+                : `${remain.printed} ${remain.followUp}`,
+        capture: { $exiled: { select: { set: "bound", ref: exiled } } },
+        effects: [
+            {
+                op: "moveZone",
+                cards: { ref: "$exiled" },
+                player: "controller",
+                from: "exile",
+                to: "graveyard",
+                bindCount: "$moved",
+            },
+            {
+                op: "createToken",
+                token: token.value,
+                controller: "controller",
+                count: { ref: "$moved" },
+            },
+        ],
+    });
+}
+
+/** CR 111.3 — the characteristics a defined token is created with. */
+function lowerTokenSpec(token: TokenIR): Lowered<EffectTokenSpec> {
     // CR 702.1 — a keyword the engine does not implement is a token that
     // silently lacks it (Guard A, #962).
     const keywords =
@@ -15076,6 +15104,44 @@ function lowerCreateToken(
         if (!fields.ok) return unlowerable(fields.reason);
         addTokenAbility(spec, fields.value);
     }
+    return lowered(spec);
+}
+
+/**
+ * CR 111.1 — create creature tokens (CR 205.2a: also artifacts when printed
+ * so, and then colorless — CR 105.2c, `colors: []`), lowered to `createToken`
+ * in the shape every hand-written producer writes: the controller creates them (CR 111.2),
+ * the name is the one the sentence gives, else the subtypes — a DEVIATION from
+ * CR 111.4, which appends the word "Token", kept because it is the
+ * catalogue's convention for every unnamed token and the key
+ * `token-prints.json` art is looked up by — and the art is NOT pinned on the spec: the runtime resolves
+ * it per producer from `token-prints.json` (`tokenPrintIdFor`), and the
+ * compiled pool's art-completeness guard (`tokenPrintLookup.test.ts`) holds
+ * every compiled producer to it.
+ *
+ * "where X is that <noun>'s mana value" (CR 202.3) reads the object the
+ * sentence before acted on, snapshotted by that Op's `bind` before it left
+ * the battlefield (CR 608.2h) — the Artifact Mutation shape. A noun that is
+ * not the announced object's type names an object we cannot point at.
+ */
+function lowerCreateToken(
+    sentence: Extract<
+        EffectSentenceIR,
+        { kind: "create-token" } & CreateDefinedTokenIR
+    >,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const { token, count } = sentence;
+    // CR 111.2 — "you" create the tokens unless the sentence names who does.
+    const creator =
+        sentence.creator === undefined
+            ? lowered<EffectPlayerRef>("controller")
+            : playerRef(sentence.creator, walk.targets, site);
+    if (!creator.ok) return creator;
+    const built = lowerTokenSpec(token);
+    if (!built.ok) return built;
+    const spec = built.value;
     // CR 508.4 — "that's tapped and attacking": the token enters tapped and
     // attacking, the shape Gut, True Soul Zealot's hand-written token writes.
     if (sentence.tapped === true) spec.entersTapped = true;

@@ -22061,6 +22061,14 @@ export type EffectOp =
            *  already sees them. Valid only with `to: "battlefield"`
            *  (validator-enforced). */
           entersWithCounters?: Readonly<Record<string, number>>;
+          /** CR 603.7c + CR 608.2c — a NUMBER binding holding how many of
+           *  `cards` this move put into `to`: "put them into your graveyard,
+           *  then create a token for each card put into your graveyard this
+           *  way". A card no longer in `from` is not moved and not counted, nor
+           *  is one a replacement sent elsewhere (CR 614.1). The whole-zone
+           *  shape's field of the same name. Valid only with a plain zone
+           *  `to` (validator-enforced). */
+          bindCount?: string;
       }
     /** CR 400.7 — the THIRD `moveZone` shape: a bulk WHOLE-ZONE
      *  move. Every card currently in `from` moves to `to` — no announced

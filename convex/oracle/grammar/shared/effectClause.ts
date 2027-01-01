@@ -156,6 +156,7 @@ import {
 import {
     createTokenRule,
     readTokenFollowUp,
+    withQuotesOnToken,
     withTokenQuotes,
     type TokenQuotesIR,
     investigateRule,
@@ -179,6 +180,7 @@ import {
     type AmongPickSentenceIR,
     type CategoryAxis,
 } from "./fromAmong";
+import { readRemainExiledSentence, type RemainExiledIR } from "./remainExiled";
 import {
     CHOOSE_ONE_OF_THEM,
     readImpulsePlaySentence,
@@ -3210,6 +3212,8 @@ export type SentenceIR =
           readonly role: "token-abilities";
           readonly plural: boolean;
           readonly quotes: TokenQuotesIR;
+          /** The printed sentence, kept for a delayed trigger's text. */
+          readonly text: string;
       }
     /**
      * CR 101.4 — "Each player chooses a land they control of each basic land
@@ -3514,6 +3518,13 @@ export type SentenceIR =
      * antecedent by `assembleSentences`; alone it points at nothing.
      */
     | { readonly role: "impulse-play"; readonly play: ImpulsePlayIR }
+    /**
+     * CR 603.7a + CR 603.7c — "At the beginning of the next end step, if any
+     * of those cards remain exiled, …" (`remainExiled.ts`): the delayed
+     * trigger behind an impulse grant of several cards. Folded onto that
+     * grant by `assembleSentences`; alone "those cards" names nothing.
+     */
+    | { readonly role: "remain-exiled"; readonly remain: RemainExiledIR }
     /** CR 608.2d — "Choose one of them." (`impulsePlay.ts`): folded onto the
      *  exile of several cards of a library's top before it. */
     | { readonly role: "choose-one-exiled" }
@@ -5682,6 +5693,38 @@ export function assembleSentences(
             };
         // CR 111.3 — the abilities belong to the token just created.
         if (sentence.role === "token-abilities") {
+            // CR 111.3 — "Those tokens" are the ones the delayed trigger
+            // before it creates, one per card it put into the graveyard.
+            const delayed =
+                sentences[sentences.indexOf(sentence) - 1]?.role ===
+                "remain-exiled"
+                    ? effects[effects.length - 1]
+                    : undefined;
+            if (
+                delayed?.kind === undefined &&
+                delayed?.remainExiled !== undefined
+            ) {
+                const perCard = sentence.plural
+                    ? withQuotesOnToken(
+                          delayed.remainExiled.perCard,
+                          sentence.quotes
+                      )
+                    : null;
+                if (perCard === null)
+                    return {
+                        ok: false,
+                        reason: '"Those tokens have …" follows no token creation it could describe',
+                    };
+                effects[effects.length - 1] = {
+                    ...delayed,
+                    remainExiled: {
+                        ...delayed.remainExiled,
+                        perCard,
+                        followUp: sentence.text,
+                    },
+                };
+                continue;
+            }
             const created =
                 sentences[sentences.indexOf(sentence) - 1]?.role === "effect"
                     ? effects[effects.length - 1]
@@ -6130,6 +6173,30 @@ export function assembleSentences(
             effects[effects.length - 1] = {
                 ...previous,
                 chooseOneExiled: true as const,
+            };
+            continue;
+        }
+        if (sentence.role === "remain-exiled") {
+            // CR 608.2c — "those cards" are the cards the impulse grant before
+            // it let the controller play this turn; after anything else they
+            // name no cards this grammar can bind. A permission outliving the
+            // trigger would leave "remain exiled" cards still playable.
+            const previous = effects[effects.length - 1];
+            if (
+                previous === undefined ||
+                previous.kind !== undefined ||
+                previous.play?.referent !== "several" ||
+                previous.play.window !== "this-turn" ||
+                previous.chooseOneExiled !== undefined ||
+                previous.remainExiled !== undefined
+            )
+                return {
+                    ok: false,
+                    reason: '"if any of those cards remain exiled" follows no grant to play the exiled cards this turn',
+                };
+            effects[effects.length - 1] = {
+                ...previous,
+                remainExiled: sentence.remain,
             };
             continue;
         }
@@ -11390,10 +11457,19 @@ const plainSentenceRule: Rule<SentenceIR> = rule<SentenceIR>(
         // verb, so the token rule reads the whole sentence first.
         const quotedToken = readQuotedTokenSentence(span, ctx);
         if (quotedToken !== null) return quotedToken;
+        const remain = readRemainExiledSentence(span, ctx as ParseContext);
+        if (remain !== null)
+            return remain.ok
+                ? ok({ role: "remain-exiled" as const, remain: remain.value })
+                : remain;
         const followUp = readTokenFollowUp(span, ctx as ParseContext);
         if (followUp !== null)
             return followUp.ok
-                ? ok({ role: "token-abilities" as const, ...followUp.value })
+                ? ok({
+                      role: "token-abilities" as const,
+                      ...followUp.value,
+                      text: span,
+                  })
                 : followUp;
         const read = readSentence.run(span, ctx);
         // CR 603.7a — asked only once the whole-sentence readers refused, so
