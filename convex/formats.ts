@@ -294,7 +294,8 @@ export type BanlistFormatId =
     | "pioneer"
     | "standard"
     | "legacy"
-    | "vintage";
+    | "vintage"
+    | "pauper";
 
 /** Every `BanlistFormatId`, in display order — the one list the guard below,
  *  the server preload (`loadBanlistOverridesByFormat`) and the client hooks
@@ -308,6 +309,7 @@ export const BANLIST_FORMAT_IDS: readonly BanlistFormatId[] = [
     "standard",
     "legacy",
     "vintage",
+    "pauper",
 ] as const;
 
 /** Type guard: is an arbitrary `FormatId` (or raw string) one of the
@@ -919,6 +921,94 @@ export const VINTAGE_BANLIST_SEED: readonly BanlistEntry[] = [
     { cardName: "_____-o-saurus", status: "banned" },
 ];
 
+/**
+ * Pauper BANLIST SEED (issue #14455) — the DB fallback used while
+ * `formatBanlists` has no Pauper rows yet (pre-first-sync). The COMPLETE
+ * official list at the pinned `oracle_cards` bulk
+ * (`data/oracle-corpus.pin.json`, 2026-12-20): every name whose Scryfall
+ * `legalities.pauper` is `banned` (76 names, ante and Conspiracy cards
+ * included). Pauper has no Restricted list. The admin Scryfall sync
+ * (`banned:pauper`) supersedes it the moment it runs.
+ */
+export const PAUPER_BANLIST_SEED: readonly BanlistEntry[] = [
+    { cardName: '"Name Sticker" Goblin', status: "banned" },
+    { cardName: "Aarakocra Sneak", status: "banned" },
+    { cardName: "Adriana's Valor", status: "banned" },
+    { cardName: "Aerialephant", status: "banned" },
+    { cardName: "All That Glitters", status: "banned" },
+    { cardName: "Arcum's Astrolabe", status: "banned" },
+    { cardName: "Assemble the Rank and Vile", status: "banned" },
+    { cardName: "Atog", status: "banned" },
+    { cardName: "Basking Broodscale", status: "banned" },
+    { cardName: "Brago's Favor", status: "banned" },
+    { cardName: "Carnival Carnivore", status: "banned" },
+    { cardName: "Chatterstorm", status: "banned" },
+    { cardName: "Chicken Troupe", status: "banned" },
+    { cardName: "Cloud of Faeries", status: "banned" },
+    { cardName: "Cloudpost", status: "banned" },
+    { cardName: "Coming Attraction", status: "banned" },
+    { cardName: "Command Performance", status: "banned" },
+    { cardName: "Cranial Plating", status: "banned" },
+    { cardName: "Cranial Ram", status: "banned" },
+    { cardName: "Daze", status: "banned" },
+    { cardName: "Deadbeat Attendant", status: "banned" },
+    { cardName: "Deadly Dispute", status: "banned" },
+    { cardName: "Disciple of the Vault", status: "banned" },
+    { cardName: "Draconian Gate-Bot", status: "banned" },
+    { cardName: "Empty the Warrens", status: "banned" },
+    { cardName: "Fall from Favor", status: "banned" },
+    { cardName: "Finishing Move", status: "banned" },
+    { cardName: "Frantic Search", status: "banned" },
+    { cardName: "Galvanic Relay", status: "banned" },
+    { cardName: "Gitaxian Probe", status: "banned" },
+    { cardName: "Glitterflitter", status: "banned" },
+    { cardName: "Grapeshot", status: "banned" },
+    { cardName: "Gush", status: "banned" },
+    { cardName: "High Tide", status: "banned" },
+    { cardName: "Hired Heist", status: "banned" },
+    { cardName: "Hymn to Tourach", status: "banned" },
+    { cardName: "Immediate Action", status: "banned" },
+    { cardName: "Incendiary Dissent", status: "banned" },
+    { cardName: "Invigorate", status: "banned" },
+    { cardName: "Kuldotha Rebirth", status: "banned" },
+    { cardName: "Line Cutter", status: "banned" },
+    { cardName: "Minotaur de Force", status: "banned" },
+    { cardName: "Monastery Swiftspear", status: "banned" },
+    { cardName: "Muzzio's Preparations", status: "banned" },
+    { cardName: "Mystic Sanctuary", status: "banned" },
+    { cardName: "Narcomoeba", status: "banned" },
+    { cardName: "Natural Unity", status: "banned" },
+    { cardName: "Peregrine Drake", status: "banned" },
+    { cardName: "Petting Zookeeper", status: "banned" },
+    { cardName: "Pradesh Gypsies", status: "banned" },
+    { cardName: "Price of Progress", status: "banned" },
+    { cardName: "Prize Wall", status: "banned" },
+    { cardName: "Rad Rascal", status: "banned" },
+    { cardName: "Ride Guide", status: "banned" },
+    { cardName: "Robo-Piñata", status: "banned" },
+    { cardName: "Seasoned Buttoneer", status: "banned" },
+    { cardName: "Secrets of Paradise", status: "banned" },
+    { cardName: "Seeker of Skybreak", status: "banned" },
+    { cardName: "Sentinel Dispatch", status: "banned" },
+    { cardName: "Sinkhole", status: "banned" },
+    { cardName: "Sojourner's Companion", status: "banned" },
+    { cardName: "Soul Swindler", status: "banned" },
+    { cardName: "Step Right Up", status: "banned" },
+    { cardName: "Stiltstrider", status: "banned" },
+    { cardName: "Stirring Bard", status: "banned" },
+    { cardName: "Stone-Throwing Devils", status: "banned" },
+    { cardName: "Temporal Fissure", status: "banned" },
+    { cardName: "Ticketomaton", status: "banned" },
+    { cardName: "Treasure Cruise", status: "banned" },
+    { cardName: "Underdark Explorer", status: "banned" },
+    { cardName: "Vicious Battlerager", status: "banned" },
+    { cardName: "Wizards of the _____", status: "banned" },
+    { cardName: "Wolf in _____ Clothing", status: "banned" },
+    { cardName: "_____ Bird Gets the Worm", status: "banned" },
+    { cardName: "_____ Goblin", status: "banned" },
+    { cardName: "_____-o-saurus", status: "banned" },
+];
+
 /** `BanlistFormatId → BanlistEntry[]` seed registry, keyed the same way as
  *  `formatBanlists.format`. The single lookup `convex/banlists.ts` uses when
  *  a format's DB rows are empty. */
@@ -930,6 +1020,7 @@ export const BANLIST_SEEDS: Record<BanlistFormatId, readonly BanlistEntry[]> = {
     standard: STANDARD_BANLIST_SEED,
     legacy: LEGACY_BANLIST_SEED,
     vintage: VINTAGE_BANLIST_SEED,
+    pauper: PAUPER_BANLIST_SEED,
 };
 
 /**
@@ -1063,6 +1154,7 @@ interface OracleLegalityFile {
     readonly standard: readonly string[];
     readonly legacy: readonly string[];
     readonly vintage: readonly string[];
+    readonly pauper: readonly string[];
 }
 
 /** Membership in a Format's generated name pool. A `ReadonlySet<string>` of
@@ -1189,6 +1281,15 @@ export const VINTAGE_LEGAL_NAMES: LegalNamePool = legalNamePool(
     true
 );
 
+/** Pauper POOL-MEMBER names — `legalities.pauper` of `legal` or `banned`,
+ *  with `MODERN_LEGAL_NAMES`' semantics, front faces keyed too. By NAME, never
+ *  by the rarity of a printing: a card printed once at common is legal in
+ *  every printing. */
+export const PAUPER_LEGAL_NAMES: LegalNamePool = legalNamePool(
+    (oracleLegalityData as OracleLegalityFile).pauper,
+    true
+);
+
 /** The Formats whose pool is a Scryfall `legalities.<format>` name map —
  *  the `format` argument of `checkOracleLegality`. */
 export type OracleLegalityFormatId =
@@ -1197,7 +1298,8 @@ export type OracleLegalityFormatId =
     | "pioneer"
     | "standard"
     | "legacy"
-    | "vintage";
+    | "vintage"
+    | "pauper";
 
 /** Each name-map Format's generated pool. The deck builder's discovery gate
  *  (`useCardSearch.ts`) and the validators read the SAME set, so search can
@@ -1210,6 +1312,7 @@ export const ORACLE_LEGAL_NAMES: Record<OracleLegalityFormatId, LegalNamePool> =
         standard: STANDARD_LEGAL_NAMES,
         legacy: LEGACY_LEGAL_NAMES,
         vintage: VINTAGE_LEGAL_NAMES,
+        pauper: PAUPER_LEGAL_NAMES,
     };
 
 /** Type guard: does this Format's pool come from a Scryfall name map? The
@@ -1968,7 +2071,7 @@ function idsBySeedStatus(
  *  seed with no hand-kept id constant. */
 type SeededConstructedFormatId = Extract<
     OracleLegalityFormatId & BanlistFormatId,
-    "modern" | "pioneer" | "standard" | "legacy" | "vintage"
+    "modern" | "pioneer" | "standard" | "legacy" | "vintage" | "pauper"
 >;
 
 /**
@@ -2140,6 +2243,14 @@ export const FORMAT_RULES: Record<FormatId, FormatMeta> = {
         minMain: 60,
         maxSide: 15,
         validate: seededConstructedValidate("vintage"),
+    },
+    pauper: {
+        label: FORMAT_LABELS.pauper,
+        // Pool membership is the Scryfall name map, exactly as Modern.
+        allowedSets: null,
+        minMain: 60,
+        maxSide: 15,
+        validate: seededConstructedValidate("pauper"),
     },
     limited: {
         label: FORMAT_LABELS.limited,

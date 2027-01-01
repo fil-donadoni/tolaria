@@ -513,6 +513,7 @@ describe("seed:preset over the Modern lists (issue #8453)", () => {
             "standard",
             "legacy",
             "vintage",
+            "pauper",
         ]) {
             const ofFormat = all.filter((d) => d.source.format === format);
             expect(ofFormat.length).toBeGreaterThan(0);

@@ -250,6 +250,66 @@
             "source": "data/vintage-metagame-decks.json#vintage-stiflenought"
         },
         {
+            "id": "pauper-metagame",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json"
+        },
+        {
+            "id": "pauper-dimir-faeries",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#dimir-faeries"
+        },
+        {
+            "id": "pauper-mono-red-madness",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#mono-red-madness"
+        },
+        {
+            "id": "pauper-mono-blue-terror",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#mono-blue-terror"
+        },
+        {
+            "id": "pauper-spy-combo",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#spy-combo"
+        },
+        {
+            "id": "pauper-boros-moxite",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#boros-moxite"
+        },
+        {
+            "id": "pauper-grixis-affinity",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#grixis-affinity"
+        },
+        {
+            "id": "pauper-tron",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#pauper-tron"
+        },
+        {
+            "id": "pauper-elves",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#pauper-elves"
+        },
+        {
+            "id": "pauper-ruby-storm",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#ruby-storm"
+        },
+        {
+            "id": "pauper-esper-affinity",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#esper-affinity"
+        },
+        {
+            "id": "pauper-bogles",
+            "kind": "deck-list",
+            "source": "data/pauper-metagame-decks.json#bogles"
+        },
+        {
             "id": "tier1-goblin",
             "kind": "deck-list",
             "source": "data/premodern-tier1-decks.json#goblin"
