@@ -6510,6 +6510,42 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "player", count: 1 },
         },
     },
+    // A life bidding (issue #15477): "You and target spell's controller bid
+    // life. … If you win the bidding, counter that spell." — six sentences
+    // folded into one `bidLife` and the win-gated counter of the same target.
+    {
+        rule: "life bidding",
+        card: {
+            oracleId: "b0a6bf69-7e21-4d5c-ac72-5946d84fc2ca",
+            name: "Mages' Contest",
+            manaCost: "{1}{R}{R}",
+            typeLine: "Instant",
+            oracleText:
+                "You and target spell's controller bid life. You start the bidding with a bid of 1. In turn order, each player may top the high bid. The bidding ends if the high bid stands. The high bidder loses life equal to the high bid. If you win the bidding, counter that spell.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Mages' Contest",
+            types: ["Instant"],
+            manaCost: { X: 1, R: 2 },
+            oracleText:
+                "You and target spell's controller bid life. You start the bidding with a bid of 1. In turn order, each player may top the high bid. The bidding ends if the high bid stands. The high bidder loses life equal to the high bid. If you win the bidding, counter that spell.",
+            effects: [
+                {
+                    op: "bidLife",
+                    rival: { controllerOf: { target: 0 } },
+                    openingBid: 1,
+                    bind: "$won1",
+                },
+                {
+                    op: "if",
+                    predicate: { binding: "$won1" },
+                    then: [{ op: "counter", target: { target: 0 } }],
+                },
+            ],
+            targetRequirement: { type: "spell", count: 1 },
+        },
+    },
     // CR 201.4 + CR 701.20a — "Choose a card name other than a basic land card
     // name. Reveal the top seven cards ... put all of them with that name into
     // your hand. Exile the rest.": exhibits `nameCard` read back by
