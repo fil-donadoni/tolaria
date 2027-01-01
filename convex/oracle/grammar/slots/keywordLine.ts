@@ -599,8 +599,8 @@ const TYPECYCLING = /^(\S(?:.*?\S)?)cycling \{/;
  *
  * Refused: a noun the reader refuses ("Artifact landcycling" — two card
  * types; "Affinitycycling" — not a type), two typecycling abilities on one
- * line ("Plainscycling {2}, islandcycling {2}" — one cycling ability per
- * card), every cost {@link costParameter} refuses.
+ * line ("Plainscycling {2}, islandcycling {2}" — the engine keys every
+ * cycling ability on one ability id, which a second would repeat), every cost {@link costParameter} refuses.
  */
 export const typecyclingRule: Rule<SlotIR> = rule(
     "typecycling",

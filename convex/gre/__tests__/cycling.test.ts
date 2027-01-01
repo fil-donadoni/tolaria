@@ -480,6 +480,7 @@ describe("typecycling for a type beside a subtype (CR 702.29e)", () => {
     const BASIC_LANDCYCLER: CardDefinition = {
         id: "test-basic-landcycler",
         name: "Basic Landcycler",
+        rarity: "common",
         types: ["Land"],
         oracleText:
             "Basic landcycling {1} ({1}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",

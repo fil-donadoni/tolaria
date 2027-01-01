@@ -1422,9 +1422,10 @@ function lowerLine(
         }
         case "cycling":
         case "typecycling": {
-            // CR 702.29a — one cycling ability per card: the factory's ability
-            // id is the keyword's own ("cycling"), which a second would repeat
-            // (CR 702.29f — a typecycling ability is a cycling ability).
+            // One cycling ability per card is the engine's limit, not the
+            // CR's: the factory's ability id is the keyword's own ("cycling"),
+            // which a second would repeat (CR 702.29f — a typecycling ability
+            // is a cycling ability, so it shares the id).
             if (acc.activatedAbilities.some((a) => a.id === CYCLING_ABILITY_ID))
                 return "a card declares cycling twice (CR 702.29a)";
             // `cyclingAbility` takes fixed generic mana as `generic` (every
