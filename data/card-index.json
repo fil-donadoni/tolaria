@@ -21562,12 +21562,32 @@
         "source": "compiled"
     },
     {
+        "name": "Chill of the Grave",
+        "scryfallId": "60222e91-a688-4113-a8c2-ab08f52bb6e1",
+        "oracleId": "2ee4f7ba-7238-44b5-8315-9f50502ed796",
+        "firstSet": "vow",
+        "firstPrintId": "60222e91-a688-4113-a8c2-ab08f52bb6e1",
+        "firstPrintSet": "vow",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Chill to the Bone",
         "scryfallId": "312505d7-362e-43cf-bd23-28c248a8b7e1",
         "oracleId": "bcc53728-3f6e-48cf-a042-393a2d8098fc",
         "firstSet": "csp",
         "firstPrintId": "312505d7-362e-43cf-bd23-28c248a8b7e1",
         "firstPrintSet": "csp",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Chillbringer",
+        "scryfallId": "158547fa-7313-4e77-949f-afc68ebfb022",
+        "oracleId": "604d2a0e-224c-4a7b-aabf-033e7dcee3f2",
+        "firstSet": "rna",
+        "firstPrintId": "158547fa-7313-4e77-949f-afc68ebfb022",
+        "firstPrintSet": "rna",
         "rarity": "common",
         "source": "compiled"
     },
@@ -26616,6 +26636,16 @@
         "firstSet": "m13",
         "firstPrintId": "6a96a5d6-6527-4018-923e-7e850fda106a",
         "firstPrintSet": "m13",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Crippling Chill",
+        "scryfallId": "79791bd9-aded-48d9-866d-9f7bd6848905",
+        "oracleId": "4459117a-d11c-44f4-9aac-caefc5b2d6f2",
+        "firstSet": "avr",
+        "firstPrintId": "79791bd9-aded-48d9-866d-9f7bd6848905",
+        "firstPrintSet": "avr",
         "rarity": "common",
         "source": "compiled"
     },
@@ -41149,6 +41179,16 @@
         "source": "compiled"
     },
     {
+        "name": "Escape Velocity",
+        "scryfallId": "90c2a3da-2458-4921-8574-9eb9d5925ae8",
+        "oracleId": "2db4c197-982b-4c23-88e7-6ddf17378bb4",
+        "firstSet": "thb",
+        "firstPrintId": "90c2a3da-2458-4921-8574-9eb9d5925ae8",
+        "firstPrintSet": "thb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Escaped Experiment",
         "scryfallId": "611497d2-83df-4c69-bbeb-6a807c686bc4",
         "oracleId": "d1faaa3e-8e99-48e9-bb04-98bd46b7217c",
@@ -49385,6 +49425,16 @@
         "source": "compiled"
     },
     {
+        "name": "Fruit of Tizerus",
+        "scryfallId": "66e577a0-e5d7-4e6a-919c-d85c2ae819ce",
+        "oracleId": "8d6ad0a0-3b71-4fab-8874-470285c39299",
+        "firstSet": "thb",
+        "firstPrintId": "66e577a0-e5d7-4e6a-919c-d85c2ae819ce",
+        "firstPrintSet": "thb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Fruition",
         "scryfallId": "147082a3-1408-44f9-ab39-f069cee5c710",
         "oracleId": "5f3ef680-90f4-487f-b44b-db25e29e57ce",
@@ -53250,6 +53300,16 @@
         "firstPrintId": "e2ab98a1-664c-4775-a3dd-22a15e2f836b",
         "firstPrintSet": "mrd",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Glimpse of Freedom",
+        "scryfallId": "c1e9c025-1cdb-4da8-8d28-14ad5efb512d",
+        "oracleId": "02d78e76-8151-4851-bb4e-e0a1fa98756f",
+        "firstSet": "thb",
+        "firstPrintId": "c1e9c025-1cdb-4da8-8d28-14ad5efb512d",
+        "firstPrintSet": "thb",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -83842,6 +83902,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mogis's Favor",
+        "scryfallId": "de6bf7fb-11ca-4878-8072-cebaa763a549",
+        "oracleId": "312dbc3a-3ffb-4ed2-a278-8950d8ce8c86",
+        "firstSet": "thb",
+        "firstPrintId": "de6bf7fb-11ca-4878-8072-cebaa763a549",
+        "firstPrintSet": "thb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Mold Adder",
         "scryfallId": "a216a729-6283-4c2b-90fe-ec8f3b9c570f",
         "oracleId": "2091eb7e-2357-4ef8-b15e-1e6f82176340",
@@ -90345,6 +90415,16 @@
         "firstPrintId": "8ef29942-a7e3-4e47-9f95-527a5d7e4f1d",
         "firstPrintSet": "dtk",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Ojutai's Breath",
+        "scryfallId": "af51e5a1-7d46-4dad-a25c-6767cbd03dff",
+        "oracleId": "2c09d296-5d15-449a-9b98-cf5056a17b91",
+        "firstSet": "dtk",
+        "firstPrintId": "af51e5a1-7d46-4dad-a25c-6767cbd03dff",
+        "firstPrintSet": "dtk",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -97148,6 +97228,16 @@
         "source": "compiled"
     },
     {
+        "name": "Press for Answers",
+        "scryfallId": "5ec8b8bf-7b02-4f5e-bbd3-9560f9888192",
+        "oracleId": "4960c3a0-77ca-48d8-b565-6c5f1e6522cf",
+        "firstSet": "soi",
+        "firstPrintId": "5ec8b8bf-7b02-4f5e-bbd3-9560f9888192",
+        "firstPrintSet": "soi",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Pressure Point",
         "scryfallId": "d0027360-736c-4b3e-b2cd-0d821cca587a",
         "oracleId": "d4bbdd0c-e578-49ed-b2f7-b1decb04ee87",
@@ -99634,6 +99724,16 @@
         "firstSet": "kld",
         "firstPrintId": "c9f1dc85-3cda-45d6-8d65-3cb93854bb16",
         "firstPrintSet": "kld",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Quiet Contemplation",
+        "scryfallId": "5dc7c9d5-904e-4ab6-9773-5c4f1c6d34c4",
+        "oracleId": "f87dfde4-8c57-4543-826c-6b3cf9c11b90",
+        "firstSet": "ktk",
+        "firstPrintId": "5dc7c9d5-904e-4ab6-9773-5c4f1c6d34c4",
+        "firstPrintSet": "ktk",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -109984,6 +110084,16 @@
         "source": "compiled"
     },
     {
+        "name": "Satyr's Cunning",
+        "scryfallId": "646d8201-be68-42fa-bcfd-42d81a2ad195",
+        "oracleId": "46fd9b9e-ef8f-41d6-9f1d-040bb7fe74c1",
+        "firstSet": "thb",
+        "firstPrintId": "646d8201-be68-42fa-bcfd-42d81a2ad195",
+        "firstPrintSet": "thb",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Saurian Explorer",
         "scryfallId": "197abe5e-cde2-4b29-a10f-d6b789776bfa",
         "oracleId": "00f4cab8-b135-4118-8e3a-92097178abb6",
@@ -113465,6 +113575,16 @@
         "firstPrintId": "0d8097eb-518a-4b8e-8d6a-a139d4ddcc8f",
         "firstPrintSet": "xln",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Sentinel's Eyes",
+        "scryfallId": "32adc118-b81e-48c2-b7ef-b62e8c3308d6",
+        "oracleId": "0a7d6489-b239-4ce8-aea3-7b5d0e436f70",
+        "firstSet": "thb",
+        "firstPrintId": "32adc118-b81e-48c2-b7ef-b62e8c3308d6",
+        "firstPrintSet": "thb",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -119253,6 +119373,16 @@
         "firstPrintId": "c96cae63-7625-48e3-aaba-5b1632a8642d",
         "firstPrintSet": "fin",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Sleep of the Dead",
+        "scryfallId": "4007572b-a6c8-4a56-b1a7-ff099189c9c0",
+        "oracleId": "5e1b400f-ec5c-4703-bf30-65bb16bd3ca6",
+        "firstSet": "thb",
+        "firstPrintId": "4007572b-a6c8-4a56-b1a7-ff099189c9c0",
+        "firstPrintSet": "thb",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -129976,6 +130106,16 @@
         "source": "compiled"
     },
     {
+        "name": "Sweet Oblivion",
+        "scryfallId": "51ac77d4-f918-4bbc-b023-8117a8c401ee",
+        "oracleId": "c023538d-2feb-4af5-a44e-b355a190f081",
+        "firstSet": "thb",
+        "firstPrintId": "51ac77d4-f918-4bbc-b023-8117a8c401ee",
+        "firstPrintSet": "thb",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Sweettooth Witch",
         "scryfallId": "a6bdb984-06f8-4bca-a943-17fe5db97682",
         "oracleId": "635b854d-de71-4c85-9755-8c97bf3cba36",
@@ -130944,6 +131084,16 @@
         "firstSet": "grn",
         "firstPrintId": "b26f10d5-b826-45b0-abed-80d86e1335c9",
         "firstPrintSet": "grn",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Take into Custody",
+        "scryfallId": "b412718a-7bc7-4b16-af60-1b955c820b0f",
+        "oracleId": "5e5f92b3-204b-42a3-b86f-8e2a1d263d1d",
+        "firstSet": "aer",
+        "firstPrintId": "b412718a-7bc7-4b16-af60-1b955c820b0f",
+        "firstPrintSet": "aer",
         "rarity": "common",
         "source": "compiled"
     },
