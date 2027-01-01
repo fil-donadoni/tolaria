@@ -17,6 +17,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { getCurrentUserId, assertIsAdmin } from "./auth";
 import { getLatestGameState } from "./gameStateStore";
+import { findRecord, recordReportSent } from "./userActivityStore";
 import {
     describeOwedInput,
     summarizeGameSnapshot,
@@ -325,6 +326,16 @@ const botDecisionValidator = v.object({
     position: v.optional(v.string()),
 });
 
+/** Where the admin Users page shows the Match a report was sent from. */
+async function matchOf(
+    ctx: QueryCtx,
+    report: Pick<Doc<"bugReports">, "matchId" | "userId">
+): Promise<{ userId: Id<"users">; recordId: Id<"matchRecords"> } | null> {
+    if (!report.matchId || !report.userId) return null;
+    const record = await findRecord(ctx, report.matchId, report.userId);
+    return record ? { userId: report.userId, recordId: record._id } : null;
+}
+
 /** The decision stored beside a report, for the two detail reads only. */
 async function readBotDecision(
     ctx: QueryCtx,
@@ -393,7 +404,20 @@ export const createReportRow = internalMutation({
             throw new ConvexError(data);
         }
         const { botDecision, ...row } = args;
-        const reportId = await ctx.db.insert("bugReports", { ...row, userId });
+        // The Game is deleted a day after it ends; the Match id outlives it on
+        // the Match Record (issue #15571). `gameId` came from a client: only a
+        // Game the reporter sat in names a Match.
+        const game = args.gameId ? await ctx.db.get(args.gameId) : null;
+        const matchId =
+            game && isGameParticipant(game.players, userId)
+                ? game.matchId
+                : undefined;
+        const reportId = await ctx.db.insert("bugReports", {
+            ...row,
+            userId,
+            matchId,
+        });
+        await recordReportSent(ctx, userId, reportId, matchId);
         if (botDecision) {
             await ctx.db.insert("bugReportDecisions", {
                 reportId,
@@ -645,6 +669,8 @@ export async function getBugReportHandler(
             ? await ctx.storage.getUrl(row.attachmentId)
             : null,
         gameId: row.gameId,
+        // The reporter's record of the Match (issue #15571), once it is over.
+        match: await matchOf(ctx, row),
         seq: row.seq,
         state: row.state,
         // issue #2470 — the AI rings. This admin query, not the internal
@@ -680,6 +706,13 @@ export const getBugReport = query({
             attachmentName: v.optional(v.string()),
             attachmentUrl: v.union(v.string(), v.null()),
             gameId: v.optional(v.id("games")),
+            match: v.union(
+                v.null(),
+                v.object({
+                    userId: v.id("users"),
+                    recordId: v.id("matchRecords"),
+                })
+            ),
             seq: v.optional(v.number()),
             state: v.optional(v.any()),
             clientDiagnostics: v.optional(v.any()),

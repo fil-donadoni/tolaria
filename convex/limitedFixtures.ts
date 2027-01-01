@@ -46,6 +46,7 @@ import type { Id } from "./_generated/dataModel";
 import { tryGetCardByName } from "./cards";
 import { resolveCardMeta } from "./limitedCardMeta";
 import { deleteSeats, saveSeats } from "./limitedSeatStore";
+import { bumpActivity } from "./userActivityStore";
 import {
     assignFreeSeat,
     buildEmptySeats,
@@ -190,6 +191,7 @@ async function dropFixture(ctx: MutationCtx, label: string): Promise<number> {
     for (const event of existing) {
         await deleteSeats(ctx, event._id);
         await ctx.db.delete(event._id);
+        await bumpActivity(ctx, event.createdBy, "limitedCreated", -1);
     }
     return existing.length;
 }
@@ -201,6 +203,7 @@ async function insertFixtureEvent(
     type: "draft" | "sealed",
     now: number
 ): Promise<Id<"limitedEvents">> {
+    await bumpActivity(ctx, createdBy, "limitedCreated", 1);
     return await ctx.db.insert("limitedEvents", {
         label,
         createdBy,

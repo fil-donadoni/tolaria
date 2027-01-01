@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import { internalMutation } from "./_generated/server";
 import { deleteGameCascade, deleteMatchCascade } from "./matches";
 import { deleteSeats } from "./limitedSeatStore";
+import { bumpActivity } from "./userActivityStore";
 
 const FINISHED_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -68,6 +69,7 @@ export const sweepAbandonedLimitedEvents = internalMutation({
             // regardless — a row orphaned by a missing parent is unreachable.
             await deleteSeats(ctx, event._id);
             await ctx.db.delete(event._id);
+            await bumpActivity(ctx, event.createdBy, "limitedCreated", -1);
         }
     },
 });

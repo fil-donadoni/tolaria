@@ -25,6 +25,12 @@ import {
     seatSignalStateValidator,
 } from "./limited/eventTypes";
 import { storedDifficultyValidator } from "./limited/botDifficulty";
+import {
+    matchEndingValidator,
+    matchOpponentKindValidator,
+    matchResultValidator,
+    matchTallyValidator,
+} from "./lib/userActivityTypes";
 // The persisted Column Layout of a deck row (ADR 0075 §4, issue #1626). Same
 // arrangement, same reason: declared once in the leaf module
 // `convex/deckLayoutStorage.ts` (types + `convex/values` only — the Column
@@ -603,6 +609,10 @@ export default defineSchema({
          *  of browser-local storage; absent (lobby Matches, legacy rows) ⇒ the
          *  driver falls back to the lobby's stored choice. */
         botDifficulty: v.optional(storedDifficultyValidator),
+        /** The difficulty the lobby started this vs-AI Match with (issue
+         *  #15571). For the Match Record only: the driver of a lobby Match
+         *  keeps reading browser-local storage, so this never binds it. */
+        lobbyBotDifficulty: v.optional(storedDifficultyValidator),
         limitedPairing: v.optional(
             v.object({
                 round: v.number(),
@@ -1623,6 +1633,9 @@ export default defineSchema({
         // reference — the live row is patched in place on every action and
         // would no longer show what the reporter was looking at.
         gameId: v.optional(v.id("games")),
+        // The Match that Game belongs to (issue #15571), kept because the Game
+        // is deleted a day later and the Match Record is keyed by it.
+        matchId: v.optional(v.id("matches")),
         seq: v.optional(v.number()),
         state: v.optional(v.any()),
         // Client-side AI diagnostics captured at filing time (issue #2470).
@@ -1686,6 +1699,8 @@ export default defineSchema({
         // the per-game cap, and the global hourly cap.
         .index("by_fingerprint", ["fingerprint"])
         .index("by_gameId", ["gameId"])
+        // The reports a finishing Match takes onto its record (issue #15571).
+        .index("by_matchId", ["matchId"])
         .index("by_source", ["source"]),
 
     // The Bot decision a report was opened from ("Report anomaly", issue
@@ -2023,6 +2038,86 @@ export default defineSchema({
         // so an action or key retired later never fails validation.
         hotkeys: v.optional(v.record(v.string(), v.string())),
     }).index("by_user", ["userId"]),
+
+    // What the admin Users page lists (issue #15571), one row per User, owned
+    // by `convex/userActivityStore.ts`. NOT on `users`: that row is read by
+    // nearly every function and subscribed to by every client, so a write
+    // here would re-run them all. Counters move in the same mutation as what
+    // they count; `userActivityBackfill.ts` recounts them from the source.
+    userActivity: defineTable({
+        userId: v.id("users"),
+        lastSeenAt: v.optional(v.number()),
+        lastMatchAt: v.optional(v.number()),
+        /** Constructed User Decks that exist now; Limited ones apart. */
+        decks: v.number(),
+        limitedDecks: v.number(),
+        /** Limited Events that exist now: seated in, and created. */
+        limitedPlayed: v.number(),
+        limitedCreated: v.number(),
+        reports: v.number(),
+        /** Finished Matches, by opponent. A solo Match has no winner. */
+        human: matchTallyValidator,
+        bot: matchTallyValidator,
+        solo: v.number(),
+        /** Matches per UTC day, the last 30 days only (`addMatchDay`). */
+        matchDays: v.array(v.object({ day: v.number(), matches: v.number() })),
+    }).index("by_user", ["userId"]),
+
+    // The hours a User had the app open, one row per UTC day (issue #15571):
+    // `userActivity.lastSeenAt` alone forgets each visit at the next one.
+    userDays: defineTable({
+        userId: v.id("users"),
+        /** Days since the epoch, UTC. */
+        day: v.number(),
+        /** 24-bit mask of the UTC hours. */
+        hours: v.number(),
+        phone: v.boolean(),
+        desktop: v.boolean(),
+    }).index("by_user_and_day", ["userId", "day"]),
+
+    // One finished Match as one User lived it (issue #15571). A Match and its
+    // Games are deleted 24 h after they end (`crons.ts`); this small row is
+    // what stays. Two per two-player Match, one per solo or vs-Bot Match.
+    // `matchId` therefore dangles by design. The opponent is a reference, the
+    // name resolved on read, so a deleted account leaves no name behind.
+    matchRecords: defineTable({
+        userId: v.id("users"),
+        matchId: v.id("matches"),
+        startedAt: v.number(),
+        finishedAt: v.number(),
+        kind: matchOpponentKindValidator,
+        opponentId: v.optional(v.id("users")),
+        /** The Bot's planeswalker name; never a User's. */
+        botName: v.optional(v.string()),
+        botDifficulty: v.optional(storedDifficultyValidator),
+        format: v.string(),
+        bestOf: v.union(v.literal(1), v.literal(3)),
+        result: matchResultValidator,
+        gamesWon: v.number(),
+        gamesLost: v.number(),
+        ending: matchEndingValidator,
+        /** The turn the last Game ended on. Absent for a Tabletop Match. */
+        lastTurn: v.optional(v.number()),
+        tabletop: v.optional(v.boolean()),
+        deckId: v.string(),
+        deckName: v.string(),
+        limitedEventId: v.optional(v.string()),
+        limitedOrigin: v.optional(v.string()),
+        /** Reports this User sent from the Match. */
+        reportIds: v.optional(v.array(v.id("bugReports"))),
+    })
+        .index("by_user_and_finishedAt", ["userId", "finishedAt"])
+        .index("by_user_and_kind_and_finishedAt", [
+            "userId",
+            "kind",
+            "finishedAt",
+        ])
+        .index("by_user_and_deckId_and_finishedAt", [
+            "userId",
+            "deckId",
+            "finishedAt",
+        ])
+        .index("by_match_and_user", ["matchId", "userId"]),
 
     // Preferred printing per card (issue #8755): the Print ID a user last
     // picked for a card in the deck builder's results, restored across

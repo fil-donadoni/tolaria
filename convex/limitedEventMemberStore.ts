@@ -19,6 +19,7 @@
 // re-checked, never trusted.
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { bumpActivity } from "./userActivityStore";
 import {
     isEventConcluded,
     type LimitedEventStatus,
@@ -73,6 +74,8 @@ export async function syncEventMembers(
         }
         // Departed User, or a duplicate row for one still seated.
         await ctx.db.delete(row._id);
+        if (!wanted.has(row.userId))
+            await bumpActivity(ctx, row.userId, "limitedPlayed", -1);
     }
     for (const userId of wanted) {
         if (present.has(userId)) continue;
@@ -81,6 +84,7 @@ export async function syncEventMembers(
             eventId,
             ...(active === undefined ? {} : { active }),
         });
+        await bumpActivity(ctx, userId, "limitedPlayed", 1);
     }
 }
 
@@ -111,7 +115,10 @@ export async function deleteEventMembers(
         .query("limitedEventMembers")
         .withIndex("by_event", (q) => q.eq("eventId", eventId))
         .collect();
-    for (const row of rows) await ctx.db.delete(row._id);
+    for (const row of rows) {
+        await ctx.db.delete(row._id);
+        await bumpActivity(ctx, row.userId, "limitedPlayed", -1);
+    }
 }
 
 /** Every event `userId` holds a Seat in, newest first (`_creationTime`
