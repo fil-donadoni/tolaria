@@ -48277,6 +48277,16 @@
         "source": "compiled"
     },
     {
+        "name": "Forging the Anchor",
+        "scryfallId": "057f6add-1f1d-4cce-9c9d-5e59fb74d78e",
+        "oracleId": "17c5b5c9-5c58-46dc-b0a7-a635b9997bb8",
+        "firstSet": "bro",
+        "firstPrintId": "057f6add-1f1d-4cce-9c9d-5e59fb74d78e",
+        "firstPrintSet": "bro",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Forgotten Cave",
         "scryfallId": "c5202668-a32c-4473-b272-e86264992576",
         "oracleId": "394c6de5-7957-4a0b-a6b9-ee0c707cd022",
@@ -72667,6 +72677,16 @@
         "source": "compiled"
     },
     {
+        "name": "Kruphix's Insight",
+        "scryfallId": "94e14f09-9629-443a-bc55-03152eabb2e7",
+        "oracleId": "fadfbceb-4392-4e7e-be29-cbf372135d16",
+        "firstSet": "jou",
+        "firstPrintId": "94e14f09-9629-443a-bc55-03152eabb2e7",
+        "firstPrintSet": "jou",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Krydle of Baldur's Gate",
         "scryfallId": "75f4d622-2d50-4e6e-87a5-5a1cc65d6919",
         "oracleId": "77212081-0b49-4d92-9c5a-1f21e6907fce",
@@ -73802,6 +73822,16 @@
         "firstSet": "mkm",
         "firstPrintId": "87f69249-c6e4-40c1-9870-b9c45ce24c39",
         "firstPrintSet": "mkm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Lead the Stampede",
+        "scryfallId": "66ed14c8-38c6-4da5-a6ee-f814478161d2",
+        "oracleId": "ea91be73-40f5-461a-bb39-d60216829a53",
+        "firstSet": "mbs",
+        "firstPrintId": "66ed14c8-38c6-4da5-a6ee-f814478161d2",
+        "firstPrintSet": "mbs",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -95191,6 +95221,26 @@
         "firstPrintId": "5ebac73a-1ecf-4e6d-87b1-ea560bfeb064",
         "firstPrintSet": "woe",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Pictures of Spider-Man",
+        "scryfallId": "e1ec41d4-0180-42f7-9c54-f3c39b4ffb8d",
+        "oracleId": "4fd74a8c-a4e7-4988-ae02-9a73ab6ec89e",
+        "firstSet": "spm",
+        "firstPrintId": "e1ec41d4-0180-42f7-9c54-f3c39b4ffb8d",
+        "firstPrintSet": "spm",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Pieces of the Puzzle",
+        "scryfallId": "69204c83-2e43-4ca1-a4cd-d75399a7d6dd",
+        "oracleId": "7b599b4d-95bc-4ed2-a167-84a697944747",
+        "firstSet": "soi",
+        "firstPrintId": "69204c83-2e43-4ca1-a4cd-d75399a7d6dd",
+        "firstPrintSet": "soi",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -141236,6 +141286,16 @@
         "source": "compiled"
     },
     {
+        "name": "Uncovered Clues",
+        "scryfallId": "9dd24556-994f-4480-835e-11d4443f0700",
+        "oracleId": "942d550d-4823-4db8-8197-cbf15045f4f5",
+        "firstSet": "dgm",
+        "firstPrintId": "9dd24556-994f-4480-835e-11d4443f0700",
+        "firstPrintSet": "dgm",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Undead Augur",
         "scryfallId": "c6e3049e-9397-4bef-914b-e9664661419c",
         "oracleId": "c26887e1-27f4-4550-921b-53460e43c079",
@@ -153765,6 +153825,16 @@
         "oracleId": "88e5300d-8339-41cb-85bf-325909116b61",
         "firstSet": "afr",
         "firstPrintId": "f9ae7693-a6b5-42f8-9f05-c0643b95a710",
+        "firstPrintSet": "afr",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "You Meet in a Tavern",
+        "scryfallId": "593aa59a-4025-4df8-9f27-188fc7712fde",
+        "oracleId": "c735077a-fae8-4c5f-a5bf-35969696460c",
+        "firstSet": "afr",
+        "firstPrintId": "593aa59a-4025-4df8-9f27-188fc7712fde",
         "firstPrintSet": "afr",
         "rarity": "uncommon",
         "source": "compiled"
