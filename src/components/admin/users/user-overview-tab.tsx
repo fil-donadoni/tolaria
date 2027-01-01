@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { recentMatchCount } from "@convex/lib/userActivity";
+import { presenceWindow, recentMatchCount } from "@convex/lib/userActivity";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/panel";
 import {
@@ -25,7 +25,8 @@ export default function UserOverviewTab({
     onShow: (tab: UserTab) => void;
 }) {
     const [now] = useState(() => Date.now());
-    const habits = useQuery(api.adminUsers.getUserHabits, { userId: user._id });
+    const read = useQuery(api.adminUsers.getUserHabits, { userId: user._id });
+    const habits = read && { ...read, days: presenceWindow(read.days, now) };
     const latest = usePaginatedQuery(
         api.adminUsers.listUserMatches,
         { userId: user._id },

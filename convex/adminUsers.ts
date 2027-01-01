@@ -111,8 +111,9 @@ export const getUser = query({
     },
 });
 
-/** When the User is here and what they play: their presence rows, and a summary
- *  of their latest Matches. */
+/** When the User is here and what they play: their newest presence rows, and a
+ *  summary of their latest Matches. The page drops the rows older than its
+ *  window (`presenceWindow`): a query that read the clock would never cache. */
 export const getUserHabits = query({
     args: { userId: v.id("users") },
     handler: async (ctx, args) => {

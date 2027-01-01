@@ -5,7 +5,6 @@ import type { api } from "@convex/_generated/api";
 import { FORMAT_LABELS, isFormatId } from "@convex/formatAdmission";
 import {
     activityStatus,
-    DAY_MS,
     presentHours,
     RECENT_DAYS,
     recentMatchCount,
@@ -215,10 +214,17 @@ export interface Presence {
 export function presenceOf(days: UserHabits["days"], now: number): Presence {
     const grid = WEEKDAYS.map(() => Array.from({ length: 24 }, () => 0));
     const recent = new Set<string>();
+    // Whole calendar days, today included: a rolling window touches one more.
+    const today = new Date(now);
+    const since = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() - (RECENT_DAYS - 1)
+    ).getTime();
     for (const at of days.flatMap(presentHours)) {
         const local = new Date(at);
         grid[(local.getDay() + 6) % 7]![local.getHours()]!++;
-        if (at > now - RECENT_DAYS * DAY_MS) recent.add(local.toDateString());
+        if (at >= since) recent.add(local.toDateString());
     }
     const peak = Math.max(...grid.flat());
     const weekday = grid.findIndex((row) => row.includes(peak));

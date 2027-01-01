@@ -20,14 +20,9 @@ import {
     isCubeSource,
 } from "./cubeSource";
 import type { LimitedEventType } from "./eventTypes";
+import { SOURCE_SEPARATOR } from "./limitedOriginKey";
 
-/** The event fields a Limited Origin is derived from. */
-export interface LimitedOriginSource {
-    type: LimitedEventType;
-    packSlots: readonly string[];
-}
-
-const SOURCE_SEPARATOR = "+";
+export { limitedOriginKey, type LimitedOriginSource } from "./limitedOriginKey";
 
 const TYPE_LABEL: Record<LimitedEventType, string> = {
     draft: "Draft",
@@ -38,22 +33,9 @@ function isLimitedEventType(value: string): value is LimitedEventType {
     return value === "draft" || value === "sealed";
 }
 
-/** One Pack Source's key segment: the cube's `cube:<slug>`, else the set
- *  code, lower-cased. */
-function originSegment(source: string): string {
-    return isCubeSource(source) ? CUBE_ORIGIN_SEGMENT : source.toLowerCase();
-}
-
 /** The Pack Source a key segment names — the inverse of `originSegment`. */
 function segmentSource(segment: string): string {
     return segment === CUBE_ORIGIN_SEGMENT ? CUBE_SOURCE_KEY : segment;
-}
-
-/** The canonical Limited Origin key of an event: `draft:cube:vintage`,
- *  `sealed:lea`, `draft:inv+pls+apc`. */
-export function limitedOriginKey(event: LimitedOriginSource): string {
-    const segments = [...new Set(event.packSlots.map(originSegment))];
-    return `${event.type}:${segments.join(SOURCE_SEPARATOR)}`;
 }
 
 /** A key split back into its event kind and Pack Sources (in pack order), or

@@ -349,6 +349,7 @@ describe("destroyLaneAccount (issue #3626)", () => {
         expect(db.tables.matchRecords.map((r) => r._id)).toEqual([
             "recordother",
         ]);
+        expect(db.tables.matchRecords[0]!.opponentId).toBeUndefined();
         expect(db.tables.authRateLimits.map((r) => r._id)).toEqual([
             "rateother",
         ]);

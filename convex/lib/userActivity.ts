@@ -41,6 +41,14 @@ export function presentHours(row: { day: number; hours: number }): number[] {
     return starts;
 }
 
+/** The presence rows of the last `PRESENCE_DAYS` days. */
+export function presenceWindow<T extends { day: number }>(
+    days: readonly T[],
+    now: number
+): T[] {
+    return days.filter((d) => d.day > utcDay(now) - PRESENCE_DAYS);
+}
+
 export interface MatchDay {
     day: number;
     matches: number;

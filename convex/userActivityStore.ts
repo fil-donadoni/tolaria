@@ -19,7 +19,7 @@ import type {
     MatchOpponentKind,
     MatchResult,
 } from "./lib/userActivityTypes";
-import { limitedOriginKey } from "./limited/limitedOrigin";
+import { limitedOriginKey } from "./limited/limitedOriginKey";
 
 export type ActivityCounts = Omit<
     Doc<"userActivity">,
@@ -32,6 +32,10 @@ export type ActivityCounter =
     | "limitedPlayed"
     | "limitedCreated"
     | "reports";
+
+/** The client reports every `SEEN_THROTTLE_MS`; one that arrives a little
+ *  early must not be skipped for a whole further turn. */
+const SEEN_SLACK_MS = 60_000;
 
 const NO_RESULTS = { win: 0, loss: 0, draw: 0 };
 
@@ -105,7 +109,7 @@ export async function recordSeen(
     const activity = await loadActivity(ctx, userId);
     if (
         activity?.lastSeenAt === undefined ||
-        now - activity.lastSeenAt >= SEEN_THROTTLE_MS
+        now - activity.lastSeenAt >= SEEN_THROTTLE_MS - SEEN_SLACK_MS
     )
         await patchActivity(ctx, userId, () => ({ lastSeenAt: now }));
 

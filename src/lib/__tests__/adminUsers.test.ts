@@ -109,6 +109,13 @@ describe("presenceOf", () => {
         expect(presence.activeDays).toBe(3);
     });
 
+    it("counts at most 30 active days, today included", () => {
+        const daily = Array.from({ length: 40 }, (_, i) =>
+            here(new Date(2027, 0, 20 - i, 21).getTime())
+        );
+        expect(presenceOf(daily, NOW).activeDays).toBe(30);
+    });
+
     it("has no busiest hour with no visit", () => {
         expect(presenceOf([], NOW).busiest).toBeNull();
     });

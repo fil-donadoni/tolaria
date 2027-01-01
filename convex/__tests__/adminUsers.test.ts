@@ -147,6 +147,15 @@ describe("markSeen", () => {
         expect(activityOf(db, "bo")?.lastSeenAt).toBe(T0 + 16 * 60_000);
     });
 
+    it("takes a report that comes in a moment early", async () => {
+        const db = makeInMemoryDb({ users: USERS });
+        await seen(db);
+        const early = T0 + 15 * 60_000 - 500;
+        vi.setSystemTime(early);
+        await seen(db);
+        expect(activityOf(db, "bo")?.lastSeenAt).toBe(early);
+    });
+
     it("keeps every hour and device of the day, and a row per day", async () => {
         const db = makeInMemoryDb({ users: USERS });
         await seen(db);
@@ -373,5 +382,178 @@ describe("the Decks tab", () => {
         expect((await open("bo", "d1"))?.name).toBe("Burn");
         expect(await open("cy", "d1")).toBeNull();
         expect(await open("bo", "d2")).toBeNull();
+    });
+});
+
+describe("what the tabs read", () => {
+    const paginationOpts = { numItems: 10, cursor: null };
+    const record = (over: InMemoryRow): InMemoryRow => ({
+        userId: "bo",
+        matchId: "m1",
+        startedAt: T0 - HOUR_MS,
+        finishedAt: T0,
+        kind: "human",
+        format: "legacy",
+        bestOf: 3,
+        result: "win",
+        gamesWon: 2,
+        gamesLost: 1,
+        ending: "played",
+        deckId: "d1",
+        deckName: "Burn",
+        ...over,
+    });
+    const page = async <R>(fn: unknown, db: InMemoryDb, args = {}) =>
+        (
+            await run<{ page: R[] }>(fn, db, "ada", {
+                userId: "bo",
+                paginationOpts,
+                ...args,
+            })
+        ).page;
+
+    it("Matches: one kind at a time, with the opponent's name of now", async () => {
+        const db = makeInMemoryDb({
+            users: USERS,
+            matchRecords: [
+                record({ _id: "r1", opponentId: "cy" }),
+                record({ _id: "r2", kind: "bot", botName: "Karn" }),
+                record({ _id: "r3", opponentId: "deleted" }),
+                record({ _id: "r4", userId: "cy", opponentId: "bo" }),
+            ],
+        });
+        const names = async (args = {}) =>
+            (
+                await page<{ _id: string; opponentName: string | null }>(
+                    adminUsers.listUserMatches,
+                    db,
+                    args
+                )
+            )
+                .map((m) => [m._id, m.opponentName])
+                .sort();
+        expect(await names()).toEqual([
+            ["r1", "Cy"],
+            ["r2", "Karn"],
+            ["r3", null],
+        ]);
+        expect(await names({ kind: "bot" })).toEqual([["r2", "Karn"]]);
+    });
+
+    it("Overview: the User's own presence and preferences", async () => {
+        const db = makeInMemoryDb({
+            users: USERS,
+            matchRecords: [
+                record({ _id: "r1" }),
+                record({ _id: "r2", userId: "cy" }),
+            ],
+            userDays: [
+                {
+                    _id: "x1",
+                    userId: "bo",
+                    day: 9,
+                    hours: 1,
+                    phone: true,
+                    desktop: false,
+                },
+                {
+                    _id: "x2",
+                    userId: "cy",
+                    day: 9,
+                    hours: 2,
+                    phone: true,
+                    desktop: false,
+                },
+            ],
+        });
+        const habits = await run(adminUsers.getUserHabits, db, "ada", {
+            userId: "bo",
+        });
+        expect(habits).toMatchObject({
+            days: [{ day: 9, hours: 1, phone: true, desktop: false }],
+            summary: { matches: 1, decks: [{ key: "Burn", matches: 1 }] },
+        });
+    });
+
+    it("Limited: the record as it stands, a place only once it is over", async () => {
+        const event = (_id: string, status: string) => ({
+            _id,
+            type: "draft",
+            packSlots: ["inv"],
+            createdBy: "cy",
+            createdAt: T0,
+            seatCount: 2,
+            status,
+            seats: [
+                { seatIndex: 0, userId: "cy" },
+                { seatIndex: 1, userId: "bo" },
+            ],
+            rounds: [
+                {
+                    roundNumber: 1,
+                    startedAt: T0,
+                    pairings: [
+                        {
+                            seatA: 0,
+                            seatB: 1,
+                            result: { winsA: 2, winsB: 1, source: "played" },
+                        },
+                    ],
+                },
+            ],
+        });
+        const db = makeInMemoryDb({
+            users: USERS,
+            limitedEvents: [event("e1", "playing"), event("e2", "finished")],
+            limitedEventMembers: [
+                { _id: "x3", userId: "bo", eventId: "e1" },
+                { _id: "x4", userId: "bo", eventId: "e2" },
+            ],
+        });
+        const rows = await page<{ _id: string }>(adminUsers.listUserEvents, db);
+        const common = {
+            origin: "draft:inv",
+            created: false,
+            humans: 2,
+            record: { win: 0, loss: 1, draw: 0 },
+        };
+        expect(rows.find((r) => r._id === "e1")).toMatchObject({
+            ...common,
+            place: null,
+        });
+        expect(rows.find((r) => r._id === "e2")).toMatchObject({
+            ...common,
+            place: 2,
+        });
+    });
+
+    it("Reports: each leads to its sender's record of the Match", async () => {
+        const db = makeInMemoryDb({
+            users: USERS,
+            matchRecords: [
+                record({ _id: "theirs", userId: "cy" }),
+                record({ _id: "own" }),
+            ],
+            bugReports: [
+                {
+                    _id: "b1",
+                    userId: "bo",
+                    description: "Froze\nmore",
+                    matchId: "m1",
+                },
+                { _id: "b2", userId: "bo", description: "No match" },
+            ],
+        });
+        const rows = await page<{
+            _id: string;
+            text: string;
+            matchRecordId: string | null;
+        }>(adminUsers.listUserReports, db);
+        expect(
+            rows.map((r) => [r._id, r.text, r.matchRecordId]).sort()
+        ).toEqual([
+            ["b1", "Froze", "own"],
+            ["b2", "No match", null],
+        ]);
     });
 });

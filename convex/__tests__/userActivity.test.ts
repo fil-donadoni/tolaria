@@ -6,6 +6,7 @@ import {
     DAY_MS,
     HOUR_MS,
     hourBit,
+    presenceWindow,
     presentHours,
     recentMatchCount,
     summarizeMatches,
@@ -33,6 +34,14 @@ describe("presence hours", () => {
 });
 
 describe("the 30-day Match count", () => {
+    it("leaves out presence older than its window", () => {
+        const now = Date.UTC(2027, 0, 20);
+        const day = utcDay(now);
+        expect(
+            presenceWindow([{ day }, { day: day - 89 }, { day: day - 90 }], now)
+        ).toEqual([{ day }, { day: day - 89 }]);
+    });
+
     it("adds to the day, and forgets days outside the window on both sides", () => {
         let days: MatchDay[] = [];
         days = addMatchDay(days, NOON - 29 * DAY_MS);
