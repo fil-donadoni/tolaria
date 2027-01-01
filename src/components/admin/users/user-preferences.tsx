@@ -47,9 +47,9 @@ export default function UserPreferences({ habits }: { habits: UserHabits }) {
                         name={endingLabel}
                     />
                     <TallyFacts
-                        heading="Length"
+                        heading="Bo1 or Bo3"
                         tallies={s.bestOf}
-                        name={(k) => `Best of ${k}`}
+                        name={(k) => `Bo${k}`}
                     />
                     <TallyFacts
                         heading="Bot difficulty"

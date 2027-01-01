@@ -110,6 +110,8 @@ export default function UsersList({
                 />
                 <SegmentedControl<ActivityStatus | "all">
                     ariaLabel="Filter by status"
+                    className="flex-wrap"
+                    itemClassName="whitespace-nowrap"
                     value={search.status ?? "all"}
                     options={[
                         { value: "all", label: "Any status" },

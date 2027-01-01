@@ -22,7 +22,7 @@ export default function UserStatus({ status }: { status: ActivityStatus }) {
             label={MEANING[status]}
             iconOnly={false}
             trigger={
-                <span className={`font-medium ${TONE[status]}`}>
+                <span className={`type-secondary font-medium ${TONE[status]}`}>
                     {STATUS_LABEL[status]}
                 </span>
             }
