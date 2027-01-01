@@ -5,11 +5,11 @@ import {
     clampDragOffsetX,
     handGapPlacements,
     moveItem,
-    reconcileHandOrder,
     reorderIndexForDragX,
 } from "~/lib/board-layout";
 import { LIFTED_CARD_Z } from "~/lib/board-motion";
 import { useElementSize } from "~/hooks/useElementSize";
+import { handOrderKey, useHandOrder } from "~/hooks/useHandOrder";
 import { GameContext } from "~/hooks/useGameContext";
 import SpatialZone, { type SpatialItem } from "./spatial-zone";
 import BoardCard from "./board-card";
@@ -43,7 +43,7 @@ type BoardHandProps = {
  *
  * The rendered order is DERIVED each render by reconciling the view-only
  * permutation against the authoritative server hand
- * ({@link reconcileHandOrder}): a pure sideways drag is honoured, while any real
+ * ({@link useHandOrder}): a pure sideways drag is honoured, while any real
  * hand change (draw / play / discard) folds in (dropping removed ids, appending
  * drawn ones) WITHOUT remounting — so existing card slots keep their identity
  * and their spring FLIP rather than jumping. No in-render `setState` and no
@@ -93,14 +93,14 @@ export default function BoardHand({
 
     // The view-only permutation the player produced by dragging. Empty until a
     // drop commits a reorder; reconciled against `serverIds` for the render order.
-    const [viewOrder, setViewOrder] = useState<string[]>([]);
-    const order = useMemo(
-        () => reconcileHandOrder(viewOrder, serverIds),
-        [viewOrder, serverIds]
+    const gameCtx = useContext(GameContext);
+    const { order, setOrder } = useHandOrder(
+        handOrderKey(gameCtx?.gameId, player.id),
+        serverIds
     );
 
     // Active drag, committed only on release. `from` is the dragged card's index
-    // in `order` at grab time; `order` is frozen for the whole drag (viewOrder
+    // in `order` at grab time; `order` is frozen for the whole drag (it
     // isn't touched until drop), so `from` stays valid. `dropIndex` is the slot
     // the card will land on — it drives BOTH the gap layout and the final commit.
     const [drag, setDrag] = useState<{ id: string; from: number } | null>(null);
@@ -177,12 +177,12 @@ export default function BoardHand({
      *  slot (a no-op if it didn't move) and clear the per-drag bookkeeping. */
     const endDrag = useCallback(() => {
         if (drag && dropIndex !== null && dropIndex !== drag.from) {
-            setViewOrder(moveItem(order, drag.from, dropIndex));
+            setOrder(moveItem(order, drag.from, dropIndex));
         }
         setDrag(null);
         setDropIndex(null);
         dragGrab.current = null;
-    }, [drag, dropIndex, order]);
+    }, [drag, dropIndex, order, setOrder]);
 
     // While dragging, open a gap at the drop slot without touching the item
     // array; otherwise let SpatialZone position the slots straight from `layout`
@@ -209,7 +209,6 @@ export default function BoardHand({
     // Arrival glow for cards that just landed in this hand (draw / bounce /
     // graveyard return). Read from GameContext when present (the spatial board
     // provides it; minimal test contexts may not).
-    const gameCtx = useContext(GameContext);
     const recentArrivals = gameCtx?.recentArrivals;
     const orderedItems: SpatialItem[] = useMemo(
         () =>

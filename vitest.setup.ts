@@ -373,7 +373,12 @@ if (!("ResizeObserver" in globalThis)) {
 // bubbled through a label forwards to its control" using the PUBLIC
 // `label.control` getter and checking `event.defaultPrevented` at the point
 // where the DOM spec says default actions run.
-if (typeof HTMLLabelElement !== "undefined") {
+//
+// Once per document: `dom-shared` runs this setup for every file over ONE
+// document, and a second listener would forward each click twice (issue #15260).
+const LABEL_FORWARD = Symbol.for("tolaria.labelForward");
+if (typeof HTMLLabelElement !== "undefined" && !(LABEL_FORWARD in document)) {
+    Object.defineProperty(document, LABEL_FORWARD, { value: true });
     const dispatchOnHTMLElement = HTMLElement.prototype.dispatchEvent;
     // Drop happy-dom's early forward; `super.dispatchEvent` (HTMLElement's,
     // skipping HTMLLabelElement's own override) still runs every listener

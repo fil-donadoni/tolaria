@@ -630,3 +630,64 @@ describe("LibraryOrderPicker", () => {
         expect(queryByText("Order randomly")).toBeNull();
     });
 });
+
+// Issue #15260 — the owner's pick for arrange, scry and surveil on a desktop.
+describe("LibraryOrderPicker — the desktop strip (issue #15260)", () => {
+    const view = { w: window.innerWidth, h: window.innerHeight };
+    const setView = (w: number, h: number) => {
+        setInnerWidth(w);
+        Object.defineProperty(window, "innerHeight", {
+            configurable: true,
+            writable: true,
+            value: h,
+        });
+    };
+    afterEach(() => {
+        vi.restoreAllMocks();
+        setView(view.w, view.h);
+    });
+    const scry = () =>
+        renderPicker(
+            <LibraryOrderPicker
+                lookedAt={looked}
+                destination="library-bottom"
+                prompt="Scry"
+                submitting={false}
+                onConfirm={vi.fn()}
+            />
+        );
+    const libraryWidth = () =>
+        document.querySelector<HTMLElement>('img[src*="card-back"]')!.style
+            .width ||
+        document.querySelector<HTMLElement>('img[src*="card-back"]')!
+            .parentElement!.style.width;
+
+    it.each([
+        // A 1440x900 desktop: as wide as the opening hand's cards there.
+        [1392, 192],
+        // The board's right column takes its share: the box decides, not the
+        // window.
+        [1092, 149],
+    ])("in a box %i wide draws cards %i wide", (boxW, cardW) => {
+        setView(1440, 900);
+        vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+            boxW
+        );
+        scry();
+        expect(libraryWidth()).toBe(`${cardW}px`);
+    });
+
+    it("draws the empty zone as a place and says what Done does", () => {
+        setView(1440, 900);
+        vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+            1392
+        );
+        scry();
+        expect(screen.getByText("Click a card or drag it here")).toBeTruthy();
+        const done = screen.getByRole("button", { name: "Done" });
+        const hint = document.getElementById(
+            done.getAttribute("aria-describedby")!
+        )!;
+        expect(hint.textContent).toBe("3 on top, 0 on the bottom");
+    });
+});

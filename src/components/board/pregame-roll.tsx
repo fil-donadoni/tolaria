@@ -122,7 +122,7 @@ export default function PregameRoll({
                     onCollapse={collapse}
                     title="Play or draw?"
                     subtitle={openingRollResult(match, viewerId, roll)}
-                    cancel={{
+                    alternative={{
                         label: "Draw first",
                         disabled: submitting,
                         onClick: () => void submit("draw"),

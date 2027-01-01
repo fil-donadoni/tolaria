@@ -2537,8 +2537,8 @@ const OVERLAY_SPECIMENS: readonly DialogSpecimen[] = [
         label: "Opening hand",
         layer: "[role=dialog]",
         layerAssert: {
-            label: "dialog: Mulligan",
-            locator: { role: "dialog", name: "Mulligan" },
+            label: "dialog: Keep this hand?",
+            locator: { role: "dialog", name: "Keep this hand?" },
             check: "visible",
         },
         entry: {
