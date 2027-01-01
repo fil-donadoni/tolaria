@@ -4983,6 +4983,11 @@ function readMember(
     }
     if (opensFrame("revealHandDiscardChosenManaValue", lower)) {
         const read = lower.match(REVEAL_HAND_DISCARD_CHOSEN_MANA_VALUE)!;
+        // Only the printed revealer has a fixture (Void).
+        if (read[1] !== "target player")
+            return {
+                refused: `"${read[1]}" — only "target player" reveals for a chosen number`,
+            };
         const player = playerRefRule.run(read[1]!, ctx);
         if (!player.ok) return { refused: player.reason, failure: player };
         return {

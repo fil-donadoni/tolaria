@@ -94,6 +94,10 @@ describe("a chosen number read as a mana value (CR 107.1c + CR 202.3)", () => {
             `${CHOOSE} Then target player reveals their hand and discards all nonland cards with mana value equal to that number.`,
         ],
         [
+            "a revealer the frame does not name",
+            `${CHOOSE} Each opponent reveals their hand and discards all nonland cards with mana value equal to the number.`,
+        ],
+        [
             "a discard of a card set the frame does not name",
             `${CHOOSE} Target player reveals their hand and discards all creature cards with mana value equal to the number.`,
         ],
