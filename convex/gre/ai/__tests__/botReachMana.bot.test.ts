@@ -23,6 +23,15 @@ describe("manaSinkPose", () => {
         ]);
     });
 
+    it("hands a three-mana ritual a spell past the five lands it is posed on", () => {
+        // Seething Song is posed on five lands (its cost plus two) and nets
+        // two: a five-drop is paid by the lands alone, so the sink must cost
+        // more than the lands and no more than the lands plus the net mana.
+        expect(manaSinkPose(getCardByName("Seething Song")!, 5)).toEqual([
+            { name: "Shivan Dragon", owner: "me", zone: "hand" },
+        ]);
+    });
+
     it("poses nothing for a card that adds no mana", () => {
         expect(manaSinkPose(getCardByName("Lightning Bolt")!, 3)).toEqual([]);
     });
@@ -35,6 +44,11 @@ describe("manaSinkPose", () => {
 describe("playBotReach on a ritual", () => {
     it("plays Dark Ritual once there is a spell to pay for", () => {
         const verdict = playBotReach(getCardByName("Dark Ritual")!);
+        expect(verdict.outcome).toBe("played");
+    });
+
+    it("plays Seething Song, whose lands already pay for a five-drop", () => {
+        const verdict = playBotReach(getCardByName("Seething Song")!);
         expect(verdict.outcome).toBe("played");
     });
 
