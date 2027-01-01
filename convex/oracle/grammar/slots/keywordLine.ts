@@ -526,7 +526,12 @@ export const optionalCollectEvidenceRule: Rule<SlotIR> = rule(
 function costParameter(
     head: string,
     span: string,
-    pips: { readonly guildHybrid?: boolean } = {}
+    pips: {
+        readonly guildHybrid?: boolean;
+        /** One variable {X} pip: a keyword whose cost the engine pays with
+         *  the X announced for the cast (CR 107.3a). `{X}{X}` stays refused. */
+        readonly variableX?: boolean;
+    } = {}
 ): RuleResult<ManaCost> {
     if (!span.startsWith(head))
         return fail(`a line starts with "${head}"`, span);
@@ -536,7 +541,10 @@ function costParameter(
     const read = readManaCost(printed);
     if (!read.ok) return fail(read.reason, read.fragment);
     const cost = read.cost;
-    if (cost.X === "X" || cost.xFactor !== undefined)
+    if (
+        (cost.X === "X" && pips.variableX !== true) ||
+        cost.xFactor !== undefined
+    )
         return fail(
             `a variable {X} ${head.trim()} cost is not exercised on its payment path`,
             printed
@@ -1082,6 +1090,36 @@ export const warpRule: Rule<SlotIR> = rule("warp", (span) => {
     });
 });
 
+// ── Bestow [cost] (CR 702.103a) ───────────────────────────────────────────
+
+const BESTOW_HEAD = "Bestow ";
+
+/**
+ * CR 702.103a — "Bestow [cost]": "As you cast this spell, you may choose to
+ * cast it bestowed. If you do, you pay [cost] rather than its mana cost." The
+ * rule emits the cost; the lowering writes `CardDefinition.bestow`, which
+ * `getAlternativeCost` resolves and `cards/abilities/bestow.ts` expands into
+ * the Aura characteristics (CR 702.103b).
+ *
+ * One variable {X} pip is read ("Bestow {X}{G}{G}", Nyxborn Hydra): CR 107.3a
+ * makes any X in an alternative cost equal the value announced for the
+ * spell, the same `chosenX` its "enters with X counters" reads.
+ *
+ * Refused: the dashed form with a non-mana leg ("Bestow—{R}, Collect
+ * evidence 6."), a bare "Bestow", {X}{X}, a Phyrexian or hybrid pip.
+ */
+export const bestowRule: Rule<SlotIR> = rule("bestow", (span) => {
+    const cost = costParameter(BESTOW_HEAD, span, { variableX: true });
+    if (!cost.ok) return cost;
+    if (KEYWORD_VOCABULARY.get("bestow") === undefined)
+        return fail("the Mechanics Registry names no bestow row", span);
+    return ok({
+        kind: "bestow" as const,
+        cost: cost.value,
+        description: span,
+    });
+});
+
 // ── Spectacle [cost] (CR 702.137a) ────────────────────────────────────────
 
 const SPECTACLE_HEAD = "Spectacle ";
@@ -1349,7 +1387,7 @@ export const giftRule: Rule<SlotIR> = rule("gift", (span) => {
 /**
  * The keyword line: a run of registry keywords, one `Enchant <descriptor>`,
  * one kicker or replicate line, or one cost-parameter keyword (cycling, madness, plot,
- * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, dredge, ward dashed cost, impending, suspend, warp, spectacle, web-slinging, equip,
+ * foretell, miracle, harmonize, mayhem, splice, overload, morph, fading, mobilize, modular, affinity, firebending, hideaway, dredge, ward dashed cost, impending, suspend, warp, bestow, spectacle, web-slinging, equip,
  * reconfigure, crew,
  * saddle, ninjutsu, transmute, unearth, escape, offspring, gift). They are disjoint by construction — no registry keyword name
  * carries a trailing descriptor, cost or number, a bare "Enchant" names no
@@ -1386,6 +1424,7 @@ export const keywordLineRule: Rule<SlotIR> = oneOf("keyword line", [
     impendingRule,
     suspendRule,
     warpRule,
+    bestowRule,
     spectacleRule,
     webSlingingRule,
     equipRule,
