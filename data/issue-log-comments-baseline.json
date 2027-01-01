@@ -161,7 +161,6 @@
     "scripts/__tests__/scenario-admin.test.ts#7c73bb18ca",
     "scripts/catalogue-artifact.ts#a42e80dfc1",
     "scripts/check-bundle-size.ts#176f1798ba",
-    "scripts/check-bundle-size.ts#5286d21f34",
     "scripts/check-convex-bundle-size.ts#f615c7eb18",
     "scripts/check-convex-heap.ts#f65f13c792",
     "scripts/convex-heap-probe.ts#6f6bf8f022",

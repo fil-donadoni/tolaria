@@ -110,56 +110,17 @@ const BUDGETS: Budget[] = [
     // every card the Oracle migrations retire too, and the budget follows at
     // the smaller shed rate (issue #10048).
     { prefix: SET_CHUNK_PREFIX, scope: "sum", scaled: SET_CHUNK_BUDGET },
-    // measured 610,101 B (issue #3053); RE-ANCHORED to 675,412 B at issue #3230,
-    // to 689,547 B at issue #3808 and to 703,501 B at issue #4781 — every time
-    // ORDINARY CODE GROWTH and not the accident this row guards.
-    //
-    // #3230: `origin/staging` 674,181 B (599 B under the old 675,000 ceiling)
-    // and the branch 675,412 B — two card definitions plus two replacement
-    // event types.
-    //
-    // #3808: the same measurement, the same `vite build`, both sides in the
-    // same worktree — `origin/staging` **688,847 B** (153 B under the 689,000
-    // ceiling; the base tip was at 99.98% of it, exactly the #3230 shape) and
-    // the branch **689,547 B**. The 700 B between them is categorised library
-    // selection: two card definitions, a `categories` field on the `choice`
-    // Op with its interpreter branch, a whole-library `reveal` shape, and the
-    // bot's categorised pick policy. The pool is not back in either graph —
-    // `card-catalogue` moved by 400 B over the same diff, and pool re-entry is
-    // +99 KB, which would red both rows by two orders of magnitude.
-    //
-    // #4781: the same measurement again — `origin/staging` **702,887 B** (113 B
-    // under the 703,000 ceiling) and the branch **703,501 B**. The 614 B are
-    // the Brain's hand term reading bounce, damage and subtype/colour-filtered
-    // sweeps off the board (`ai/latentBoard.ts`, `ai/opValuers.ts`); the
-    // `card-catalogue` row did not move, so the pool is not back.
-    //
-    // #5615: RE-ANCHORED to 723,677 B. The worker is an `iife` bundle, which
-    // Vite builds with code splitting off, so the catalogue's new per-Set
-    // `import()` (`src/lib/catalogue/set-chunk-loader.ts`) is INLINED there:
-    // the same 146 Sets as before, now each behind a lazy module wrapper plus
-    // the loader's 146-entry map — +20 KB gzip of wrappers, no card data. The
-    // worker still holds every Set until PRD #5602's worker slice gives it a
-    // per-game Manifest; the `card-set-` row above did not move, so the pool
-    // is not back.
-    //
-    // #5617: RE-ANCHORED to 874 B (from 730,998 B on the same tree). The
-    // worker is no longer a build of its own: it is an entry chunk of the
-    // page's build (`scripts/lib/vite-brain-worker-chunk.ts`), so this row
-    // measures the worker's OWN code — the shell — and the engine, the
-    // catalogue glue and the Set chunks it runs are chunks the game route
-    // already loaded (`brainWorkerViolations` below reds any that is not).
-    // The ceiling guards the shell growing back into a bundle: a separate
-    // worker build is hundreds of KB, and reds this row and the violation
-    // check at once.
-    //
-    // #15438: RE-ANCHORED to 2,300 B (from 2,000 B; measured 2,037 B, 37 B
-    // over). The shell now forwards a Worker's errors and unhandled
-    // rejections to the page, which reports them to Sentry
-    // (`reportFromWorker`, `reportWorkerRejections`, issue #15354): a few
-    // hundred bytes of wiring pushed it past the old ceiling, no bundle. A
-    // separate worker build is hundreds of KB and still reds this row and the
-    // violation check by orders of magnitude.
+    // The Brain worker is an entry chunk of the page's build
+    // (`scripts/lib/vite-brain-worker-chunk.ts`), so this row measures the
+    // worker's OWN code, the shell: the engine, the catalogue glue and the Set
+    // chunks it runs are chunks the game route already loaded
+    // (`brainWorkerViolations` below reds any that is not). The shell also
+    // forwards a Worker's errors and unhandled rejections to the page for
+    // Sentry (`reportFromWorker`, `reportWorkerRejections`): a few hundred
+    // bytes of wiring. The ceiling guards the shell growing back into a
+    // bundle: a separate worker build is hundreds of KB and reds this row and
+    // the violation check at once. Re-anchor it only for ordinary shell growth
+    // (issue #15438).
     { prefix: BRAIN_WORKER_CHUNK_PREFIX, gzipBudgetBytes: 2_300 },
 ];
 
