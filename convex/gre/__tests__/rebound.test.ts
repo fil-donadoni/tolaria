@@ -47,7 +47,26 @@ import {
     openReboundWindowCard,
 } from "../rebound";
 import { ephemerate } from "../../cards/sets/mh1/white.cards";
-import { getDefinition } from "../../cards/index";
+import {
+    getDefinition,
+    withTemporaryDefinition,
+    withTemporaryDefinitionAsync,
+} from "../../cards/index";
+import { announceCast } from "../../game";
+import {
+    makeMutationCtx,
+    gameStateSeed,
+    runMutation,
+    type Handler,
+} from "../../__tests__/gameMutationHarness.fixture";
+import type { Id } from "../../_generated/dataModel";
+import type { GameState } from "../state";
+
+type CastArgs = {
+    gameId: Id<"games">;
+    playerId: string;
+    cardInstanceId: string;
+};
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>
@@ -410,6 +429,150 @@ describe("Rebound capability (CR 702.88)", () => {
                 (c) => c.id === item.id
             )!;
             expect(oppExile.legalActions ?? []).not.toContain("cast");
+        });
+    });
+
+    // CR 702.88a / 608.2g — the rebound recast is made as the delayed
+    // trigger's window resolves, so the sorcery's own timing (CR 307.1) does
+    // not gate it. Every other cast restriction still does.
+    describe("a sorcery with rebound is cast in its upkeep window (CR 702.88a, CR 608.2g)", () => {
+        const SORCERY_ID = "rebound-sorcery-test";
+        const reboundSorcery = (
+            extra: Partial<ReturnType<typeof ephemerate>> = {}
+        ) =>
+            ({
+                ...ephemerate(),
+                id: SORCERY_ID,
+                name: "Rebound Sorcery",
+                types: ["Sorcery"],
+                ...extra,
+            }) as ReturnType<typeof ephemerate>;
+
+        /** The real path: a hand-cast rebound sorcery resolves, the caster's
+         *  next upkeep fires the delayed trigger, and resolving it opens the
+         *  window. `bear2` stays on the battlefield as the recast's target;
+         *  an opponent's spell is left on the stack underneath. */
+        function openWindow(targets = true) {
+            const bear = makeInstance(grizzlyBears().id, {
+                id: "bear",
+                controllerId: "p1",
+                ownerId: "p1",
+                zone: "battlefield",
+            });
+            const p1 = makePlayer("p1", { battlefield: [bear] });
+            const state = makeState({ players: [p1, makePlayer("p2")] });
+            const item = pushSpell(state, SORCERY_ID, "p1", [
+                { type: "permanent", id: "bear" },
+            ]);
+            item.reboundFromHand = true;
+            resolveTopOfStack(state);
+            advanceToOwnUpkeep(state, "p1");
+            if (!targets) {
+                getPlayer(state, "p1").battlefield = [];
+            }
+            const under = pushSpell(state, grizzlyBears().id, "p2");
+            state.stack = [under, ...state.stack.filter((s) => s !== under)];
+            resolveTopOfStack(state); // the reflexive trigger: opens the window
+            expect(state.phase).toBe("UPKEEP");
+            expect(state.stack).toHaveLength(1);
+            expect(state.reboundCastWindow?.cardId).toBe(item.id);
+            return { state, id: item.id };
+        }
+        const exiled = (state: GameState, id: string) =>
+            getPlayer(state, "p1").exile.find((c) => c.id === id)!;
+
+        it("offers the cast in the upkeep, with a non-empty stack", () => {
+            withTemporaryDefinition(reboundSorcery(), () => {
+                const { state, id } = openWindow();
+                expect(
+                    getLegalActions(
+                        state,
+                        getPlayer(state, "p1"),
+                        exiled(state, id)
+                    )
+                ).toContain("cast");
+            });
+        });
+
+        it("the projected exiled card carries the cast affordance", () => {
+            withTemporaryDefinition(reboundSorcery(), () => {
+                const { state, id } = openWindow();
+                const view = projectPublicState(state, 1, "p1");
+                const card = view.players[0].exile.find((c) => c.id === id)!;
+                expect(card.legalActions).toEqual(["cast"]);
+            });
+        });
+
+        it("still needs a legal target", () => {
+            withTemporaryDefinition(reboundSorcery(), () => {
+                const { state, id } = openWindow(false);
+                expect(
+                    getLegalActions(
+                        state,
+                        getPlayer(state, "p1"),
+                        exiled(state, id)
+                    )
+                ).not.toContain("cast");
+            });
+        });
+
+        it("still honours a cast phase restriction", () => {
+            withTemporaryDefinition(
+                reboundSorcery({ castPhaseRestriction: ["MAIN1"] }),
+                () => {
+                    const { state, id } = openWindow();
+                    expect(
+                        getLegalActions(
+                            state,
+                            getPlayer(state, "p1"),
+                            exiled(state, id)
+                        )
+                    ).not.toContain("cast");
+                }
+            );
+        });
+
+        it("a sorcery under a plain free exile grant keeps its timing gate", () => {
+            withTemporaryDefinition(reboundSorcery(), () => {
+                const { state, id } = openWindow();
+                const card = exiled(state, id);
+                delete card.reboundExiled;
+                state.pendingChoices = undefined;
+                state.reboundCastWindow = undefined;
+                expect(card.castFromExileWithoutPayingManaCost).toBe(true);
+                expect(
+                    getLegalActions(state, getPlayer(state, "p1"), card)
+                ).not.toContain("cast");
+            });
+        });
+
+        it("announceCast accepts the cast and the spell resolves to the graveyard", async () => {
+            const untargeted = reboundSorcery({
+                targetRequirement: undefined,
+                effects: [{ op: "draw", player: "controller", count: 1 }],
+            });
+            await withTemporaryDefinitionAsync(untargeted, async () => {
+                const { state, id } = openWindow();
+                delete state.lastKnownCopiable;
+                const harness = makeMutationCtx("p1", [gameStateSeed(state)]);
+                await runMutation<CastArgs, void>(
+                    announceCast as unknown as Handler<CastArgs, void>,
+                    harness.ctx,
+                    {
+                        gameId: "game-1" as Id<"games">,
+                        playerId: "p1",
+                        cardInstanceId: id,
+                    }
+                );
+                const after = harness.state();
+                expect(after.pendingChoices ?? []).toHaveLength(0);
+                const spell = after.stack.find((s) => s.id === id)!;
+                expect(spell.castFromZone).toBe("exile");
+                resolveTopOfStack(after);
+                const p1 = getPlayer(after, "p1");
+                expect(p1.graveyard.some((c) => c.id === id)).toBe(true);
+                expect(p1.exile.some((c) => c.id === id)).toBe(false);
+            });
         });
     });
 
