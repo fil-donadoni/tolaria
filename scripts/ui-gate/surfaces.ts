@@ -427,9 +427,14 @@ async function clickPromptIfPresent(
  * the phase bar's `Upkeep (UPKEEP)` stop — measured at 390x844x3 on issue
  * #3492, where the mulligan click landed on the phase-stops panel instead and
  * left a `[role=dialog]` standing that nothing in the walk could answer. Every
- * short prompt label here goes through `:text-is()` for that reason. */
-export const MULLIGAN_KEEP = 'button:text-is("Keep")';
-export const PREGAME_PLAY = '[role=dialog] button:text-is("Play first")';
+ * short prompt label here goes through `:text-is()` for that reason. A Focused
+ * Choice confirm carries the Space keycap (issue #15417), which wraps its label
+ * in a `<span>`: `:text-is()` then matches the span, never the button, so each
+ * confirm label also has the `button:has(span:text-is())` form. */
+export const MULLIGAN_KEEP =
+    'button:text-is("Keep"), button:has(span:text-is("Keep"))';
+export const PREGAME_PLAY =
+    '[role=dialog] button:text-is("Play first"), [role=dialog] button:has(span:text-is("Play first"))';
 const BANNER_RESUME = 'button:text-is("Resume")';
 const BANNER_LEAVE = 'button:text-is("Leave")';
 const BANNER_CONCEDE = 'button:text-is("Concede Match")';
@@ -6058,7 +6063,7 @@ export const SURFACES: readonly Surface[] = [
                     .click({ timeout: STEP_TIMEOUT });
                 await clickIfVisible(
                     page,
-                    'button:text-is("Done")',
+                    'button:text-is("Done"), button:has(span:text-is("Done"))',
                     STEP_TIMEOUT
                 );
             } catch {

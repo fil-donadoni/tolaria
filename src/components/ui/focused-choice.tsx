@@ -6,6 +6,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from "~/components/ui/dialog";
+import { useFocusedChoiceConfirmHotkey } from "~/hooks/useFocusedChoiceConfirmHotkey";
 import { HOTKEYS, type Hotkey } from "~/lib/hotkeys";
 import { withSymbols } from "~/lib/oracle-text";
 import { FocusedChoiceProvider } from "./focused-choice-context";
@@ -18,15 +19,16 @@ export type FocusedChoiceAction = {
     keycap?: Hotkey;
 };
 
-/** Space and Enter press the focused control here. The board's window hotkeys
- *  cancel both whatever their target, so they must not get that far. */
+/** Enter presses the focused control here, and also toggles a checkbox. Space
+ *  is the confirm key (`useFocusedChoiceConfirmHotkey`); the board's window
+ *  hotkeys cancel Enter whatever its target, so it must not get that far. */
 function keepPressKeys(e: React.KeyboardEvent) {
-    // Focus rests on the title when the choice opens: there nothing is
-    // pressed, so Space still reaches the board's confirm hotkey (a pile
-    // pick answers from the buffer, issue #11650).
-    if (e.target instanceof HTMLElement && e.target.dataset.focusedChoiceTitle)
-        return;
-    if (e.key === " " || e.key === "Enter") e.stopPropagation();
+    if (e.key !== "Enter") return;
+    e.stopPropagation();
+    if (e.target instanceof HTMLInputElement && e.target.type === "checkbox") {
+        e.preventDefault();
+        e.target.click();
+    }
 }
 
 /** The **Focused Choice** container (PRD issue #11621 § B, issue #11648): the
@@ -68,6 +70,7 @@ export default function FocusedChoice({
     children: React.ReactNode;
 }) {
     const titleRef = React.useRef<HTMLHeadingElement>(null);
+    useFocusedChoiceConfirmHotkey(!collapsed, confirm);
     return (
         <Dialog open={!collapsed}>
             <DialogContent
@@ -174,7 +177,9 @@ export default function FocusedChoice({
                                     size="large"
                                     onClick={confirm.onClick}
                                     disabled={confirm.disabled}
-                                    keycap={confirm.keycap}
+                                    keycap={
+                                        confirm.keycap ?? HOTKEYS.passPriority
+                                    }
                                     className="w-full sm:min-w-32"
                                 >
                                     {confirm.label}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import LibraryOrderPicker from "../library-order-picker";
 import { MinimizedChoiceContext } from "~/hooks/useMinimizedChoice";
@@ -233,7 +233,7 @@ describe("LibraryOrderPicker", () => {
         // the Done button is disabled and clicking it must not submit an illegal
         // (zero-to-hand) selection.
         const onConfirm = vi.fn();
-        const { getByText } = renderPicker(
+        renderPicker(
             <LibraryOrderPicker
                 lookedAt={looked}
                 destination="library-bottom"
@@ -243,7 +243,9 @@ describe("LibraryOrderPicker", () => {
                 onConfirm={onConfirm}
             />
         );
-        const done = getByText("Done") as HTMLButtonElement;
+        const done = screen.getByRole("button", {
+            name: /^Done/,
+        }) as HTMLButtonElement;
         expect(done.disabled).toBe(true);
         fireEvent.click(done);
         expect(onConfirm).not.toHaveBeenCalled();
@@ -254,7 +256,7 @@ describe("LibraryOrderPicker", () => {
         // BOTTOM zone; with the optional floor the player may confirm taking
         // nothing (submits an empty hand list).
         const onConfirm = vi.fn();
-        const { getByText } = renderPicker(
+        renderPicker(
             <LibraryOrderPicker
                 lookedAt={looked}
                 destination="library-bottom"
@@ -264,7 +266,9 @@ describe("LibraryOrderPicker", () => {
                 onConfirm={onConfirm}
             />
         );
-        const done = getByText("Done") as HTMLButtonElement;
+        const done = screen.getByRole("button", {
+            name: /^Done/,
+        }) as HTMLButtonElement;
         expect(done.disabled).toBe(false);
         fireEvent.click(done);
         // Empty hand → the second (bottom) list holds every looked-at card.
@@ -292,7 +296,7 @@ describe("LibraryOrderPicker", () => {
         // Every card starts in the HAND (left) zone; with keep = 2 and nothing
         // placed on top yet, Done is disabled and must not submit.
         const onConfirm = vi.fn();
-        const { getByText } = renderPicker(
+        renderPicker(
             <LibraryOrderPicker
                 lookedAt={looked}
                 destination="none"
@@ -302,7 +306,9 @@ describe("LibraryOrderPicker", () => {
                 onConfirm={onConfirm}
             />
         );
-        const done = getByText("Done") as HTMLButtonElement;
+        const done = screen.getByRole("button", {
+            name: /^Done/,
+        }) as HTMLButtonElement;
         expect(done.disabled).toBe(true);
         fireEvent.click(done);
         expect(onConfirm).not.toHaveBeenCalled();
@@ -314,7 +320,7 @@ describe("LibraryOrderPicker", () => {
     // up to `keep`.
     it("putBack mode with min 0 allows submitting an empty top zone", () => {
         const onConfirm = vi.fn();
-        const { getByText } = renderPicker(
+        renderPicker(
             <LibraryOrderPicker
                 lookedAt={looked}
                 destination="none"
@@ -324,7 +330,9 @@ describe("LibraryOrderPicker", () => {
                 onConfirm={onConfirm}
             />
         );
-        const done = getByText("Done") as HTMLButtonElement;
+        const done = screen.getByRole("button", {
+            name: /^Done/,
+        }) as HTMLButtonElement;
         expect(done.disabled).toBe(false);
         fireEvent.click(done);
         expect(onConfirm).toHaveBeenCalledWith([], ["a", "b", "c"]);

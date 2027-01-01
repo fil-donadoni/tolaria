@@ -59,11 +59,13 @@ describe("LibraryOrderPicker keyboard / click path (issue #9995)", () => {
         expect(onConfirm).toHaveBeenCalledWith(["b", "c"], ["a"]);
     });
 
-    it("Enter and Space toggle the focused card", () => {
+    it("Enter toggles the focused card, and Space confirms instead (issue #15417)", () => {
         const onConfirm = surveil();
         fireEvent.keyDown(cards()[1], { key: "Enter" }); // b → graveyard
-        fireEvent.keyDown(cards()[2], { key: " " }); // c → graveyard
-        fireEvent.click(screen.getByText("Done"));
+        fireEvent.keyDown(cards()[2], { key: "Enter" }); // c → graveyard
+        expect(onConfirm).not.toHaveBeenCalled();
+        fireEvent.keyDown(cards()[2], { key: " ", code: "Space" });
+        expect(onConfirm).toHaveBeenCalledTimes(1);
         expect(onConfirm).toHaveBeenCalledWith(["a"], ["b", "c"]);
     });
 

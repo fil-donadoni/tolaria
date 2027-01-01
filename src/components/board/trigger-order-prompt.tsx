@@ -6,7 +6,6 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import type { PendingChoice, StackItem } from "~/types/game";
 import { displayCardId, getStackAbilityOracleText } from "~/lib/card-utils";
-import { isEditableTarget } from "~/lib/editable-target";
 import { useGameContext } from "~/hooks/useGameContext";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
 import { useSeatYields } from "~/hooks/useYieldPreferences";
@@ -372,32 +371,6 @@ export default function TriggerOrderPrompt({
         choice.choiceId,
         order,
     ]);
-
-    // Space confirms — mirrors the Done button. The global Pass-priority
-    // hotkey (`useControllerActions`) also binds Space at window/bubble phase,
-    // but this choice's `order` is local drag state it has no access to, so
-    // its generic pendingChoice fallback would misfire here (this kind isn't
-    // a may-pay/zone-pick shape). Listening on the CAPTURE phase and calling
-    // stopPropagation puts this ahead of that bubble listener, exactly like
-    // `reveal-notification-overlay.tsx` does for the same reason.
-    useEffect(() => {
-        if (isMinimized || autoOrdering) return;
-        function onKeyDown(e: KeyboardEvent) {
-            if (e.code !== "Space" || e.repeat) return;
-            if (isEditableTarget(e.target)) return;
-            // Space on the focused Auto-order toggle toggles it.
-            if (
-                e.target instanceof Element &&
-                e.target.closest("[data-auto-order-toggle]")
-            )
-                return;
-            e.preventDefault();
-            e.stopPropagation();
-            void handleConfirm();
-        }
-        window.addEventListener("keydown", onKeyDown, true);
-        return () => window.removeEventListener("keydown", onKeyDown, true);
-    }, [isMinimized, autoOrdering, handleConfirm]);
 
     if (autoOrdering) return null;
 

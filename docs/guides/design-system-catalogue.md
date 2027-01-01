@@ -27,7 +27,7 @@ A [surface](#g-surface) declares exactly one:
 | ------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Card Menu          | `card-menu`      | Anchored to the card it concerns; opens on LEFT click (right click is always the card preview); full ability text, never truncated; brace tokens drawn as symbols. Hand cards, pile verbs, modes, costs too |
 | Board Guidance     | `board-guidance` | The request lives in the controller pod (with its progress, Done and Cancel); the board highlights what can be picked                                                                                       |
-| Focused Choice     | `focused-choice` | One shared central container with no frame, on the blurred board: title and subtitle, a body within the design system, a fixed footer — "Look at the board `C`" left, Cancel / Confirm and the counter right. Collapsible into the pod          |
+| Focused Choice     | `focused-choice` | One shared central container with no frame, on the blurred board: title and subtitle, a body within the design system, a fixed footer — "Look at the board `C`" left, Cancel / Confirm `Space` and the counter right; Space confirms whatever has focus (issue #15417). Collapsible into the pod          |
 | Out-of-game dialog | `dialog`         | The existing shared modal, outside a game                                                                                                                                                                   |
 
 **How a surface declares its form.** One comment in its file:
