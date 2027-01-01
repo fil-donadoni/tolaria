@@ -146,8 +146,9 @@ seeds fails.
 
 ## Amendment II (2026-12-31, issue #13714): the reviewed set, and what an entry says
 
-Every entry was read again under Amendment I: 356 of the 699 left, 383 were
-written, 343 stayed, most of them moved to the step where waiting loses.
+Every entry was read again under Amendment I. Of the 699, about half stayed, most
+of them moved to the step where waiting loses; the others were rewritten or left.
+Entries other changes added meanwhile were read the same way.
 
 **Who judges an entry.** Four models read the position without the answer, each
 on its own, and all four must give the same move for the same reason. A
