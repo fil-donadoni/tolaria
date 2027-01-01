@@ -436,7 +436,7 @@ describe("named counters — behaviour in the real engine", () => {
             expect(p1("plain").isTapped).toBe(false);
 
             const upkeep = def.triggerDescriptors!.find(
-                (t) => t.head.kind === "phase"
+                (t) => t.head?.kind === "phase"
             )!;
             state.stack.push({
                 ...distortion,
@@ -458,7 +458,7 @@ describe("named counters — behaviour in the real engine", () => {
             // CR 701.26a — "put an hourglass counter on IT": the permanent
             // the tap event names, not the source.
             const tapped = def.triggerDescriptors!.find(
-                (t) => t.head.kind === "tapped"
+                (t) => t.head?.kind === "tapped"
             )!;
             state.stack.push({
                 ...distortion,

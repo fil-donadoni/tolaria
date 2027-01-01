@@ -1490,63 +1490,73 @@ function perSpeedSide(sign: string, value: string): number {
 export const anthemRule: Rule<StaticClauseIR> = rule(
     "anthem",
     (span, ctx): RuleResult<StaticClauseIR> =>
-        uniqueSplit("anthem", span, " get ", (subject, modifier) => {
-            const perCounterMatch = modifier.match(PT_PER_COUNTER_MODIFIER);
-            const perCounter =
-                perCounterMatch === null
-                    ? undefined
-                    : readSourceCounterCount(perCounterMatch[3]!, ctx, false);
-            if (perCounter !== undefined && !perCounter.ok) return perCounter;
-            const pt =
-                perCounter !== undefined
-                    ? perCounterMatch
-                    : modifier.match(PT_MODIFIER);
-            const perSpeed =
-                pt === null ? modifier.match(PT_SPEED_MODIFIER) : null;
-            if (pt === null && perSpeed === null) return null;
-            // CR 613.4c — "Other Merfolk you control get +1/+1": the set
-            // without the source itself (`excludeSource`), read by the helper
-            // the keyword-grant frame shares; every other subject may name
-            // either side's battlefield.
-            // A printed subtype list is read on the lord's own side only:
-            // "Other Rabbits, Bats, Birds, and Mice you control" (CR 205.3).
-            const filter = readCountedSubject(
-                subject,
-                false,
-                "recomputed",
-                (head) =>
-                    head.startsWith(OTHER_PREFIX)
-                        ? readOtherSubject(head, "recomputed", "admitted")
-                        : readSubjectOfEitherSide(head, "recomputed")
-            );
-            if (!filter.ok) return filter;
-            if (perSpeed !== null) {
-                // CR 702.179f — the buff follows the controller's speed, read
-                // at every stat read; a modifier with no X has nothing for
-                // the tail to define.
-                if (perSpeed[2] !== "X" && perSpeed[4] !== "X")
-                    return fail(
-                        '"where X is your speed" defines an X the modifier does not print',
-                        modifier
-                    );
+        uniqueSplit(
+            "anthem",
+            span,
+            " get ",
+            (subject, modifier): RuleResult<StaticClauseIR> | null => {
+                const perCounterMatch = modifier.match(PT_PER_COUNTER_MODIFIER);
+                const perCounter =
+                    perCounterMatch === null
+                        ? undefined
+                        : readSourceCounterCount(
+                              perCounterMatch[3]!,
+                              ctx,
+                              false
+                          );
+                if (perCounter !== undefined && !perCounter.ok)
+                    return perCounter;
+                const pt =
+                    perCounter !== undefined
+                        ? perCounterMatch
+                        : modifier.match(PT_MODIFIER);
+                const perSpeed =
+                    pt === null ? modifier.match(PT_SPEED_MODIFIER) : null;
+                if (pt === null && perSpeed === null) return null;
+                // CR 613.4c — "Other Merfolk you control get +1/+1": the set
+                // without the source itself (`excludeSource`), read by the helper
+                // the keyword-grant frame shares; every other subject may name
+                // either side's battlefield.
+                // A printed subtype list is read on the lord's own side only:
+                // "Other Rabbits, Bats, Birds, and Mice you control" (CR 205.3).
+                const filter = readCountedSubject(
+                    subject,
+                    false,
+                    "recomputed",
+                    (head) =>
+                        head.startsWith(OTHER_PREFIX)
+                            ? readOtherSubject(head, "recomputed", "admitted")
+                            : readSubjectOfEitherSide(head, "recomputed")
+                );
+                if (!filter.ok) return filter;
+                if (perSpeed !== null) {
+                    // CR 702.179f — the buff follows the controller's speed, read
+                    // at every stat read; a modifier with no X has nothing for
+                    // the tail to define.
+                    if (perSpeed[2] !== "X" && perSpeed[4] !== "X")
+                        return fail(
+                            '"where X is your speed" defines an X the modifier does not print',
+                            modifier
+                        );
+                    return ok({
+                        kind: "pt-buff" as const,
+                        filter: filter.value,
+                        power: perSpeedSide(perSpeed[1]!, perSpeed[2]!),
+                        toughness: perSpeedSide(perSpeed[3]!, perSpeed[4]!),
+                        perYourSpeed: true as const,
+                    });
+                }
                 return ok({
                     kind: "pt-buff" as const,
                     filter: filter.value,
-                    power: perSpeedSide(perSpeed[1]!, perSpeed[2]!),
-                    toughness: perSpeedSide(perSpeed[3]!, perSpeed[4]!),
-                    perYourSpeed: true as const,
+                    power: signedModifier(pt![1]!),
+                    toughness: signedModifier(pt![2]!),
+                    ...(perCounter !== undefined
+                        ? { perSourceCounter: perCounter.value }
+                        : {}),
                 });
             }
-            return ok({
-                kind: "pt-buff" as const,
-                filter: filter.value,
-                power: signedModifier(pt![1]!),
-                toughness: signedModifier(pt![2]!),
-                ...(perCounter !== undefined
-                    ? { perSourceCounter: perCounter.value }
-                    : {}),
-            });
-        })
+        )
 );
 
 // ── Frame: conditional self P/T (CR 611.3a) ────────────────────────────────
