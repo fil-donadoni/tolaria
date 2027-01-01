@@ -231,9 +231,12 @@ const TAP_OTHER = /^Tap (\S+) (untapped .+)$/;
  *
  * Read from the shared object descriptor so "untapped" and "you control" mean
  * what they mean at every other site; the descriptor refuses a trailing
- * qualifier ("… that share a creature type") on its own, and
- * `permanentFilterFromDescriptor` refuses a colour, so neither neighbour
- * is read here. The noun must agree with the count word ("two … creatures").
+ * qualifier ("… that share a creature type") on its own. A colour ("three
+ * untapped white creatures") is admitted: both payment paths match the
+ * permanent's live colours (CR 105.2) — the activation's `tapOtherCandidates`
+ * through the layered permanent view, a flashback cast's permanent-cost
+ * selection through `sacrificeCandidates`. The noun must agree with the count
+ * word ("two … creatures").
  */
 function readTapOtherAtom(
     span: string,
@@ -252,10 +255,10 @@ function readTapOtherAtom(
         return fail("a tap cost taps permanents its payer controls", span);
     if ((rest.plural === true) !== count > 1)
         return fail(`"${match[1]}" does not agree with the noun`, span);
-    const filter = permanentFilterFromDescriptor({
-        ...rest,
-        tapped: undefined,
-    });
+    const filter = permanentFilterFromDescriptor(
+        { ...rest, tapped: undefined },
+        { colors: true }
+    );
     if (!filter.ok) return filter;
     return ok({
         kind: "tap-other" as const,

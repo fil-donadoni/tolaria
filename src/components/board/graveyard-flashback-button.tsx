@@ -120,7 +120,7 @@ export default function GraveyardFlashbackButton({
                     ? `Can't cast yet — not your main phase, or you can't pay this card's mana cost plus ${card.castAdditionalLife} life.`
                     : isPermissionCast
                       ? "Can't cast yet — not your main phase, or you can't pay this card's mana cost."
-                      : "Can't flash back yet — not your main phase, or you can't pay the flashback cost (mana, sacrifice, or exile-from-hand).";
+                      : "Can't flash back yet — not your main phase, or you can't pay the flashback cost (mana, a sacrifice, creatures to tap, or a card to exile from hand).";
 
     return (
         <>

@@ -222,6 +222,26 @@ describe("Tap-other cost — the other noun phrases and the mana slot", () => {
             expect(ability?.useStack).toBe(form.useStack);
         }
     );
+
+    it("reads a colour clause: both payment paths match live colours (CR 105.2)", () => {
+        const r = costFor(
+            "Tap three untapped white creatures you control",
+            "Enchantment"
+        );
+        expect(r.ok).toBe(true);
+        if (!r.ok) return;
+        expect(r.value.atoms).toEqual([
+            {
+                kind: "tap-other",
+                filter: {
+                    types: ["Creature"],
+                    colors: ["W"],
+                    controllerRelation: "you",
+                },
+                count: 3,
+            },
+        ]);
+    });
 });
 
 describe("Tap-other cost — the mana slot pays it beside {T} (CR 605.1a)", () => {
@@ -413,15 +433,6 @@ describe("Tap-other cost — refused neighbours (fail-closed)", () => {
             costFor(
                 `${TWO_UNTAPPED} that share a creature type`,
                 "Enchantment — Aura"
-            ).ok
-        ).toBe(false);
-    });
-
-    it("a colour clause is not read (Hand of Justice's own shape)", () => {
-        expect(
-            costFor(
-                "Tap three untapped white creatures you control",
-                "Enchantment"
             ).ok
         ).toBe(false);
     });

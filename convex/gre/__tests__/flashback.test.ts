@@ -14,6 +14,7 @@
 //   - the frontend wiring SURFACE: projectPublicState tags the viewer's own
 //     graveyard flashback card with legalActions (the affordance the UI reads)
 import { describe, it, expect } from "vitest";
+import type { PermanentFilter } from "../../cards/filters";
 import {
     resolveTopOfStack,
     removeFromZone,
@@ -922,6 +923,135 @@ describe("Flashback capability (CR 702.34)", () => {
                 expect(p1.hand.map((c) => c.id)).toEqual(["h0"]);
                 expect(p1.graveyard.map((c) => c.id)).toContain("h1");
                 expect(state.stack.map((s) => s.id)).toEqual([fb.id]);
+            });
+        });
+
+        describe("counted sacrifice and tap legs (CR 702.34a flashback, CR 701.21a / 701.26a)", () => {
+            const CREATURE: PermanentFilter = { types: ["Creature"] };
+            const GREEN_CREATURE: PermanentFilter = {
+                types: ["Creature"],
+                colors: ["G"],
+            };
+            function bears(n: number, opts: { tapped?: number } = {}) {
+                return Array.from({ length: n }, (_, i) =>
+                    makeInstance(grizzlyBears().id, {
+                        controllerId: "p1",
+                        ownerId: "p1",
+                        // CR 302.6 — the tap leg has no {T}: a summoning-sick
+                        // creature pays it.
+                        isSummoningSick: true,
+                        isTapped: i < (opts.tapped ?? 0),
+                    })
+                );
+            }
+            function castState(
+                grantedFlashback: NonNullable<
+                    ReturnType<typeof makeInstance>["grantedFlashback"]
+                >,
+                battlefield: ReturnType<typeof makeInstance>[]
+            ) {
+                const fb = makeInstance(firebolt().id, {
+                    zone: "graveyard",
+                    controllerId: "p1",
+                    ownerId: "p1",
+                    grantedFlashback,
+                });
+                const p1 = makePlayer("p1", {
+                    graveyard: [fb],
+                    battlefield,
+                    manaPool: { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 },
+                });
+                const state = makeState({ players: [p1, makePlayer("p2")] });
+                const card = getPlayer(state, "p1").graveyard[0];
+                return { state, card };
+            }
+            const legal = (s: ReturnType<typeof castState>) =>
+                getLegalActions(s.state, getPlayer(s.state, "p1"), s.card);
+            const select = (
+                s: ReturnType<typeof castState>,
+                zone: "graveyard" | "hand"
+            ) =>
+                buildCastSacrificeSelection(
+                    s.state,
+                    undefined,
+                    s.card,
+                    getPlayer(s.state, "p1"),
+                    undefined,
+                    "Flashback",
+                    zone
+                ).selection;
+
+            it('offers "cast" for "Sacrifice three creatures" only with three to give', () => {
+                const cost = { sacrifice: CREATURE, sacrificeCount: 3 };
+                expect(legal(castState(cost, bears(2)))).toEqual([]);
+                expect(legal(castState(cost, bears(3)))).toEqual(["cast"]);
+            });
+
+            it('offers "cast" for "Tap three untapped creatures" only with three untapped', () => {
+                const cost = { tap: { filter: GREEN_CREATURE, count: 3 } };
+                expect(legal(castState(cost, bears(3, { tapped: 1 })))).toEqual(
+                    []
+                );
+                expect(legal(castState(cost, bears(3)))).toEqual(["cast"]);
+                // The filter's colour is read: green creatures do not pay a
+                // white-creature tap.
+                const white = {
+                    tap: {
+                        filter: {
+                            ...CREATURE,
+                            colors: ["W"],
+                        } as PermanentFilter,
+                        count: 1,
+                    },
+                };
+                expect(legal(castState(white, bears(3)))).toEqual([]);
+            });
+
+            it("sacrifices all three creatures the counted leg owes", () => {
+                const s = castState(
+                    { sacrifice: CREATURE, sacrificeCount: 3 },
+                    bears(3)
+                );
+                const selection = select(s, "graveyard");
+                expect(selection!.requirements).toEqual([
+                    { filter: CREATURE, count: 3 },
+                ]);
+                expect(selection!.picked).toHaveLength(3);
+                applySacrificeSelection(s.state, selection!);
+                expect(getPlayer(s.state, "p1").battlefield).toHaveLength(0);
+            });
+
+            it("taps the creatures the tap leg owes and leaves them on the battlefield", () => {
+                const s = castState(
+                    { tap: { filter: GREEN_CREATURE, count: 2 } },
+                    bears(3, { tapped: 1 })
+                );
+                const selection = select(s, "graveyard");
+                expect(selection!.requirements).toEqual([
+                    {
+                        filter: { ...GREEN_CREATURE, tapped: false },
+                        count: 2,
+                        action: "tap",
+                    },
+                ]);
+                // Exactly two untapped creatures: a forced pick.
+                expect(selection!.picked).toHaveLength(2);
+                applySacrificeSelection(s.state, selection!);
+                const field = getPlayer(s.state, "p1").battlefield;
+                expect(field).toHaveLength(3);
+                expect(field.every((c) => c.isTapped)).toBe(true);
+            });
+
+            it("owes neither leg on a hand cast", () => {
+                const s = castState(
+                    {
+                        sacrifice: CREATURE,
+                        sacrificeCount: 3,
+                        tap: { filter: CREATURE, count: 1 },
+                    },
+                    bears(3)
+                );
+                expect(select(s, "hand")).toBeUndefined();
             });
         });
 

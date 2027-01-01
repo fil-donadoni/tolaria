@@ -100,7 +100,8 @@ import {
     phyrexianPipCount,
 } from "./phyrexian";
 import { copyExceptName } from "../cards/cardNames";
-import { matchesPermanentFilter, matchesSpellFilter } from "../cards/filters";
+import { matchesSpellFilter } from "../cards/filters";
+import { canAffordSacrifice } from "./sacrificeChoice";
 import { getEffectiveColors } from "../cards/effectiveColors";
 import { getInstanceManaCost, tryGetDefinition } from "../cards";
 import { declaresGraveyardCastGrant } from "../cards/registry";
@@ -144,6 +145,7 @@ import { canPayAnyAdditionalCost, withForageCost } from "./additionalCost";
 import {
     getFlashbackCost,
     getFlashbackAdditionalCost,
+    flashbackPermanentRequirements,
     hasFlashback,
     type FlashbackAdditionalCost,
 } from "./flashback";
@@ -1444,22 +1446,18 @@ export function foldFlashSurchargeCost(
  *  suspended triggered mana ability (CR 605.4a) as "off sorcery timing" and
  *  invent a surcharge on a textbook main-phase cast.
  *
- *  KNOWN BOUNDARY — this predicate is zone-agnostic, but the surcharge is only
- *  PRICED on the caster's own hand: the `extraMana` affordability probe rides
- *  the plain cast branch of `getLegalActions` alone, and the projection
- *  attaches `flashSurchargeRequired` to hand cards alone. A flashback / escape
- *  / madness / graveyard-permission cast of a rider card would therefore be
- *  offered at the unsurcharged price and then charged. Clause 3 is also
- *  incomplete for those zones: a MADNESS cast (CR 702.35a) already happens at
- *  instant speed on its own, so the CR 601.3c permission buys nothing there and
- *  clause 4's "never payable for nothing" reasoning should extend to it. No
- *  shipped card combines the rider with any of those mechanisms, and none can
- *  be tested without a synthetic definition — deliberately left, not missed.
- *  tracked-by: #2505 */
+ *  FROM WHERE: an additional cost applies to an alternative cost too
+ *  (CR 118.9d), so a flashback, escape, permission or free cast owes the
+ *  surcharge like a printed-cost one: those mechanisms keep the card's own
+ *  timing. A cast inside its own reflexive window does not (clause 3,
+ *  {@link isReflexiveExileCast}). */
 export function flashSurchargeRequired(
     state: GameState,
     casterId: string,
-    card: CardInstanceState
+    card: CardInstanceState,
+    /** The zone the cast comes from: a board `cast-permission` is hand-only,
+     *  and the reflexive windows are exile-only. */
+    castFromZone: CastFromZone = "hand"
 ): boolean {
     // Keyed on the DECLARED surcharge, not on the broader
     // `hasCardSelfFlashPermission` seam: that predicate answers "may this be
@@ -1480,11 +1478,37 @@ export function flashSurchargeRequired(
         // shipped permission filters to mana value 3 or less), and listed here
         // so the predicate can never quietly charge for a permission it did not
         // need. Hand-scoped like the permission itself.
-        hasCastPermissionFlash(state, casterId, card)
+        hasCastPermissionFlash(state, casterId, card, castFromZone) ||
+        (castFromZone === "exile" && isReflexiveExileCast(card, casterId))
     ) {
         return false;
     }
     return !isSorceryTimingFor(state, casterId);
+}
+
+/** Whether `card` is cast from exile inside the window its own trigger opened
+ *  for `casterId`: madness (CR 702.35a) or rebound (CR 702.88a). The trigger
+ *  gives that cast its moment whatever the turn or the stack, so no flash
+ *  permission is relied on. Read off the card, not off the open window:
+ *  `announceCast` consumes the window before it prices the cast. */
+function isReflexiveExileCast(
+    card: CardInstanceState,
+    casterId: string
+): boolean {
+    return isMadnessCastable(card, casterId) || isReboundRecast(card, casterId);
+}
+
+/** CR 601.3c / 601.2f — the affordability-probe option carrying the surcharge
+ *  a cast of `card` from `castFromZone` owes; empty when it owes none. */
+function flashSurchargeProbe(
+    state: GameState,
+    casterId: string,
+    card: CardInstanceState,
+    castFromZone: CastFromZone
+): { extraMana?: ManaCost } {
+    return flashSurchargeRequired(state, casterId, card, castFromZone)
+        ? { extraMana: flashSurchargeOf(card) }
+        : {};
 }
 
 /** CR 601.3c / 118.9b — `true` when `casterId` may cast `card` right now ONLY
@@ -1604,7 +1628,7 @@ function anyCastAnnouncementLegal(
             subject: CardInstanceState,
             alternativeCostId: string | undefined
         ) => boolean;
-        costOpts?: { extraMana?: ManaCost; extraReductionGeneric?: number };
+        costOpts?: { extraReductionGeneric?: number };
         /** The announcements to walk. Omitted = {@link nonHandCastAnnouncements}
          *  for `timingZone`, its back face as far as `modalBackCastLicensed`
          *  lets the licence reach it (CR 712.8c) — none in the madness window,
@@ -1635,6 +1659,18 @@ function anyCastAnnouncementLegal(
                     caster.id
                 )
         );
+    // CR 601.3c / 118.9d — owed on top of whatever cost the mechanism states,
+    // so it is folded here for all of them. The mechanisms that name no zone
+    // (madness, a rebound recast) are cast from exile.
+    const costOpts = {
+        ...opts.costOpts,
+        ...flashSurchargeProbe(
+            state,
+            caster.id,
+            card,
+            opts.timingZone ?? "exile"
+        ),
+    };
     return (
         announcements.some((altCostId) => {
             const subject = castSubjectView(card, altCostId);
@@ -1654,7 +1690,7 @@ function anyCastAnnouncementLegal(
                     subject,
                     opts.cost(subject, altCostId),
                     state,
-                    opts.costOpts
+                    costOpts
                 ) &&
                 hasEnoughLegalTargets(state, caster, subject) &&
                 (opts.alsoLegal?.(subject, altCostId) ?? true)
@@ -1716,16 +1752,19 @@ function ownAlternativeCostLegal(
                 castSubjectView(card, alt.id),
                 alt.mana ?? {},
                 state,
-                // CR 702.119a — emerge is affordable when SOME victim's
-                // reduction makes it so.
-                isEmergeAlternativeCost(cardDef, alt)
-                    ? {
-                          extraReductionGeneric: largestEmergeReduction(
-                              caster,
-                              alt
-                          ),
-                      }
-                    : undefined
+                {
+                    ...flashSurchargeProbe(state, caster.id, card, zone),
+                    // CR 702.119a — emerge is affordable when SOME victim's
+                    // reduction makes it so.
+                    ...(isEmergeAlternativeCost(cardDef, alt)
+                        ? {
+                              extraReductionGeneric: largestEmergeReduction(
+                                  caster,
+                                  alt
+                              ),
+                          }
+                        : {}),
+                }
             )
         );
 }
@@ -1989,6 +2028,7 @@ export function getLegalActions(
             // matching permanent / exile a matching card from hand) must itself
             // be payable, or the flashback cast can't be announced.
             hasPayableFlashbackAdditionalCost(
+                state,
                 player,
                 getFlashbackAdditionalCost(card),
                 card.id
@@ -2517,9 +2557,6 @@ export function getLegalActions(
             anyCastAnnouncementLegal(state, caster, card, {
                 timingZone: "outsideGame",
                 cost: (subject) => getInstanceManaCost(subject),
-                costOpts: flashSurchargeRequired(state, caster.id, card)
-                    ? { extraMana: flashSurchargeOf(card) }
-                    : {},
             })
         ) {
             actions.push("cast");
@@ -2529,23 +2566,6 @@ export function getLegalActions(
 
     const isLibraryTopCast = isCastableLibraryTopSpell(state, player, card.id);
     if (isLibraryTopCast) {
-        // CR 601.3c (issue #2146) — the conditional-flash SURCHARGE, when
-        // this cast is only legal inside that permission: `announceCast` folds
-        // it onto whatever cost the permission leaves the cast owing, so
-        // affordability must be judged with it. (The other mandatory addition,
-        // the board's cost modifiers, is folded unconditionally inside
-        // `canPotentiallyPayCost` since issue #2981 and no longer needs a flag
-        // here.) Judging affordability without them (issue #2398 review round
-        // 1, finding 4) offers a cast that then parks unpayable in
-        // `pendingCast` the moment a `costIncrease` static (Thorn Elemental's
-        // shape — inv/*.ts, fem/black.cards.ts, lea/black.cards.ts, wth/white.cards.ts) is on
-        // the board. Shared by BOTH branches below, exactly as the plain
-        // hand-cast branch does it.
-        const mandatoryCostOpts = {
-            ...(flashSurchargeRequired(state, player.id, card)
-                ? { extraMana: flashSurchargeOf(card) }
-                : {}),
-        };
         // CR 601.3e (issue #7205) — which grant licenses the cast, and so
         // whether it replaces the mana cost, is asked per ANNOUNCEMENT: a
         // filtered permission may cover one split half and not the other.
@@ -2586,7 +2606,6 @@ export function getLegalActions(
                         ? {}
                         : (faceOptionManaCost(card, altCostId) ??
                           getInstanceManaCost(subject)),
-                costOpts: mandatoryCostOpts,
                 // CR 119.4 — a player may pay life only while their life total
                 // is at least the amount. Paying down to exactly 0 is legal
                 // (SBAs then end the game); paying below it is not.
@@ -2742,9 +2761,7 @@ export function getLegalActions(
                 // MANDATORY, so affordability must be judged against the
                 // surcharged total. Undefined (a no-op) for every other card
                 // and for the same card inside its caster's sorcery window.
-                ...(flashSurchargeRequired(state, caster.id, card)
-                    ? { extraMana: flashSurchargeOf(card) }
-                    : {}),
+                ...flashSurchargeProbe(state, caster.id, card, "hand"),
             }) ||
                 castOptionAlternativeCosts(state, caster, card)
                     // CR 716.3a (ADR 0120 §4) — an option whose SUBJECT is not
@@ -2799,13 +2816,12 @@ export function getLegalActions(
                                 // and `flashSurcharge`) — here so
                                 // the gate can never price a cast the commit path
                                 // prices differently.
-                                ...(flashSurchargeRequired(
+                                ...flashSurchargeProbe(
                                     state,
                                     caster.id,
-                                    card
-                                )
-                                    ? { extraMana: flashSurchargeOf(card) }
-                                    : {}),
+                                    card,
+                                    "hand"
+                                ),
                                 // CR 702.119a — an emerge cast is affordable
                                 // when SOME victim's reduction makes it so;
                                 // the reduction grows with the victim's mana
@@ -2946,20 +2962,22 @@ function hasPayableEscapeExileCost(
  *  only via `CardInstanceState.grantedFlashback`, e.g. tests / a future
  *  Snapcaster-style effect.) Delegating fully is therefore safe. */
 function hasPayableFlashbackAdditionalCost(
+    state: GameState,
     player: PlayerState,
     add: FlashbackAdditionalCost | undefined,
     flashbackCardId: string
 ): boolean {
     if (!add) return true;
-    if (add.sacrifice) {
-        const sacFilter = add.sacrifice;
-        const hasVictim = player.battlefield.some((c) => {
-            const view = { ...c, colors: STATIC_EFFECT_CTX.getColors(c) };
-            return matchesPermanentFilter(view, sacFilter, {
-                selfControllerId: player.id,
-            });
-        });
-        if (!hasVictim) return false;
+    // CR 702.34a flashback, CR 701.21a / 701.26a — the sacrifice and tap legs, counted, from distinct
+    // permanents: the same requirements the announcement charges.
+    if (
+        !canAffordSacrifice(
+            state,
+            player.id,
+            flashbackPermanentRequirements(add)
+        )
+    ) {
+        return false;
     }
     // CR 119.4 — a player may pay life only while their life total covers it.
     if (add.life !== undefined && add.life > 0 && player.life < add.life) {
@@ -4039,9 +4057,9 @@ function canPotentiallyPayCost(
     opts: {
         /** CR 601.3c / 601.2f (issue #2146) — a MANDATORY additional mana cost
          *  this particular cast owes on top of the printed/override cost. Set
-         *  only for the conditional-flash surcharge at the plain hand-cast
-         *  branch below, and only when `flashSurchargeRequired` says the cast
-         *  is actually relying on the CR 601.3c permission. Kicker and Buyback
+         *  only for the conditional-flash surcharge, and only when
+         *  `flashSurchargeRequired` says the cast is actually relying on the
+         *  CR 601.3c permission (`flashSurchargeProbe`). Kicker and Buyback
          *  are deliberately NOT folded here — those are OPTIONAL additional
          *  costs (CR 702.33/702.27), so a caster who cannot afford them can
          *  still cast the spell without them; the surcharge has no such

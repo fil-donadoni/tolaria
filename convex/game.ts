@@ -172,7 +172,10 @@ import {
     playerKeywordBarsTargeting,
 } from "./gre/permanentGuard";
 import { playerHasProtectionFromEverything } from "./gre/protection";
-import { getFlashbackAdditionalCost } from "./gre/flashback";
+import {
+    flashbackPermanentRequirements,
+    getFlashbackAdditionalCost,
+} from "./gre/flashback";
 import { countDistinctCardTypes, hasEscape } from "./gre/escape";
 import {
     applyHarmonizeReduction,
@@ -6570,11 +6573,11 @@ export function buildCastSacrificeSelection(
             });
         }
     }
-    // CR 702.34a / 118.8 — the flashback-only "Sacrifice a <filter>" cost, added
-    // ONLY on a flashback (graveyard) cast. WHICH permanent is sacrificed is the
-    // caster's explicit choice through the unified sacrificeChoice layer (never
-    // auto-picked); exactly one is owed. Not snapshot-flagged (the flashback
-    // resolve reads no sacrificed-permanent data).
+    // CR 702.34a / 118.8 — the flashback-only permanent legs ("Sacrifice three
+    // creatures", "Tap three untapped white creatures you control"), added ONLY
+    // on a flashback (graveyard) cast. WHICH permanents pay is the caster's
+    // explicit choice through the unified sacrificeChoice layer (never
+    // auto-picked); `flashbackPermanentRequirements` builds the legs.
     // Gated on `hasEscape` as well as the zone, in the SAME precedence
     // `castRawManaCost` / `graveyardCastStackFlags` / `graveyardCastMechanism`
     // use (CR 702.138 escape beats CR 702.34 flashback): Underworld Breach
@@ -6582,10 +6585,11 @@ export function buildCastSacrificeSelection(
     // Dart included, and that cast pays the ESCAPE cost — never the flashback
     // one on top of it (issue #2980).
     if (castFromZone === "graveyard" && !hasEscape(state, announced)) {
-        const fbSacrifice = getFlashbackAdditionalCost(announced)?.sacrifice;
-        if (fbSacrifice) {
-            specs.push({ filter: fbSacrifice, count: 1 });
-        }
+        specs.push(
+            ...flashbackPermanentRequirements(
+                getFlashbackAdditionalCost(announced)
+            )
+        );
     }
     for (const req of getStaticAdditionalSacrifices(
         state,
@@ -7732,7 +7736,8 @@ export const announceCast = mutation({
         const flashSurchargePaid = flashSurchargeRequired(
             state,
             args.playerId,
-            cardInHand
+            cardInHand,
+            castFromZone
         );
         assertFlashSurchargeDeclaration(
             cardDef,
