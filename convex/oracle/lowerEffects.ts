@@ -1668,6 +1668,20 @@ function sweepOps(
             select: { ...subject.select, owner: { target: index.value } },
         };
     }
+    // CR 110.2 — "permanents THAT PLAYER controls": the head's player.
+    if (mass.thatPlayerControls === true) {
+        const named = site.antecedents?.player;
+        if (named === undefined)
+            return unlowerable('"that player" names no player at this site');
+        if (slots.requirements().some((r) => r.type === "player"))
+            return unlowerable(
+                '"that player" may name the announced target, not the head\'s player'
+            );
+        subject = {
+            ...subject,
+            select: { ...subject.select, controller: named },
+        };
+    }
     // CR 110.2 — "lands ITS CONTROLLER controls": the head's land controller.
     if (mass.landControllerControls === true) {
         const named = site.antecedents?.landController;
@@ -9929,6 +9943,44 @@ function lowerFrameChain(
             // source itself: a removal from another object is no printed form
             // here, and "If you do" reads the clamped count it reports.
             case "removeCounters": {
+                // CR 122.1 — "remove all <kind> counters": as many as the
+                // object carries, read off that same object as it resolves.
+                if (frame.all === true) {
+                    const strip = (target: EffectObjectSelector): EffectOp => ({
+                        op: "counters",
+                        action: "remove",
+                        counter: frame.counter,
+                        target,
+                        count: {
+                            counters: { of: target, type: frame.counter },
+                        },
+                    });
+                    if (isSwept(frame.subject)) {
+                        const swept = sweepOps(
+                            frame.subject,
+                            site,
+                            walk.targets,
+                            strip
+                        );
+                        if (!swept.ok) return swept;
+                        ops.push(...swept.value);
+                        break;
+                    }
+                    const whole = objectSelector(
+                        frame.subject,
+                        walk.targets,
+                        site
+                    );
+                    if (!whole.ok) return whole;
+                    if (
+                        !("ref" in whole.value && whole.value.ref === "$source")
+                    )
+                        return unlowerable(
+                            "every counter of a kind is removed from the source or a swept set only"
+                        );
+                    ops.push(strip(whole.value));
+                    break;
+                }
                 const target = objectSelector(
                     frame.subject,
                     walk.targets,

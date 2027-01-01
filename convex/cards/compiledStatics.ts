@@ -487,6 +487,13 @@ export type CompiledPtBuffCount =
       }
     | CompiledControlledPermanentsCount
     | CompiledControllerSpeedCount
+    /** CR 122.1 — "for each <kind> counter on <this permanent>": the counters
+     *  of one named kind on the SOURCE, read live, so the bonus follows the
+     *  tally as counters come and go. */
+    | {
+          readonly kind: "source-counters";
+          readonly counterType: string;
+      }
     /** Every other set a characteristic-defining size counts: the one static
      *  counted set, read live in either position. */
     | Exclude<
@@ -1447,6 +1454,8 @@ function ptBuffCount(
     switch (count.kind) {
         case "controller-speed":
             return controllerSpeed(source, state);
+        case "source-counters":
+            return source.counters?.[count.counterType] ?? 0;
         case "controlled-permanents":
             return countMatchingPermanents(count.filter, source, state, ctx);
         case "controller-graveyard-cards":

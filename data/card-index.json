@@ -15284,6 +15284,16 @@
         "source": "compiled"
     },
     {
+        "name": "Boon of the Spirit Realm",
+        "scryfallId": "a588fc39-ed88-4262-96cd-908fadc7f049",
+        "oracleId": "7731217e-cdbb-4c38-a9c1-083c96f51931",
+        "firstSet": "cmm",
+        "firstPrintId": "a588fc39-ed88-4262-96cd-908fadc7f049",
+        "firstPrintSet": "cmm",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Boon of the Wish-Giver",
         "scryfallId": "0e790851-f0f7-4f1a-80e6-94be649499b6",
         "oracleId": "1720d38a-c3c1-4294-85c1-a91fc7179d6f",
@@ -21684,6 +21694,16 @@
         "source": "compiled"
     },
     {
+        "name": "Chitterspitter",
+        "scryfallId": "7ee33ff3-d3d6-4519-9d9f-72e342d8b215",
+        "oracleId": "4a338863-d599-46e7-9c30-e11b898ae1b0",
+        "firstSet": "mh2",
+        "firstPrintId": "7ee33ff3-d3d6-4519-9d9f-72e342d8b215",
+        "firstPrintSet": "mh2",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Cho-Arrim Bruiser",
         "scryfallId": "26e98f06-ad8d-4a93-8ae6-3da42b63b5b5",
         "oracleId": "3db407ec-da4b-4b25-b613-e45c164ffe86",
@@ -26435,6 +26455,16 @@
         "firstPrintId": "c5523dac-7aa0-4486-89c8-3b22a1411f26",
         "firstPrintSet": "otj",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Crescendo of War",
+        "scryfallId": "ab4e8458-58b1-4218-9923-7f1aa393ff7d",
+        "oracleId": "3c6a8ad8-9b40-4136-9cfd-2b4cf9a9d900",
+        "firstSet": "cmd",
+        "firstPrintId": "ab4e8458-58b1-4218-9923-7f1aa393ff7d",
+        "firstPrintSet": "cmd",
+        "rarity": "rare",
         "source": "compiled"
     },
     {
@@ -40003,6 +40033,16 @@
         "source": "compiled"
     },
     {
+        "name": "Endless Scream",
+        "scryfallId": "e9474231-34c5-4563-8a61-fd1bc2693f86",
+        "oracleId": "cde3e29c-31fd-4dce-a008-283bbe90bfc6",
+        "firstSet": "tmp",
+        "firstPrintId": "e9474231-34c5-4563-8a61-fd1bc2693f86",
+        "firstPrintSet": "tmp",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Endless Swarm",
         "scryfallId": "f64d9404-9685-495d-a591-63d6164a88a9",
         "oracleId": "c62a9e10-cfc6-48cc-a3f7-68d624182a5a",
@@ -41793,6 +41833,16 @@
         "source": "compiled"
     },
     {
+        "name": "Excalibur II",
+        "scryfallId": "d42e5fed-67ac-46d7-a5d4-78f661f3e8b4",
+        "oracleId": "bfb6651c-e0b3-4dbd-b26a-3eeb690985fc",
+        "firstSet": "fin",
+        "firstPrintId": "d42e5fed-67ac-46d7-a5d4-78f661f3e8b4",
+        "firstPrintSet": "fin",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Excavated Wall",
         "scryfallId": "fed54d00-b11f-4529-864c-63a114617b36",
         "oracleId": "16e48b95-f030-400c-a2b7-c3f3111cc165",
@@ -42405,6 +42455,16 @@
         "firstSet": "uds",
         "firstPrintId": "2fc2f0d0-273d-428f-9a8a-c582f4d16394",
         "firstPrintSet": "uds",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Exuberant Fuseling",
+        "scryfallId": "a6e8d7b9-ff5e-48ae-9e38-d2b6a45b119b",
+        "oracleId": "754e5238-00a2-45fa-9b20-40980b73f1cc",
+        "firstSet": "one",
+        "firstPrintId": "a6e8d7b9-ff5e-48ae-9e38-d2b6a45b119b",
+        "firstPrintSet": "one",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -69319,6 +69379,16 @@
         "source": "compiled"
     },
     {
+        "name": "Kangee, Aerie Keeper",
+        "scryfallId": "3afd7e8e-4fcc-4003-9791-7baf10ef1880",
+        "oracleId": "555f9e75-8892-4c8e-9c5e-8ab14a589118",
+        "firstSet": "inv",
+        "firstPrintId": "3afd7e8e-4fcc-4003-9791-7baf10ef1880",
+        "firstPrintSet": "inv",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Kapow!",
         "scryfallId": "cec575f6-43c9-41c6-a996-bb806bf82185",
         "oracleId": "d6eabbff-cc0c-4000-8feb-4826e1b6bc66",
@@ -77384,6 +77454,16 @@
         "source": "compiled"
     },
     {
+        "name": "Mace of the Valiant",
+        "scryfallId": "6c141ed6-02ee-49c4-98af-938ebcefb2f5",
+        "oracleId": "881c3dd4-49df-48c3-b514-509990332e25",
+        "firstSet": "eld",
+        "firstPrintId": "6c141ed6-02ee-49c4-98af-938ebcefb2f5",
+        "firstPrintSet": "eld",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Macetail Hystrodon",
         "scryfallId": "8451ab3f-5d61-4f35-ab70-5a5060caf53d",
         "oracleId": "2f1e2742-d7df-4893-abc8-cb927c500569",
@@ -78409,6 +78489,16 @@
         "firstPrintId": "521dffaa-813b-41e4-b7c2-a8c407167875",
         "firstPrintSet": "otj",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Malefic Scythe",
+        "scryfallId": "89e2bc57-8f18-4ba1-a11b-9d69d029f56a",
+        "oracleId": "0b4925d7-e2bb-4b74-a538-80fe759799ad",
+        "firstSet": "m21",
+        "firstPrintId": "89e2bc57-8f18-4ba1-a11b-9d69d029f56a",
+        "firstPrintSet": "m21",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -84098,6 +84188,16 @@
         "source": "compiled"
     },
     {
+        "name": "Momentum",
+        "scryfallId": "10bd11a2-7cab-4d3f-b52b-f5bb66fbbec6",
+        "oracleId": "80875914-df4c-4b05-8c4d-658ff477c956",
+        "firstSet": "uds",
+        "firstPrintId": "10bd11a2-7cab-4d3f-b52b-f5bb66fbbec6",
+        "firstPrintSet": "uds",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Momir Vig, Simic Visionary",
         "scryfallId": "25a8c801-df0c-402b-a41c-4703a2abfb66",
         "oracleId": "6202d1cf-5359-4783-846d-7f35460e42b4",
@@ -87145,6 +87245,16 @@
         "firstPrintId": "50668c85-49ad-456c-9022-0abe560bc50c",
         "firstPrintSet": "mgb",
         "rarity": "rare",
+        "source": "compiled"
+    },
+    {
+        "name": "Necrosquito",
+        "scryfallId": "72af72d2-5995-4cad-82f1-e2d0c465d6f1",
+        "oracleId": "41dd7ec7-a238-4723-a244-9a112d4fbfd2",
+        "firstSet": "one",
+        "firstPrintId": "72af72d2-5995-4cad-82f1-e2d0c465d6f1",
+        "firstPrintSet": "one",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -132512,6 +132622,16 @@
         "firstPrintSet": "trk"
     },
     {
+        "name": "Temporal Distortion",
+        "scryfallId": "74bd0d14-8d26-403f-9405-d0dcdecd1a49",
+        "oracleId": "b0a16783-31c2-4b2a-835d-774dc385f99a",
+        "firstSet": "inv",
+        "firstPrintId": "74bd0d14-8d26-403f-9405-d0dcdecd1a49",
+        "firstPrintSet": "inv",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Temporal Eddy",
         "scryfallId": "3cab2147-d496-489b-aaf0-b354e31a6b45",
         "oracleId": "3a35e772-2547-41a3-a2a2-125b48c23aa5",
@@ -138581,6 +138701,16 @@
         "firstPrintId": "edad0276-45d1-45e5-a6b1-1cd2a99b4f2c",
         "firstPrintSet": "ths",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Trawler Drake",
+        "scryfallId": "f442442d-2e5d-4913-82d8-bab2f31541f8",
+        "oracleId": "4fe38c9e-6fa0-4e05-9d3f-8fd635c457fb",
+        "firstSet": "one",
+        "firstPrintId": "f442442d-2e5d-4913-82d8-bab2f31541f8",
+        "firstPrintSet": "one",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

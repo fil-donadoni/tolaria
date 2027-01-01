@@ -471,13 +471,8 @@ export const armoredGuardian = defineCard(() => ({
     ],
 }));
 
-// Kangee, Aerie Keeper — {2}{W}{U} Legendary Creature — Bird Wizard, 2/2.
-// "Kicker {X}{2}. Flying. When Kangee enters, if it was kicked, put X
-// feather counters on it. Other Bird creatures get +1/+1 for each feather
-// counter on Kangee." tracked-by: #4507 — the "Kicker {X}{2}" and the kicked
-// ETB's X are expressible since issue #2141 (Verdeloth the Ancient,
-// `inv/green.cards.ts`); what remains is the anthem, a layer 7c buff whose amount
-// scales with the counters on its source.
+// Kangee, Aerie Keeper ships from the compiled lockfile (issue #14063): its
+// anthem counts the feather counters on it (`source-counters`).
 
 // ─────────────────────────────────────────────────────────────────────────
 // lookDistribute destination + bind cluster (issue #1101)
