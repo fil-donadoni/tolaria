@@ -81,4 +81,28 @@ describe("decks in the user's printings", () => {
             .current;
         expect(deck.cards[0].cardId).toBe(MINE);
     });
+
+    it("a list row without cards still shows the tile's art in it (issue #15505)", () => {
+        const row = {
+            presetId: "burn",
+            name: "Burn",
+            format: "freeform",
+            colors: ["R"],
+            cards: [],
+            cardCount: 1,
+            sideboardCount: 0,
+            featuredCardId: BOLT,
+            featuredCardName: "Lightning Bolt",
+            isLegal: true,
+            reasons: [],
+        };
+        const rows = [
+            row,
+            { ...row, presetId: "stay", format: "premodern" },
+        ] as unknown as Parameters<typeof usePresetLobbyDecks>[0];
+        const [mine, stays] = renderHook(() => usePresetLobbyDecks(rows)).result
+            .current;
+        expect(mine.featuredCardId).toBe(MINE);
+        expect(stays.featuredCardId).toBe(BOLT);
+    });
 });

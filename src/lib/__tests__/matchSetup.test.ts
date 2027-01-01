@@ -134,6 +134,35 @@ describe("setupSteps / firstOpenStep — what the rail shows", () => {
     });
 });
 
+describe("startRequest — a preset list row has no cards (issue #15505)", () => {
+    const row = (d: LobbyDeck) => ({
+        ...d,
+        cards: [],
+        cardCount: 4,
+        sideboardCount: 0,
+        cardsLoaded: false,
+    });
+
+    it("waits for the deck's cards, then sends them", () => {
+        const unloaded = DECKS.map((d) => (d.presetId === "burn" ? row(d) : d));
+        expect(startRequest(READY_BOT, unloaded, "Alice")).toBeNull();
+        // The deck is still the answer: only Start waits.
+        expect(applyChange(READY_BOT, {}, unloaded).myDeckId).toBe("burn");
+        const request = startRequest(READY_BOT, DECKS, "Alice");
+        expect(request?.args).toMatchObject({
+            deck: { cards: burn.cards },
+        });
+    });
+
+    it("waits for the opponent's deck too", () => {
+        const two = setup({ ...READY_BOT, opponentDeckId: "stiflenought" });
+        const unloaded = DECKS.map((d) =>
+            d.presetId === "stiflenought" ? row(d) : d
+        );
+        expect(startRequest(two, unloaded, "Alice")).toBeNull();
+    });
+});
+
 describe("applyChange — an upstream change clears what it invalidates", () => {
     it("a Match Format change drops a deck the new Format does not admit", () => {
         const next = applyChange(

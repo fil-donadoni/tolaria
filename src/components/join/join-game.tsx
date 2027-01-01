@@ -5,6 +5,7 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { FORMAT_RULES } from "@convex/formats";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
+import { useFullPreset } from "~/hooks/useHydratedDecks";
 import { usePresetLobbyDecks } from "~/hooks/usePresetLobbyDecks";
 import { useUserDecks } from "~/hooks/useUserDecks";
 import {
@@ -63,7 +64,7 @@ export default function JoinGame({ gameId }: JoinGameProps) {
         [presets, format]
     );
 
-    const selectedDeck = useMemo(
+    const chosen = useMemo(
         () =>
             selectPreset(
                 [...eligibleUserDecks, ...eligiblePresetDecks],
@@ -71,6 +72,12 @@ export default function JoinGame({ gameId }: JoinGameProps) {
             ),
         [eligibleUserDecks, eligiblePresetDecks, selectedId]
     );
+    // A preset's list row has no cards: join with the deck read by slug.
+    const fullPreset = useFullPreset(
+        chosen?.kind === "preset" ? chosen.presetId : null
+    );
+    const selectedDeck =
+        chosen?.kind === "preset" ? (fullPreset ?? null) : chosen;
 
     const backToLobby = () => void navigate({ to: "/" });
 
