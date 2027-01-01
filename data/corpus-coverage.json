@@ -2,16 +2,16 @@
     "corpusUpdatedAt": "2026-12-20T22:02:14.974+00:00",
     "total": {
         "cards": 35423,
-        "grammar": 13819,
-        "handWritten": 1804,
-        "botGap": 327,
-        "untested": 1
+        "grammar": 13912,
+        "handWritten": 1802,
+        "botGap": 329,
+        "untested": 3
     },
     "formats": [
         {
             "format": "standard",
             "cards": 5473,
-            "grammar": 2449,
+            "grammar": 2494,
             "handWritten": 239,
             "botGap": 32,
             "untested": 0
@@ -19,23 +19,23 @@
         {
             "format": "pioneer",
             "cards": 15412,
-            "grammar": 7002,
-            "handWritten": 392,
+            "grammar": 7055,
+            "handWritten": 391,
             "botGap": 113,
-            "untested": 0
+            "untested": 1
         },
         {
             "format": "modern",
             "cards": 23064,
-            "grammar": 10572,
-            "handWritten": 752,
-            "botGap": 202,
-            "untested": 0
+            "grammar": 10649,
+            "handWritten": 750,
+            "botGap": 204,
+            "untested": 2
         },
         {
             "format": "premodern",
             "cards": 5408,
-            "grammar": 2571,
+            "grammar": 2577,
             "handWritten": 966,
             "botGap": 83,
             "untested": 1
@@ -43,18 +43,18 @@
         {
             "format": "legacy",
             "cards": 32605,
-            "grammar": 13720,
-            "handWritten": 1804,
-            "botGap": 324,
-            "untested": 1
+            "grammar": 13813,
+            "handWritten": 1802,
+            "botGap": 326,
+            "untested": 3
         },
         {
             "format": "vintage",
             "cards": 32605,
-            "grammar": 13720,
-            "handWritten": 1804,
-            "botGap": 324,
-            "untested": 1
+            "grammar": 13813,
+            "handWritten": 1802,
+            "botGap": 326,
+            "untested": 3
         }
     ]
 }
