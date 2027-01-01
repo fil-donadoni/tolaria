@@ -9921,7 +9921,7 @@ export const OP_EXECUTORS: {
     // won.
     bidLife(ctx, op) {
         const controllerId = resolvePlayerRef(ctx, "controller");
-        if (controllerId === undefined) return; // CR 608.2b — nobody bids
+        if (controllerId === undefined) return; // no controller, nobody bids
         const rivalId = resolvePlayerRef(ctx, op.rival);
         let high = op.openingBid;
         let highBidder = controllerId;

@@ -25714,7 +25714,7 @@ export type EffectOp =
      *  `numberChoiceRange` (and its `MAX_CHOSEN_NUMBER` cap) is the only
      *  authority on the range; every top strictly raises the bid, so the
      *  bidding ends in at most that many rounds. When `rival` is the
-     *  controller, or is gone (CR 608.2b), nobody can top the opening bid.
+     *  controller, or is gone, nobody can top the opening bid.
      *
      *  Once the bidding ends the high bidder loses life equal to the high bid
      *  (`SpellContext.loseLife`). `bind` (REQUIRED) is a BOOLEAN binding, true
