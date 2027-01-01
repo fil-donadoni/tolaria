@@ -69697,6 +69697,7 @@
         {"id":"108.3","line":"* - `controlChanges` — CR 613.1b / 611.2b / 108.3: the layer-2 control","sites":1,"status":"confirmed","ruleHash":"dd5162b0825efc0a"},
         {"id":"701.8","line":"// regenerated.\" (CR 118.9 pitch cost; CR 701.8 destroy; CR 701.19c no-regen.)","sites":1,"status":"baseline"},
         {"id":"118.3","line":"describe(\"cost.returnToHandFilter — enumerateMoves (CR 118.3)\", () => {","sites":1,"status":"confirmed","ruleHash":"61d0cf80a98d7f13"},
+        {"id":"205.4c","line":"/** The names of the cards with the Basic supertype (CR 205.4c). A card's","sites":1,"status":"confirmed","ruleHash":"a3e2f39dea2a9444"},
         {"id":"701.9a","line":"* the colour replacement (CR 614.1a), then the hand discarded (CR 701.9a). A","sites":1,"status":"confirmed","ruleHash":"153d9397b0a136ac"},
         {"id":"614.1c","line":"it(\"CR 614.1c vs CR 400.7 — a `subtypes` answer likewise survives the entry reset\", () => {","sites":1,"status":"baseline"},
         {"id":"106.7","line":"// LAND-MANA SUBSTITUTION reachability (CR 106.7 / 614). The bot's main","sites":1,"status":"confirmed","ruleHash":"7db151748f8b7f6e"},

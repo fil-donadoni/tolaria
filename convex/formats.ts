@@ -1065,37 +1065,75 @@ interface OracleLegalityFile {
     readonly vintage: readonly string[];
 }
 
+/** Membership in a Format's generated name pool. A `ReadonlySet<string>` of
+ *  folded names satisfies it. */
+export interface LegalNamePool {
+    has(name: string): boolean;
+}
+
+/** Whether code-unit-sorted `names` holds `name`, or — with `prefix` — an
+ *  entry starting with it. */
+function sortedIncludes(
+    names: readonly string[],
+    name: string,
+    prefix: boolean
+): boolean {
+    let low = 0;
+    let high = names.length;
+    while (low < high) {
+        const mid = (low + high) >>> 1;
+        if (names[mid]! < name) low = mid + 1;
+        else high = mid;
+    }
+    const found = names[low];
+    if (found === undefined) return false;
+    return prefix ? found.startsWith(name) : found === name;
+}
+
 /**
- * A generated pool-name array as the lookup set the validators join on:
+ * A generated pool-name array as the membership the validators join on:
  * case-folded (matching `nameRegistry`'s own `.toLowerCase()` convention, ADR
  * 0057), and a multi-face card's combined Scryfall name (`Front // Back`)
  * also keyed by its FRONT face — the name a double-faced or modal
- * `CardDefinition` carries (issue #8453: Witch Enchanter, a Modern MDFC, read
- * as not-in-pool through its combined name alone). Only the front: a back
- * face is never a definition's name, so keying it could only ever legalise an
- * unrelated card printed under that name. `frontFaces` is on for every
- * Format but Premodern: Premodern's pool holds split cards and no double-faced ones, so its
- * map keeps exactly the keys it had (a split card's front may name another
- * card, and keying it there would buy nothing).
+ * `CardDefinition` carries. Only the front: a back face is never a
+ * definition's name, so keying it could only ever legalise an unrelated card
+ * printed under that name. `frontFaces` is on for every Format but Premodern,
+ * whose pool holds split cards and no double-faced ones (a split card's front
+ * may name another card).
+ *
+ * Nothing is built at module load: every Convex function that imports this
+ * module would pay for it on each call. A name in its printed casing, which
+ * is what a legal deck holds, is a binary search of the generated array (the
+ * generator sorts it); only a miss builds the folded set, once.
  */
-function poolNameSet(
+function legalNamePool(
     names: readonly string[],
     frontFaces: boolean
-): ReadonlySet<string> {
-    const set = new Set<string>();
-    for (const name of names) {
-        const key = name.trim().toLowerCase();
-        set.add(key);
-        const front = key.split(" // ")[0];
-        if (frontFaces && front !== key) set.add(front);
-    }
-    return set;
+): LegalNamePool {
+    let folded: Set<string> | null = null;
+    const foldedNames = (): Set<string> => {
+        if (folded !== null) return folded;
+        folded = new Set<string>();
+        for (const name of names) {
+            const key = name.trim().toLowerCase();
+            folded.add(key);
+            const split = frontFaces ? key.indexOf(" // ") : -1;
+            if (split >= 0) folded.add(key.slice(0, split));
+        }
+        return folded;
+    };
+    return {
+        has: (name) =>
+            sortedIncludes(names, name, false) ||
+            (frontFaces && sortedIncludes(names, `${name} // `, true)) ||
+            foldedNames().has(name.trim().toLowerCase()),
+    };
 }
 
 /**
  * Case-folded (matching `nameRegistry`'s own `.toLowerCase()` convention,
- * ADR 0057) set of Premodern POOL-MEMBER card names, built once at module
- * load from the generated, committed `data/oracle-legality.json`.
+ * ADR 0057) pool of Premodern POOL-MEMBER card names, read from the
+ * generated, committed `data/oracle-legality.json`.
  *
  * Despite the name, this deliberately INCLUDES cards Scryfall lists as
  * `banned` (and `restricted`), not just `legal` — pool membership and ban
@@ -1108,7 +1146,7 @@ function poolNameSet(
  * the map itself would still be missing its name (issue #2695 review,
  * finding 3).
  */
-export const PREMODERN_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+export const PREMODERN_LEGAL_NAMES: LegalNamePool = legalNamePool(
     (oracleLegalityData as OracleLegalityFile).premodern,
     false
 );
@@ -1117,7 +1155,7 @@ export const PREMODERN_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
  *  or `banned`, from the same generated map and with the same pool-not-legal
  *  semantics as `PREMODERN_LEGAL_NAMES` above: `checkBanned` stays the sole
  *  ban authority. */
-export const MODERN_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+export const MODERN_LEGAL_NAMES: LegalNamePool = legalNamePool(
     (oracleLegalityData as OracleLegalityFile).modern,
     true
 );
@@ -1125,28 +1163,28 @@ export const MODERN_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
 /** Pioneer POOL-MEMBER names — `legalities.pioneer` of `legal` or `banned`,
  *  with `MODERN_LEGAL_NAMES`' semantics (front faces keyed too: Pioneer holds
  *  double-faced cards). */
-export const PIONEER_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+export const PIONEER_LEGAL_NAMES: LegalNamePool = legalNamePool(
     (oracleLegalityData as OracleLegalityFile).pioneer,
     true
 );
 
 /** Standard POOL-MEMBER names — `legalities.standard` of `legal` or `banned`,
  *  with `MODERN_LEGAL_NAMES`' semantics, front faces keyed too. */
-export const STANDARD_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+export const STANDARD_LEGAL_NAMES: LegalNamePool = legalNamePool(
     (oracleLegalityData as OracleLegalityFile).standard,
     true
 );
 
 /** Legacy POOL-MEMBER names — `legalities.legacy` of `legal` or `banned`,
  *  with `MODERN_LEGAL_NAMES`' semantics, front faces keyed too. */
-export const LEGACY_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+export const LEGACY_LEGAL_NAMES: LegalNamePool = legalNamePool(
     (oracleLegalityData as OracleLegalityFile).legacy,
     true
 );
 
 /** Vintage POOL-MEMBER names — `legalities.vintage` of `legal`, `banned` or
  *  `restricted`, with `MODERN_LEGAL_NAMES`' semantics, front faces keyed too. */
-export const VINTAGE_LEGAL_NAMES: ReadonlySet<string> = poolNameSet(
+export const VINTAGE_LEGAL_NAMES: LegalNamePool = legalNamePool(
     (oracleLegalityData as OracleLegalityFile).vintage,
     true
 );
@@ -1164,17 +1202,15 @@ export type OracleLegalityFormatId =
 /** Each name-map Format's generated pool. The deck builder's discovery gate
  *  (`useCardSearch.ts`) and the validators read the SAME set, so search can
  *  never offer a card the Format then rejects. */
-export const ORACLE_LEGAL_NAMES: Record<
-    OracleLegalityFormatId,
-    ReadonlySet<string>
-> = {
-    premodern: PREMODERN_LEGAL_NAMES,
-    modern: MODERN_LEGAL_NAMES,
-    pioneer: PIONEER_LEGAL_NAMES,
-    standard: STANDARD_LEGAL_NAMES,
-    legacy: LEGACY_LEGAL_NAMES,
-    vintage: VINTAGE_LEGAL_NAMES,
-};
+export const ORACLE_LEGAL_NAMES: Record<OracleLegalityFormatId, LegalNamePool> =
+    {
+        premodern: PREMODERN_LEGAL_NAMES,
+        modern: MODERN_LEGAL_NAMES,
+        pioneer: PIONEER_LEGAL_NAMES,
+        standard: STANDARD_LEGAL_NAMES,
+        legacy: LEGACY_LEGAL_NAMES,
+        vintage: VINTAGE_LEGAL_NAMES,
+    };
 
 /** Type guard: does this Format's pool come from a Scryfall name map? The
  *  deck builder's search gate keys off it, so a new name-map Format is one
@@ -1211,7 +1247,7 @@ export function isOracleLegalityFormatId(
  */
 export function checkOracleLegality(
     deck: ValidatableDeck,
-    legalNames: ReadonlySet<string>,
+    legalNames: LegalNamePool,
     resolve: ResolveCard,
     format: OracleLegalityFormatId = "premodern"
 ): Reason[] {
@@ -1232,8 +1268,12 @@ export function checkOracleLegality(
             continue;
         }
         if (cardMeta.isBasic) continue; // basics always legal (ADR 0036)
-        const key = (cardMeta.name ?? card.cardName).trim().toLowerCase();
-        if (!legalNames.has(key)) {
+        // The printed casing first: it is the pool's cheap path.
+        const name = cardMeta.name ?? card.cardName;
+        if (
+            !legalNames.has(name) &&
+            !legalNames.has(name.trim().toLowerCase())
+        ) {
             reasons.push({
                 code: `${format}-illegal`,
                 cardName: card.cardName,
@@ -1260,10 +1300,10 @@ export function checkOracleLegality(
 interface CardCount {
     cardId: string;
     cardName: string;
-    rarity: DeckCardMeta["rarity"];
+    readonly rarity: DeckCardMeta["rarity"];
     /** CR 113.6n — read by `checkCopyLimit` alone: such an ability cannot lift
      *  a ban or a restriction. */
-    anyNumberOfCopies: boolean;
+    readonly anyNumberOfCopies: boolean;
     count: number;
 }
 
@@ -1291,8 +1331,13 @@ function countByCardId(
             counts.set(meta.cardId, {
                 cardId: meta.cardId,
                 cardName: card.cardName,
-                rarity: meta.rarity,
-                anyNumberOfCopies: meta.anyNumberOfCopies ?? false,
+                // Read on demand: both may build the card's definition.
+                get rarity() {
+                    return meta.rarity;
+                },
+                get anyNumberOfCopies() {
+                    return meta.anyNumberOfCopies ?? false;
+                },
                 count: 1,
             });
         }
