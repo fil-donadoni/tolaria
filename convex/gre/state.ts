@@ -23435,7 +23435,7 @@ export function buildSpellContext(
                 if ((spell.targets ?? []).length === 0) return;
                 offerRetargetUnlessForced(state, spell, {
                     kind: "retarget",
-                    playerId: item.castById,
+                    playerId: options?.chooserId ?? item.castById,
                     changeEveryTarget: true,
                     ...quiet,
                 });

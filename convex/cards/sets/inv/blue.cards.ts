@@ -38,7 +38,7 @@
 //   active `CardDefinition` below.
 //
 //   SINGLE-CONSUMER GAPS, catalogue lines on #1332 (censused, not scheduled):
-//     Essence Leak, Psychic Battle
+//     Essence Leak
 //
 //   COMPILED (issue #14064): Mana Maze — its Oracle text compiles to the
 //   `cast-shared-color-lock` static.
@@ -950,19 +950,72 @@ export const metathranTransport = defineCard(() => ({
     ],
 }));
 
-// Psychic Battle — "Whenever a player chooses one or more targets, each
-// player reveals the top card of their library. The player who reveals the
-// card with the greatest mana value may change the target or targets. ..."
-// A full new continuous reveal-and-compare-mana-value retargeting protocol —
-// no existing primitive comes close.
-// tracked-by: #1332
-// export const psychicBattle: CardDefinition = {
-//     id: "8758ca24-e613-43bf-be58-4cf557f82d0c",
-//     name: "Psychic Battle",
-//     rarity: "rare",
-//     manaCost: { X: 3, U: 2 },
-//     types: ["Enchantment"],
-// };
+// Psychic Battle — {3}{U}{U} Enchantment. "Whenever a player chooses one or
+// more targets, each player reveals the top card of their library. The player
+// who reveals the card with the greatest mana value may change the target or
+// targets. If two or more cards are tied for greatest, the target or targets
+// remain unchanged. Changing targets this way doesn't trigger abilities of
+// permanents named Psychic Battle."
+// CR 601.2c + CR 602.2b + CR 603.3d: the `targets-chosen` head reads the event
+// the engine queues once per announcement. The body is a protocol: a reveal of
+// every player's top card, a comparison of their mana values (CR 202.3) and a
+// change of targets made by the player who won it, which no Op offers to a
+// player other than the controller.
+// protocol card: the chooser of the change is the winner of the comparison,
+// who may be the opponent; `retarget` always asks the controller.
+// hand-tail: Whenever a player chooses one or more targets (#14067)
+export const psychicBattle = defineCard(() => ({
+    id: "8758ca24-e613-43bf-be58-4cf557f82d0c",
+    name: "Psychic Battle",
+    rarity: "rare",
+    oracleText:
+        "Whenever a player chooses one or more targets, each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle.",
+    manaCost: { X: 3, U: 2 },
+    types: ["Enchantment"],
+    triggerDescriptors: [
+        {
+            id: "psychic-battle-reveal",
+            oracleText:
+                "Whenever a player chooses one or more targets, each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle.",
+            head: { kind: "targets-chosen" },
+            resolve: (ctx, event) => {
+                if (event.type !== "TARGETS_CHOSEN") return;
+                // CR 701.20a — each player reveals their top card; an empty
+                // library reveals nothing.
+                const revealed: { playerId: string; manaValue: number }[] = [];
+                for (const playerId of ctx.allPlayerIds) {
+                    const [topId] = ctx.peekLibraryTop(playerId, 1);
+                    if (topId === undefined) continue;
+                    const card = ctx
+                        .getLibraryCards(playerId)
+                        .find((c) => c.id === topId);
+                    if (card === undefined) continue;
+                    ctx.markKnownToAll(playerId, [topId]);
+                    ctx.notifyReveal(
+                        ctx.allPlayerIds.slice(),
+                        [topId],
+                        ctx.sourceCardId,
+                        "reveal"
+                    );
+                    revealed.push({ playerId, manaValue: card.manaValue });
+                }
+                if (revealed.length === 0) return;
+                const greatest = Math.max(...revealed.map((r) => r.manaValue));
+                const leaders = revealed.filter(
+                    (r) => r.manaValue === greatest
+                );
+                // A tie for greatest leaves the targets unchanged.
+                if (leaders.length !== 1) return;
+                // CR 115.7a — the winner may change the targets; the change
+                // queues no `TARGETS_CHOSEN` (it would trigger this again).
+                ctx.requestRetarget(event.sourceInstanceId, undefined, {
+                    withoutTargetsChosen: true,
+                    chooserId: leaders[0]!.playerId,
+                });
+            },
+        },
+    ],
+}));
 
 // Sway of Illusion — {1}{U} Instant. "Any number of target creatures become
 // the color of your choice until end of turn. Draw a card." (CR 601.2c a
