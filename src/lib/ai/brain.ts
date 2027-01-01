@@ -1439,10 +1439,10 @@ export function chooseResolution(choice: OwedChoice): string[] {
 
         // ADR 0053 (pile division) — step 2 of the divide-then-choose family:
         // pick pile "A" or "B" (appended as neutral-value synthetic
-        // candidates in `buildOwedChoice`, like `option-pick`'s options). A
-        // minimal-legal default (ADR 0016) takes the first (`min` = 1) — the
-        // engine never freezes on the choice. Smart pile evaluation (which
-        // pile is worth more to keep/inflict) is deferred.
+        // candidates in `buildOwedChoice`, like `option-pick`'s options). The
+        // search answers it (`pickPileCandidates`); this minimal-legal default
+        // (ADR 0016) takes the first (`min` = 1) only when it cannot, so the
+        // engine never freezes on the choice.
         case "pick-pile":
             return candidates.slice(0, min).map((c) => c.id);
 

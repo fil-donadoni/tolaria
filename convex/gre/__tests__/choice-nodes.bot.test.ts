@@ -303,7 +303,12 @@ describe("choice-node candidate contract (CR 608.2 / ADR 0016, issue #1425)", ()
         // (Doomsday). Unregistered, the pile kept its one forced best-first
         // order whether or not that order wins.
         expect(hasChoiceCandidateGenerator("reorder-library")).toBe(true);
-        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(30);
+        // ADR 0053 (issue #15567) — the divider's split and the chooser's
+        // pick. Unregistered, the settle stopped at the split and a pile
+        // spell read as a card spent for nothing.
+        expect(hasChoiceCandidateGenerator("divide-piles")).toBe(true);
+        expect(hasChoiceCandidateGenerator("pick-pile")).toBe(true);
+        expect(Object.keys(CHOICE_CANDIDATE_GENERATORS).length).toBe(32);
     });
 
     it("searchable is per-CHOICE, not per-kind: a mandatory hand pick is not a node (PR #1914 review finding 2)", () => {
