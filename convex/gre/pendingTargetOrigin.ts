@@ -78,7 +78,7 @@ export type PendingTargetOrigin = "announced" | "raised";
  *  | `announceCast` (`game.ts`)                      | absent → "cast"  | `args.playerId`     | announced   |
  *  | `activateAbility` (`game.ts`)                   | `"ability"`      | `args.playerId`     | announced   |
  *  | `raiseTriggerTargetSelection` (`rules.ts`)      | `"trigger"`      | `item.controllerId` | raised      |
- *  | `requestRetarget` (`state.ts`)                  | `"retarget"`     | `item.castById`     | raised      |
+ *  | `requestRetarget` (`state.ts`)                  | `"retarget"`     | `chooserId ?? item.castById` | raised |
  *  | `requestCopyRetargetOn` (`state.ts`)            | `"copy-retarget"`| `copy.controllerId` | raised      |
  *
  *  `satisfies Record<…>` is the guard: a kind added to the union cannot compile

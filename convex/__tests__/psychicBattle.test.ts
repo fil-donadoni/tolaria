@@ -4,7 +4,8 @@
 // change itself raises no `TARGETS_CHOSEN`.
 
 import { describe, expect, it } from "vitest";
-import { finalizeTargetSelection } from "../game";
+import { applyOneTargetSelection, finalizeTargetSelection } from "../game";
+import { enumerateRaisedTargetMoves } from "../gre/moves";
 import { getCardByName } from "../cards";
 import { psychicBattle } from "../cards/sets/inv/blue.cards";
 import { withTemporaryDefinition } from "../cards/registry";
@@ -143,4 +144,68 @@ describe("Psychic Battle (CR 601.2c, 115.7a)", () => {
             expect(twiddle(state).targets).toEqual([permanent("mine")]);
         })
     );
+});
+
+describe("Psychic Battle: the new target is legal for the spell, not its chooser (CR 115.7a, 702.11b)", () => {
+    const def = expandCompiledTriggers(psychicBattle());
+    const SCOUT = getCardByName("Gladecover Scout").id; // hexproof
+
+    /** p1 casts Twiddle; each side also has a hexproof creature. p2 wins. */
+    function hexproofBoard(): GameState {
+        const state = board(ORNITHOPTER, SORCERER);
+        state.players[0].battlefield.push(
+            makeInstance(SCOUT, {
+                id: "scout1",
+                controllerId: "p1",
+                ownerId: "p1",
+            })
+        );
+        state.players[1].battlefield.push(
+            makeInstance(SCOUT, {
+                id: "scout2",
+                controllerId: "p2",
+                ownerId: "p2",
+            })
+        );
+        return state;
+    }
+
+    function raise(): GameState {
+        const state = hexproofBoard();
+        castTwiddle(state);
+        resolveTopOfStack(state);
+        expect(state.pendingTarget).toMatchObject({
+            kind: "retarget",
+            playerId: "p2",
+        });
+        return state;
+    }
+
+    const offered = (state: GameState): string[] =>
+        enumerateRaisedTargetMoves(state, "p2").flatMap((m) =>
+            m.kind === "submit-target" ? m.targets.map((t) => t.id) : []
+        );
+
+    it("the Bot offers the spell controller's hexproof creature, not the chooser's", () =>
+        withTemporaryDefinition(def, () => {
+            const ids = offered(raise());
+            expect(ids).toContain("scout1");
+            expect(ids).not.toContain("scout2");
+        }));
+
+    it("the server refuses the chooser's own hexproof creature and takes the controller's", () =>
+        withTemporaryDefinition(def, () => {
+            const state = raise();
+            expect(() =>
+                applyOneTargetSelection(state, "p2", {
+                    targetType: "permanent",
+                    targetId: "scout2",
+                })
+            ).toThrow();
+            applyOneTargetSelection(state, "p2", {
+                targetType: "permanent",
+                targetId: "scout1",
+            });
+            expect(twiddle(state).targets).toEqual([permanent("scout1")]);
+        }));
 });

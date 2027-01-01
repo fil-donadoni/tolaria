@@ -1007,7 +1007,9 @@ export const psychicBattle = defineCard(() => ({
                 // A tie for greatest leaves the targets unchanged.
                 if (leaders.length !== 1) return;
                 // CR 115.7a — the winner may change the targets; the change
-                // queues no `TARGETS_CHOSEN` (it would trigger this again).
+                // queues no `TARGETS_CHOSEN` (it would trigger this again). The engine's
+                // quiet change suppresses it for every watcher, a wider set than
+                // the permanents named Psychic Battle the Oracle text names.
                 ctx.requestRetarget(event.sourceInstanceId, undefined, {
                     withoutTargetsChosen: true,
                     chooserId: leaders[0]!.playerId,

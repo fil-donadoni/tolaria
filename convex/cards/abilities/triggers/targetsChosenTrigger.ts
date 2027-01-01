@@ -6,7 +6,8 @@
 // activated, put on the stack, or changed while on the stack — ONCE per
 // choice, whatever the targets are. A change made by an effect that says it
 // triggers nothing (`SpellContext.requestRetarget`'s `withoutTargetsChosen`)
-// queues none. No Trigger Head reads it yet: the factory is the engine half.
+// queues none. Only the `targets-chosen` head reads it, in a hand-written
+// descriptor: no grammar rule emits it.
 
 import type {
     EffectOp,
