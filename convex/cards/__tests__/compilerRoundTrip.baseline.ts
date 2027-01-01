@@ -739,7 +739,6 @@ export const COMPILER_GAP_ROWS: readonly string[] = [
     "Star Compass",
     "Stench of Evil",
     "Stone Giant",
-    "Stone Spirit",
     "Storm Seeker",
     "Stormscape Battlemage",
     "Strength of Unity",

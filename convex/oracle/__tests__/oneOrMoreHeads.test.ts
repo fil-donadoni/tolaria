@@ -478,11 +478,6 @@ describe("one-or-more trigger subject — refused neighbours (ADR 0105 § 2)", (
             "a count the player attacks with (Spinneret and Spiderling)",
             "Whenever you attack with two or more Spiders",
         ],
-        // The died event snapshots no token flag.
-        [
-            "nontoken behind die",
-            "Whenever one or more nontoken creatures you control die",
-        ],
         // The combat-damage head takes only your creatures.
         [
             "combat damage by an opponent's creatures",

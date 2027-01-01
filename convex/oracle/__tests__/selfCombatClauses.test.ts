@@ -328,8 +328,6 @@ describe("can't be blocked by <colour> creatures (CR 509.1b)", () => {
         "This creature can't be blocked by black and/or red creatures.",
         "This creature can't be blocked by Walls.",
         "This creature can't be blocked by artifact creatures.",
-        "This creature can't be blocked by creatures with flying.",
-        "This creature can't be blocked except by blue creatures.",
         "Enchanted creature can't be blocked by blue creatures.",
         "This creature can't be blocked by colorless creatures.",
     ]);

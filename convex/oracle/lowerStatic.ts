@@ -1273,7 +1273,9 @@ export function lowerStaticClause(
                             kind: "block-restriction",
                             id: nextId("cant-be-blocked-by"),
                             oracleText: clause.sentence,
-                            neverAgainst: clause.neverAgainst,
+                            ...("neverAgainst" in clause
+                                ? { neverAgainst: clause.neverAgainst }
+                                : { onlyBlockedBy: clause.onlyBlockedBy }),
                         },
                     ],
                 },

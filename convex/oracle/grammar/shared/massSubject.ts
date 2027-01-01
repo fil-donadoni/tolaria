@@ -552,12 +552,30 @@ export const creatureSweepRecipientRule: Rule<MassSubjectIR> = subGrammar(
             Object.keys(filter).length === 2 &&
             mass.value.select.controller === undefined &&
             !targeted;
+        // CR 205.3 + CR 205.3m — "each non-Dragon creature" (Breath Weapon,
+        // Fiery Cannonade): the creature sweep minus one creature type, the
+        // descriptor's own "non-<subtype>" read. The exclusion reads the
+        // creature's subtypes as they are, so a changeling (CR 702.73a, every
+        // creature type) is a Dragon and is spared. Alone on the bare
+        // creature noun: another qualifier beside it is a scope no fixture
+        // answers.
+        const subtypeExcluded =
+            filter?.excludeSubtype !== undefined &&
+            filter.type === "Creature" &&
+            Object.keys(filter).length === 2 &&
+            mass.value.select.controller === undefined &&
+            !targeted;
         if (
             !head.startsWith("each ") ||
-            !(bareCreature || keywordExcluded || keywordRequired)
+            !(
+                bareCreature ||
+                keywordExcluded ||
+                keywordRequired ||
+                subtypeExcluded
+            )
         )
             return fail(
-                'a damage sweep is "each creature", "each creature with[out] <keyword>" or "each creature target opponent controls"',
+                'a damage sweep is "each creature", "each non-<subtype> creature", "each creature with[out] <keyword>" or "each creature target opponent controls"',
                 span
             );
         if (!targeted) return mass;

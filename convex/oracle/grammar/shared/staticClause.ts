@@ -636,15 +636,19 @@ export type StaticClauseIR =
           readonly onlyAgainst?: { readonly keyword: "flying" };
       }
     /**
-     * CR 509.1b — "This creature can't be blocked by <colour> creatures" /
-     * "… by creatures with power N or less" / "… power N or greater": the
-     * source's own printed evasion restriction, naming who may NOT block it.
+     * CR 509.1b — "This creature can't be blocked [except] by <blocker
+     * group>": the source's own printed evasion restriction, naming who may
+     * NOT block it ("by") or the only creatures that may ("except by").
      */
-    | {
+    | ({
           readonly kind: "self-evasion-restriction";
           readonly sentence: string;
-          readonly neverAgainst: CombatCounterpartFilter;
-      }
+      } & (
+          | { readonly neverAgainst: CombatCounterpartFilter }
+          /** "… can't be blocked EXCEPT by <group>": only a blocker matching
+           *  the group may block the source. */
+          | { readonly onlyBlockedBy: CombatCounterpartFilter }
+      ))
     /** CR 508.1d — "This creature attacks each combat if able": the source's
      *  own printed attack requirement. */
     | { readonly kind: "self-attack-requirement"; readonly sentence: string }
@@ -4202,69 +4206,76 @@ const selfAttackRequirementRule: Rule<StaticClauseIR> = pattern(
             : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
 );
 
-// ── Frame: the colour evasion restriction (CR 509.1b) ──────────────────────
+// ── Frame: the evasion restriction over a blocker group (CR 509.1b) ────────
 
 /**
- * "<self> can't be blocked by blue creatures" (Lightning Mare, Metathran
- * Transport) — CR 509.1b. The argument is one colour word (CR 105.1); "black
- * and/or red creatures", "Walls", "artifact creatures" and every
- * ability-qualified blocker stay refused (the power bound is its own frame,
- * below).
+ * The blocker group of an evasion restriction, read by the shared object
+ * descriptor (`descriptorRule`) and narrowed to the closed
+ * `CombatCounterpartFilter` vocabulary: a plural creature noun with exactly
+ * one narrowing — one colour (CR 105.1), flying (CR 702.9) or a power bound
+ * (CR 208.1). Anything else the descriptor reads ("Walls", "artifact
+ * creatures", "creatures with flying or reach", two narrowings at once) names
+ * a group the combat validator cannot test, so it is refused, never
+ * approximated.
  */
-const selfCantBeBlockedByColourRule: Rule<StaticClauseIR> = pattern(
-    "self can't be blocked by a colour",
-    /^(.+) can't be blocked by (white|blue|black|red|green) creatures$/,
-    (match): RuleResult<StaticClauseIR> =>
-        isSelfPhrase(uncapitalise(match[1]!))
-            ? ok({
-                  kind: "self-evasion-restriction" as const,
-                  sentence: `${match[0]}.`,
-                  neverAgainst: { color: COLOR_WORDS.get(match[2]!)! },
-              })
-            : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
-);
+function readBlockerGroup(
+    span: string,
+    ctx: RuleContext
+): RuleResult<CombatCounterpartFilter> {
+    const read = descriptorRule.run(span, ctx);
+    if (!read.ok) return read;
+    const { plural, types, ...narrowing } = read.value;
+    if (plural !== true || types?.length !== 1 || types[0] !== "Creature")
+        return fail("a blocker group is a plural creature noun", span);
+    const keys = Object.keys(narrowing);
+    if (keys.length !== 1)
+        return fail("a blocker group carries exactly one narrowing", span);
+    if (narrowing.colors?.length === 1)
+        return ok({ color: narrowing.colors[0]! });
+    if (narrowing.requireAbility === "flying")
+        return ok({ keyword: "flying" as const });
+    if (narrowing.powerFilter !== undefined)
+        return ok({ power: { ...narrowing.powerFilter } });
+    return fail(`the combat validator cannot test "${keys[0]}"`, span);
+}
 
-// ── Frame: the blocker-power evasion restriction (CR 509.1b) ──────────────
-
-/**
- * "<self> can't be blocked by creatures with power 2 or less" (Steel Leaf
- * Champion, Questing Beast) — CR 509.1b: an evasion restriction naming who may
- * NOT block the source, bounded on the blocker's power (CR 208.1, read as its
- * effective value). Only the "N or less" bound: "power N or greater", "power
- * or toughness …", "power less than this creature's power" and a granted or
- * "this turn" form do not match and stay refused.
- */
-const selfCantBeBlockedByLowPowerRule: Rule<StaticClauseIR> = pattern(
-    "self can't be blocked by power N or less",
-    /^(.+) can't be blocked by creatures with power (\d+) or less$/,
-    (match): RuleResult<StaticClauseIR> =>
-        isSelfPhrase(uncapitalise(match[1]!))
-            ? ok({
-                  kind: "self-evasion-restriction" as const,
-                  sentence: `${match[0]}.`,
-                  neverAgainst: { power: { max: Number(match[2]!) } },
-              })
-            : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
-);
+/** CR 509.1b — "<self> can't be blocked [except] by <blocker group>". */
+const SELF_EVASION_BY_GROUP = /^(.+) can't be blocked (except )?by (.+)$/;
 
 /**
- * "<self> can't be blocked by creatures with power 3 or greater" (Amrou
- * Kithkin, Fleet-Footed Monk) — CR 509.1b, the opposite bound of the frame
- * above (CR 208.1, the blocker's effective power). A condition tail ("… as
- * long as defending player controls a snow land"), a granted or "this turn"
- * form and "power or toughness" do not match and stay refused.
+ * "<self> can't be blocked by blue creatures" (Lightning Mare), "… by
+ * creatures with power 2 or less" (Steel Leaf Champion), "… by creatures with
+ * flying", and "<self> can't be blocked except by creatures with flying"
+ * (Silhana Ledgewalker) — CR 509.1b: the source's own evasion restriction,
+ * naming the blockers that may NOT block it ("by") or the only ones that may
+ * ("except by"). The group is the shared descriptor's read
+ * (`readBlockerGroup`). A granted ("Enchanted creature …"), "this turn" or
+ * conditioned form does not match: the subject must be the source itself.
  */
-const selfCantBeBlockedByHighPowerRule: Rule<StaticClauseIR> = pattern(
-    "self can't be blocked by power N or greater",
-    /^(.+) can't be blocked by creatures with power (\d+) or greater$/,
-    (match): RuleResult<StaticClauseIR> =>
-        isSelfPhrase(uncapitalise(match[1]!))
-            ? ok({
-                  kind: "self-evasion-restriction" as const,
-                  sentence: `${match[0]}.`,
-                  neverAgainst: { power: { min: Number(match[2]!) } },
-              })
-            : fail(`"${match[1]}" is not this permanent (CR 109.2)`, match[1]!)
+const selfEvasionByGroupRule: Rule<StaticClauseIR> = rule(
+    "self can't be blocked by a blocker group",
+    (span, ctx): RuleResult<StaticClauseIR> => {
+        const match = span.match(SELF_EVASION_BY_GROUP);
+        if (match === null)
+            return fail(
+                'not "<self> can\'t be blocked [except] by <creatures>"',
+                span
+            );
+        if (!isSelfPhrase(uncapitalise(match[1]!)))
+            return fail(
+                `"${match[1]}" is not this permanent (CR 109.2)`,
+                match[1]!
+            );
+        const group = readBlockerGroup(match[3]!, ctx);
+        if (!group.ok) return group;
+        return ok({
+            kind: "self-evasion-restriction" as const,
+            sentence: `${match[0]}.`,
+            ...(match[2] === undefined
+                ? { neverAgainst: group.value }
+                : { onlyBlockedBy: group.value }),
+        });
+    }
 );
 
 // ── Frame: the unconditional evasion restriction (CR 509.1b) ──────────────
@@ -7247,9 +7258,7 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         selfCantAttackUnlessMoreCreaturesRule,
         selfCantAttackUnlessDefenderControlsRule,
         selfAttackRequirementRule,
-        selfCantBeBlockedByColourRule,
-        selfCantBeBlockedByLowPowerRule,
-        selfCantBeBlockedByHighPowerRule,
+        selfEvasionByGroupRule,
         selfCantBeBlockedRule,
         setDoesNotUntapRule,
         landUntapCapRule,

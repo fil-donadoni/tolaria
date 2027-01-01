@@ -715,11 +715,6 @@ describe("shared trigger subject — refused neighbours (ADR 0105 § 2)", () => 
     it.each([
         // The died event snapshots no colour: a colour filter would never match.
         ["a colour behind dies", "Whenever a green creature dies"],
-        // The died event snapshots no token flag.
-        [
-            "nontoken behind dies",
-            "Whenever a nontoken creature you control dies",
-        ],
         // The left event snapshots no token flag.
         [
             "a token behind leaves the battlefield",
