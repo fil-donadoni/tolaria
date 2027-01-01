@@ -518,7 +518,7 @@ describe("Rebound capability (CR 702.88)", () => {
 
         it("still honours a cast phase restriction", () => {
             withTemporaryDefinition(
-                reboundSorcery({ castPhaseRestriction: ["MAIN1"] }),
+                reboundSorcery({ castPhaseRestriction: ["PRECOMBAT_MAIN"] }),
                 () => {
                     const { state, id } = openWindow();
                     expect(

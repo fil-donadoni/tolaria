@@ -4354,6 +4354,12 @@ export function assembleSentences(
     const actions = foldOptionalActions(gated);
     if (typeof actions === "string") return { ok: false, reason: actions };
     for (const sentence of actions) {
+        // `foldLifeBidding` consumed every life-bidding marker above.
+        if (sentence.role === "life-bidding")
+            return {
+                ok: false,
+                reason: "a life-bidding sentence is not part of a bidding run",
+            };
         if (combatDamageWatch) {
             if (
                 sentence.role !== "if-you-do" ||
