@@ -6885,6 +6885,8 @@ export function assembleSentences(
             ok: false,
             reason: "a chosen card name is never read back",
         };
+    const chosenNumber = chosenNumberRefusal(effects);
+    if (chosenNumber !== null) return { ok: false, reason: chosenNumber };
     if (landTypePick)
         return {
             ok: false,
@@ -15988,4 +15990,45 @@ function verbSentence(
     }
 
     return fail("not an effect sentence this grammar knows", span);
+}
+
+/**
+ * CR 107.1c — a lone "Choose a number" (the `chooseNumber` frame) binds a
+ * number only a LATER sentence of the same ability reads back ("that number",
+ * "the number"). Walks the assembled effects in order: a reader with no
+ * nomination before it has no antecedent, and a nomination nobody reads is a
+ * sentence the lowering would drop. `null` when the run is well formed.
+ */
+function chosenNumberRefusal(
+    effects: readonly EffectSentenceIR[]
+): string | null {
+    let nominated = false;
+    let read = false;
+    for (const effect of effects) {
+        if (containsKey(effect, "frame", "chooseNumber")) {
+            if (nominated) return "a second number is chosen";
+            nominated = true;
+            continue;
+        }
+        if (
+            containsKey(effect, "manaValueEqualsChosenNumber", true) ||
+            containsKey(effect, "frame", "revealHandDiscardChosenManaValue")
+        ) {
+            if (!nominated)
+                return '"that number" follows no "Choose a number."';
+            read = true;
+        }
+    }
+    if (nominated && !read) return "a chosen number is never read back";
+    return null;
+}
+
+/** Whether `key: value` appears anywhere in a plain IR value. */
+function containsKey(node: unknown, key: string, value: unknown): boolean {
+    if (typeof node !== "object" || node === null) return false;
+    if (Array.isArray(node))
+        return node.some((item) => containsKey(item, key, value));
+    const record = node as Record<string, unknown>;
+    if (record[key] === value) return true;
+    return Object.values(record).some((item) => containsKey(item, key, value));
 }

@@ -660,7 +660,10 @@ function isCardFilter(
                 isCountersValue(v) ||
                 // CR 608.2h — "equal to 1 plus the sacrificed creature's mana
                 // value": the cost-sacrifice snapshot, read at resolution.
-                isSacrificedValue(v)
+                isSacrificedValue(v) ||
+                // CR 107.1c — "equal to that number": a numeric binding (a
+                // `chooseNumber` bind); its family is the ref pass's check.
+                isRefValue(v)
             );
         }
         // issue #1881 (ADR 0078 decision 8) — exact structural MANA-COST

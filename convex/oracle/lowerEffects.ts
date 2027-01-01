@@ -79,7 +79,10 @@ import type {
     KickedRefIR,
     SelfCounterThresholdIR,
 } from "./grammar/shared/condition";
-import type { PermanentSweepSelector } from "./grammar/shared/massSubject";
+import {
+    CHOSEN_NUMBER_BINDING,
+    type PermanentSweepSelector,
+} from "./grammar/shared/massSubject";
 import { durationSpec, type DurationIR } from "./grammar/shared/duration";
 import {
     capitalise,
@@ -10102,6 +10105,34 @@ function lowerFrameChain(
                         op: "discard",
                         player: player.value,
                         filter: { color: { sacrificed: { read: "colors" } } },
+                    }
+                );
+                break;
+            }
+            // CR 107.1c — the nomination, bound for the sentence that reads
+            // it back ("that number"); the assembly proved one follows.
+            case "chooseNumber":
+                ops.push({
+                    op: "chooseNumber",
+                    player: "controller",
+                    prompt: "Choose a number.",
+                    bind: CHOSEN_NUMBER_BINDING,
+                });
+                break;
+            // CR 701.20a — the hand is revealed first; CR 701.9a + CR 202.3 —
+            // then every nonland card whose mana value is the nominated one.
+            case "revealHandDiscardChosenManaValue": {
+                const player = playerRef(frame.player, walk.targets, site);
+                if (!player.ok) return player;
+                ops.push(
+                    { op: "reveal", player: player.value, zone: "hand" },
+                    {
+                        op: "discard",
+                        player: player.value,
+                        filter: {
+                            excludeType: "Land",
+                            manaValueEquals: { ref: CHOSEN_NUMBER_BINDING },
+                        },
                     }
                 );
                 break;

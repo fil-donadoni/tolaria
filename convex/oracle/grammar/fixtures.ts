@@ -6455,6 +6455,61 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             additionalCosts: { sacrificeFilter: { types: ["Creature"] } },
         },
     },
+    // CR 107.1c + CR 202.3 — "Choose a number. Destroy all artifacts and
+    // creatures with mana value equal to that number. Then target player
+    // reveals their hand and discards all nonland cards with mana value equal
+    // to the number": exhibits the `chooseNumber` binding read back as a
+    // `manaValueEquals` ref by a battlefield sweep and a hand discard, a
+    // runtime binding the canned smoke scenario cannot build.
+    {
+        rule: "verb frame",
+        card: {
+            oracleId: "fdb28fd3-70fb-43c3-b367-9cf0d2c46e06",
+            name: "Void",
+            manaCost: "{3}{B}{R}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Choose a number. Destroy all artifacts and creatures with mana value equal to that number. Then target player reveals their hand and discards all nonland cards with mana value equal to the number.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Void",
+            types: ["Sorcery"],
+            manaCost: { X: 3, B: 1, R: 1 },
+            oracleText:
+                "Choose a number. Destroy all artifacts and creatures with mana value equal to that number. Then target player reveals their hand and discards all nonland cards with mana value equal to the number.",
+            effects: [
+                {
+                    op: "chooseNumber",
+                    player: "controller",
+                    prompt: "Choose a number.",
+                    bind: "$n",
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: {
+                            type: ["Artifact", "Creature"],
+                            manaValueEquals: { ref: "$n" },
+                        },
+                    },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+                { op: "reveal", player: { target: 0 }, zone: "hand" },
+                {
+                    op: "discard",
+                    player: { target: 0 },
+                    filter: {
+                        excludeType: "Land",
+                        manaValueEquals: { ref: "$n" },
+                    },
+                },
+            ],
+            targetRequirement: { type: "player", count: 1 },
+        },
+    },
     // CR 201.4 + CR 701.20a — "Choose a card name other than a basic land card
     // name. Reveal the top seven cards ... put all of them with that name into
     // your hand. Exile the rest.": exhibits `nameCard` read back by
