@@ -32779,7 +32779,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             targetRequirement: { type: "Creature", count: 1 },
         },
     },
-    // CR 122.1 + CR 109.5 — "remove all <kind> counters from permanents that
+    // CR 122.1 + CR 110.2 — "remove all <kind> counters from permanents that
     // player controls": a sweep of the upkeep's active player's permanents,
     // each stripped of the kind by its own live tally — a set and a count
     // the canned smoke scenario cannot seed.

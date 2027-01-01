@@ -1668,7 +1668,7 @@ function sweepOps(
             select: { ...subject.select, owner: { target: index.value } },
         };
     }
-    // CR 109.5 — "permanents THAT PLAYER controls": the head's player.
+    // CR 110.2 — "permanents THAT PLAYER controls": the head's player.
     if (mass.thatPlayerControls === true) {
         const named = site.antecedents?.player;
         if (named === undefined)

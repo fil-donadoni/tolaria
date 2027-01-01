@@ -2461,7 +2461,7 @@ function singleOrMassSubject(
 /**
  * CR 122.1 — what "remove all <kind> counters from" names: a sweep ("all
  * permanents"), the permanents of the player the head named ("permanents that
- * player controls", CR 109.5), or one subject — which the lowering holds to
+ * player controls", CR 110.2), or one subject — which the lowering holds to
  * the source.
  */
 function removeAllCountersObject(
@@ -2498,7 +2498,7 @@ const DOUBLE_LIFE_TOTAL = /^double (your|target player's) life total$/;
 const REMOVE_COUNTER = /^remove an? (\S+) counter from (.+)$/;
 /** CR 122.1 — every counter of one named kind, then what it leaves. */
 const REMOVE_ALL_COUNTERS = /^remove all ([a-z]+) counters from (.+)$/;
-/** CR 109.5 — the swept permanents of the player the head named. */
+/** CR 110.2 — the swept permanents of the player the head named. */
 const THAT_PLAYER_CONTROLS = /^(\S+) that player controls$/;
 /** CR 122.1 — one counter of no printed kind, then the object it leaves. */
 const REMOVE_ANY_COUNTER = /^remove a counter from (.+)$/;
