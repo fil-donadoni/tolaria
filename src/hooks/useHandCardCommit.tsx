@@ -1158,6 +1158,7 @@ export function useHandCardCommit(
         <CastCostDialog
             open
             cardName={def.name}
+            cardId={cardInstance.card.id}
             askX={costDialogState.askX}
             // CR 702.34a / 118.5 — a flashback cast whose exile cost demands X
             // cards from the graveyard caps X at the payable count (projection's

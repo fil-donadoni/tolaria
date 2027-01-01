@@ -10,6 +10,9 @@ import { useFocusedChoiceConfirmHotkey } from "~/hooks/useFocusedChoiceConfirmHo
 import { HOTKEYS, type Hotkey } from "~/lib/hotkeys";
 import { withSymbols } from "~/lib/oracle-text";
 import { FocusedChoiceProvider } from "./focused-choice-context";
+import type { ProtoAction } from "./focused-choice-prototype/layout-props";
+import ProtoFocusedChoice from "./focused-choice-prototype/proto-focused-choice";
+import { useProtoVariant } from "./focused-choice-prototype/proto-store";
 
 export type FocusedChoiceAction = {
     label: string;
@@ -47,7 +50,32 @@ function keepPressKeys(e: React.KeyboardEvent) {
  *  (`useMinimizedChoice` on the board, where the controller carries the way
  *  back), and neither Escape nor a click outside answers or collapses a choice
  *  the game is waiting for. */
-export default function FocusedChoice({
+type FocusedChoiceProps = {
+    collapsed: boolean;
+    onCollapse: () => void;
+    title: string;
+    subtitle?: string;
+    counter?: string;
+    cancel?: ProtoAction;
+    confirm?: ProtoAction;
+    children: React.ReactNode;
+    // PROTOTYPE (issue #15260): read by the variants only.
+    alternative?: ProtoAction;
+    status?: string;
+    onMenu?: () => void;
+    art?: string;
+};
+
+export default function FocusedChoice(props: FocusedChoiceProps) {
+    const variant = useProtoVariant();
+    return variant ? (
+        <ProtoFocusedChoice variant={variant} {...props} />
+    ) : (
+        <TodayFocusedChoice {...props} />
+    );
+}
+
+function TodayFocusedChoice({
     collapsed,
     onCollapse,
     title,
@@ -56,19 +84,7 @@ export default function FocusedChoice({
     cancel,
     confirm,
     children,
-}: {
-    collapsed: boolean;
-    onCollapse: () => void;
-    title: string;
-    subtitle?: string;
-    /** How far along the selection is, "1 of 2"; omit when nothing counts. */
-    counter?: string;
-    /** Omit on a forced choice. */
-    cancel?: FocusedChoiceAction;
-    /** Omit when the last pick in the body is itself the answer. */
-    confirm?: FocusedChoiceAction;
-    children: React.ReactNode;
-}) {
+}: FocusedChoiceProps) {
     const titleRef = React.useRef<HTMLHeadingElement>(null);
     useFocusedChoiceConfirmHotkey(!collapsed, confirm);
     return (

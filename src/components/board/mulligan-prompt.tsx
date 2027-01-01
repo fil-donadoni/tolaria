@@ -19,6 +19,7 @@ import {
 import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import { openingHandStatus } from "~/lib/opening-hand";
 import { SCENE_EXIT_S } from "~/lib/opening-hand-motion";
+import { useProtoVariant } from "~/components/ui/focused-choice-prototype/proto-store";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { Button } from "~/components/ui/button";
 import { tryGetDefinition } from "@convex/cards";
@@ -88,7 +89,15 @@ export default function MulliganPrompt({
         : mulligan.declaringPlayerId;
     const waitingFor = allPlayers.find((p) => p.id === waitingForId);
 
-    const status = (
+    // PROTOTYPE (issue #15260): the variants place the status and the menu.
+    const proto = useProtoVariant();
+    const statusText = opponent
+        ? `Opponent: ${openingHandStatus(mulligan, opponentIdx, opponent.id, pendingChoices)}`
+        : undefined;
+    const protoProps = proto
+        ? { status: statusText, onMenu: onOpenMenu }
+        : undefined;
+    const status = proto ? null : (
         <div className="flex flex-col items-center gap-2">
             {opponent && (
                 <p role="status" className="text-sm text-text-muted">
@@ -114,6 +123,7 @@ export default function MulliganPrompt({
                 collapsed={collapsed}
                 onCollapse={collapse}
                 title="Mulligan"
+                {...protoProps}
                 subtitle={bottomChoice.prompt}
                 counter={`${picked.length} of ${max}`}
                 confirm={{
@@ -159,7 +169,7 @@ export default function MulliganPrompt({
                 "exile-hand-redraw"
         );
         const declare = async (decision: "keep" | "mull" | "exile-hand") => {
-            if (isBusy) return;
+            if (isBusy || (gameId as string) === "specimen-game") return;
             setIsBusy(true);
             try {
                 await declareMulligan({
@@ -175,18 +185,26 @@ export default function MulliganPrompt({
             <FocusedChoice
                 collapsed={collapsed}
                 onCollapse={collapse}
-                title="Mulligan"
+                title={proto ? "Keep this hand?" : "Mulligan"}
+                {...protoProps}
                 subtitle={subtitle}
-                cancel={{
-                    label:
-                        nextHandSize >= 0
-                            ? `Mulligan to ${nextHandSize}`
-                            : "Cannot mulligan further",
-                    disabled: !isPresent || isBusy || nextHandSize < 0,
-                    onClick: () => void declare("mull"),
+                {...{
+                    [proto ? "alternative" : "cancel"]: {
+                        label:
+                            nextHandSize >= 0
+                                ? `Mulligan to ${nextHandSize}`
+                                : "Cannot mulligan further",
+                        hint: `Draw seven new cards, put ${viewerMulls + 1} on the bottom`,
+                        disabled: !isPresent || isBusy || nextHandSize < 0,
+                        onClick: () => void declare("mull"),
+                    },
                 }}
                 confirm={{
                     label: "Keep",
+                    hint:
+                        viewerMulls > 0
+                            ? `Then put ${viewerMulls} on the bottom`
+                            : "Play with these seven cards",
                     disabled: !isPresent || isBusy,
                     onClick: () => void declare("keep"),
                 }}
@@ -195,7 +213,8 @@ export default function MulliganPrompt({
                 {canExileHand && (
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant={proto ? "secondary" : "ghost"}
+                        className={proto ? "self-center" : ""}
                         disabled={!isPresent || isBusy}
                         onClick={() => void declare("exile-hand")}
                     >
@@ -210,6 +229,7 @@ export default function MulliganPrompt({
             collapsed={collapsed}
             onCollapse={collapse}
             title="Mulligan"
+            {...protoProps}
             subtitle={subtitle}
             confirm={{ label: "Waiting", disabled: true, onClick: () => {} }}
         >

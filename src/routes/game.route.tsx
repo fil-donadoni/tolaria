@@ -5,6 +5,7 @@ import { useResilientQuery } from "~/hooks/useResilientQuery";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import ProtoScenes from "~/components/ui/focused-choice-prototype/proto-scenes";
 import Board from "~/components/board/board";
 import DefinitionManifestGate from "~/components/board/definition-manifest-gate";
 import CatalogueGate from "~/components/ui/catalogue-gate";
@@ -233,6 +234,8 @@ export default function GameRoute() {
                                 onSwitchGame={handleSwitchGame}
                             />
                         </DebugBoardArea>
+                        {/* PROTOTYPE (issue #15260): a fixed screen over this board. */}
+                        {import.meta.env.DEV && <ProtoScenes />}
                         {/* The tester debug surface: one left sheet behind a slim
                         edge toggle (issue #3403). */}
                         {showDebugSheet && (

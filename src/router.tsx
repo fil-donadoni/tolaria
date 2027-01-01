@@ -11,6 +11,7 @@ import {
     parseLimitedStatusParam,
     type LimitedEventStatusChip,
 } from "~/lib/limitedEventStatus";
+import ProtoSwitcher from "./components/ui/focused-choice-prototype/proto-switcher";
 import { AuthGate } from "./components/auth/auth-gate";
 import BugReportHost from "./components/bug-report/bug-report-host";
 import BugReportFloatingButton from "./components/bug-report/bug-report-floating-button";
@@ -52,6 +53,8 @@ const rootRoute = createRootRoute({
             <BugReportHost />
             <BugReportFloatingButton />
             <OfflineBanner />
+            {/* PROTOTYPE (issue #15260) */}
+            {import.meta.env.DEV && <ProtoSwitcher />}
         </AuthGate>
     ),
 });
@@ -487,6 +490,15 @@ const routeTree = rootRoute.addChildren([
 if (import.meta.env.DEV) {
     rootRoute.addChildren([
         ...(rootRoute.children as unknown as AnyRoute[]),
+        // PROTOTYPE (issue #15260): the six screens with no game to start.
+        createRoute({
+            getParentRoute: () => rootRoute,
+            path: "/prototype/focused-choice",
+            component: lazyRouteComponent(
+                () =>
+                    import("./components/ui/focused-choice-prototype/proto-route")
+            ),
+        }) as unknown as AnyRoute,
         ...buildUiSeamRoutes(rootRoute as unknown as AnyRoute),
     ] as never);
 }

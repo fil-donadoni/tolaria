@@ -1,5 +1,11 @@
 // surface-form: focused-choice
 import { useState } from "react";
+import type { CostLine } from "~/components/ui/focused-choice-prototype/cost-line";
+import { isPaid } from "~/components/ui/focused-choice-prototype/cost-line";
+import CostsATiles from "~/components/ui/focused-choice-prototype/costs-a-tiles";
+import CostsBRows from "~/components/ui/focused-choice-prototype/costs-b-rows";
+import CostsCCard from "~/components/ui/focused-choice-prototype/costs-c-card";
+import { useProtoVariant } from "~/components/ui/focused-choice-prototype/proto-store";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import NumberStepper from "~/components/ui/number-stepper";
@@ -9,6 +15,8 @@ import { formatOracleText } from "~/lib/oracle-text";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
 type CastCostDialogProps = {
+    /** PROTOTYPE (issue #15260): print id of the card, drawn by the variants. */
+    cardId?: string;
     open: boolean;
     /** The card being cast / ability being activated — the dialog title. */
     cardName: string;
@@ -98,6 +106,7 @@ function parseNonNegInt(raw: string): number | null {
  *  dismisses without casting, Enter in a field submits, Escape answers nothing. */
 export default function CastCostDialog({
     open,
+    cardId,
     cardName,
     subtitle,
     askX,
@@ -192,7 +201,8 @@ export default function CastCostDialog({
         });
     };
 
-    const submit = () => {
+    const proto = useProtoVariant();
+    const submit = (only?: Record<string, number>, payBuyback = buybackPay) => {
         if (!valid) return;
         // CR 702.33 — only the PAID Kickers reach the mutation; an all-declined
         // dialog sends `undefined` (not kicked), so declining after seeing the
@@ -204,8 +214,9 @@ export default function CastCostDialog({
         onConfirm({
             chosenX: showX ? (xValue as number) : undefined,
             kickerPayments:
-                Object.keys(payments).length > 0 ? payments : undefined,
-            buyback: buyback ? buybackPay : undefined,
+                only ??
+                (Object.keys(payments).length > 0 ? payments : undefined),
+            buyback: buyback ? payBuyback : undefined,
             payFlashSurcharge: flashSurcharge !== undefined ? true : undefined,
             chosenXColors: distinctColorXNeeded ? xColors : undefined,
         });
@@ -286,6 +297,126 @@ export default function CastCostDialog({
     );
 
     if (!open) return null;
+    if (proto) {
+        const xLine: CostLine = {
+            key: "x",
+            label: "{X}",
+            kind: "count",
+            value: xRaw,
+            onChange: setXRaw,
+            min: minX,
+            max: maxX,
+            note:
+                minX > 0
+                    ? `X can't be less than ${minX} while kicked.`
+                    : maxX !== undefined
+                      ? `X can be at most ${maxX}.`
+                      : undefined,
+            extra: distinctColorXNeeded ? xColorPicker : undefined,
+        };
+        const lines: CostLine[] = [
+            ...(askX ? [xLine] : []),
+            ...(kickers ?? []).map(
+                (k): CostLine => ({
+                    key: k.id,
+                    label: k.description,
+                    kind: k.multi ? "count" : "toggle",
+                    value: kickerRaw[k.id] ?? "0",
+                    onChange: (next) =>
+                        setKickerRaw((prev) => ({ ...prev, [k.id]: next })),
+                })
+            ),
+            ...(!askX && kickerAsksX ? [xLine] : []),
+            ...(buyback
+                ? [
+                      {
+                          key: "buyback",
+                          label: "Buyback",
+                          kind: "toggle" as const,
+                          value: buybackPay ? "1" : "0",
+                          onChange: (v: string) => setBuybackPay(v !== "0"),
+                      },
+                  ]
+                : []),
+        ];
+        const notice = flashSurcharge !== undefined && (
+            <p className="type-body text-text">
+                Casting this now costs an additional{" "}
+                {formatOracleText(flashSurcharge)}.
+            </p>
+        );
+        // Variant C: one yes/no cost IS the choice, so the answers carry it.
+        const single =
+            proto === "C" &&
+            lines.length === 1 &&
+            lines[0].kind === "toggle" &&
+            !(kickers ?? []).some((k) => k.announcesX)
+                ? lines[0]
+                : undefined;
+        const paid = lines
+            .filter(isPaid)
+            .map((l) =>
+                l.key === "x"
+                    ? `X is ${l.value}`
+                    : l.kind === "count"
+                      ? `${l.label} ×${l.value}`
+                      : l.label
+            );
+        return (
+            <FocusedChoice
+                collapsed={collapsed}
+                onCollapse={collapse}
+                title={cardName}
+                subtitle={
+                    subtitle ??
+                    (lines.length === 1
+                        ? "Pay its optional cost?"
+                        : "Choose which costs to pay")
+                }
+                art={cardId}
+                cancel={{ label: "Cancel", onClick: onCancel }}
+                alternative={
+                    single && {
+                        label: "Cast",
+                        hint: `Without ${single.label.split(" ")[0].toLowerCase()}`,
+                        onClick: () => submit(undefined, false),
+                    }
+                }
+                confirm={
+                    single
+                        ? {
+                              label: `Cast with ${single.label.split(" ")[0].toLowerCase()}`,
+                              hint: `Pay ${single.label}`,
+                              onClick: () =>
+                                  submit(
+                                      single.key === "buyback"
+                                          ? {}
+                                          : { [single.key]: 1 },
+                                      single.key === "buyback"
+                                  ),
+                          }
+                        : {
+                              label: "Cast",
+                              hint: paid.join(", ") || "Nothing extra paid",
+                              disabled: !valid,
+                              onClick: () => submit(),
+                          }
+                }
+            >
+                {proto === "A" && (
+                    <CostsATiles lines={lines} art={cardId} notice={notice} />
+                )}
+                {proto === "B" && <CostsBRows lines={lines} notice={notice} />}
+                {proto === "C" && (
+                    <CostsCCard
+                        lines={single ? [] : lines}
+                        art={cardId}
+                        notice={notice}
+                    />
+                )}
+            </FocusedChoice>
+        );
+    }
     return (
         <FocusedChoice
             collapsed={collapsed}
@@ -293,7 +424,11 @@ export default function CastCostDialog({
             title={cardName}
             subtitle={subtitle}
             cancel={{ label: "Cancel", onClick: onCancel }}
-            confirm={{ label: "Cast", disabled: !valid, onClick: submit }}
+            confirm={{
+                label: "Cast",
+                disabled: !valid,
+                onClick: () => submit(),
+            }}
         >
             {/* Enter in a field casts (the footer is outside the form, so
                 implicit submission has no button to press). */}
