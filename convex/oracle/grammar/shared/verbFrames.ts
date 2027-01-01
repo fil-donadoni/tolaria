@@ -4445,8 +4445,7 @@ function readRevealUntilToZone(
     const filter =
         plural === null
             ? undefined
-            : (REVEAL_UNTIL_FILTERS.get(`a ${plural[2]} card`) ??
-              REVEAL_UNTIL_FILTERS.get(`an ${plural[2]} card`));
+            : REVEAL_UNTIL_FILTERS.get(`a ${plural[2]} card`);
     if (count === null || count < 2 || filter === undefined)
         return {
             refused: `"${stop}" is not a stop this walk reads (a card of the filter table, one or a printed count)`,

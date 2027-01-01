@@ -232,10 +232,10 @@ describe("revealUntilToZone — refusals (fail-closed)", () => {
             )
         ).toBe("unparsed");
     });
-    it("the revealed cards on the bottom of the library are not this frame", () => {
+    it("the revealed cards into their library is not a destination this frame reads", () => {
         expect(
             probe(
-                "Target player reveals cards from the top of their library until they reveal a land card, then puts those cards on the bottom of their library."
+                "Target player reveals cards from the top of their library until they reveal a land card, then puts those cards into their library."
             )
         ).toBe("unparsed");
     });
