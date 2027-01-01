@@ -2669,7 +2669,8 @@ export const scenarioTurnHistoryValidator = v.object({
     // triggered ("only once each turn"), compared against `turn`.
     speedTriggeredOnTurn: v.optional(v.number()),
     // CR 601.2i / 105.2 — the colours of the spell most recently cast this
-    // turn, by either seat, `[]` for a colourless one.
+    // turn, by either seat, `[]` for a colourless one. The `Color` union
+    // spelled out, as the seat's `spellColorsCastThisTurn` does.
     lastSpellCastColors: v.optional(
         v.array(
             v.union(
@@ -2677,7 +2678,8 @@ export const scenarioTurnHistoryValidator = v.object({
                 v.literal("U"),
                 v.literal("B"),
                 v.literal("R"),
-                v.literal("G")
+                v.literal("G"),
+                v.literal("C")
             )
         )
     ),
