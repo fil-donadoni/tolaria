@@ -13,7 +13,7 @@
 // lower the ceiling by the same count. Rows never arrive; they only leave.
 
 /** Exactly the rows this file holds (the sweep requires equality): lowered with every row that leaves, never raised. */
-export const UNGUARDED_SMOKE_SITES_CEILING = 425;
+export const UNGUARDED_SMOKE_SITES_CEILING = 424;
 
 export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Aang, Swift Savior (82866a0e-485a-4f7e-8c49-f7d9ff3f4ad4) ability "aang-swift-savior-transform"',
@@ -148,7 +148,6 @@ export const UNGUARDED_SMOKE_SITES: readonly string[] = [
     'Fallen Shinobi (900c9dfd-ece1-4b09-a801-0fa05e1994b9) ability "ninjutsu"',
     'Fanatic of Rhonas (1f9fb33a-3b39-4aff-93b8-aedafe0ea694) ability "eternalize"',
     'Feedback (0eb8f591-d763-49bf-8ef9-86265aaa72f7) ability "feedback-upkeep"',
-    'Feldon\'s Cane (bb6af436-bcfd-4d47-a1aa-e84b587a725a) ability "feldons-cane-shuffle"',
     'Fertile Ground (091dda35-59e5-456d-8804-61513a610aed) ability "fertile-ground-extra-mana"',
     "Fiery Justice (8965ce61-0522-4f77-a82d-89441d1ba867)",
     'Fight or Flight (46bde162-3737-4b93-a27a-63b909a4183d) ability "fight-or-flight-divide"',
