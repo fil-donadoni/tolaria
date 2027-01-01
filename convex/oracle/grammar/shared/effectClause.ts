@@ -356,14 +356,16 @@ export type AmountIR =
           readonly characteristic: "power";
       }
     /**
-     * CR 608.2h — "the sacrificed creature's power": the permanent this
-     * ability's own cost sacrificed, its last known characteristics riding on
-     * the stack item. Only a site whose cost sacrificed one creature binds it
-     * (`SiteOptions.costSacrificedCreature`).
+     * CR 608.2h — "the sacrificed <noun>'s power, toughness or mana value":
+     * the one permanent this object's own cost sacrificed, its last known
+     * characteristics riding on the stack item. `noun` is the printed word
+     * ("creature", "artifact", "permanent", …); only a site whose cost
+     * sacrificed exactly one permanent that word names binds it.
      */
     | {
           readonly kind: "cost-victim-characteristic";
-          readonly characteristic: "power";
+          readonly noun: SacrificedNoun;
+          readonly characteristic: SacrificedCharacteristic;
       }
     /**
      * CR 202.3 + CR 608.2h — "the exiled card's mana value" where the card is
@@ -8948,7 +8950,35 @@ const RETURN_UP_TO_X_BOUNDED =
  * player's speed under start your engines! (CR 702.179f).
  */
 const WHERE_X_IS =
-    /^(.+), where X is ((?:twice )?the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard|the amount of life you gained this turn)$/;
+    /^(.+), where X is ((?:twice )?the number of .+|\S+ minus the number of .+|the exiled card(?:'|’)s mana value|the sacrificed [a-z]+(?:'|’)s (?:power|toughness|mana value)|your speed|this creature(?:'|’)s power|the greatest mana value among cards in your graveyard|the amount of life you gained this turn)$/;
+/** The nouns "the sacrificed <noun>" names a cost's victim by. */
+export type SacrificedNoun =
+    | "creature"
+    | "artifact"
+    | "enchantment"
+    | "land"
+    | "permanent";
+/** The characteristics read off a cost victim's snapshot (CR 208.1, 202.3). */
+export type SacrificedCharacteristic = "power" | "toughness" | "manaValue";
+/**
+ * CR 608.2h — "the sacrificed <noun>'s power, toughness or mana value". Power
+ * and toughness are a creature's only (CR 208.3): any other noun prints the
+ * mana value.
+ */
+const SACRIFICED_CHARACTERISTIC =
+    /^the sacrificed (creature|artifact|enchantment|land|permanent)(?:'|’)s (power|toughness|mana value)$/;
+
+/** The cost-victim amount a phrase names, or `null` when it names none. */
+export function readSacrificedCharacteristic(phrase: string): AmountIR | null {
+    const m = phrase.match(SACRIFICED_CHARACTERISTIC);
+    if (m === null) return null;
+    const noun = m[1] as SacrificedNoun;
+    const characteristic: SacrificedCharacteristic =
+        m[2] === "mana value" ? "manaValue" : (m[2] as "power" | "toughness");
+    if (characteristic !== "manaValue" && noun !== "creature") return null;
+    return { kind: "cost-victim-characteristic", noun, characteristic };
+}
+
 /** CR 202.3 + CR 404.1 — the largest mana value in the controller's graveyard. */
 const GREATEST_GRAVEYARD_MANA_VALUE =
     "the greatest mana value among cards in your graveyard";
@@ -9252,14 +9282,6 @@ const ACTED_ON_DEALS_DAMAGE_EQUAL_MANA_VALUE =
  *  recipient, so no single counted amount (`countedAmount.ts`) says it. */
 const DAMAGE_EACH_PLAYER_COUNT =
     /^(.+) deals damage to each player equal to (twice )?(the number of .+?) that player controls$/;
-/** CR 120.1 + CR 608.2h — "<self> deals damage equal to the sacrificed
- *  creature's power to <recipient>". */
-const DAMAGE_EQUAL_VICTIM_POWER =
-    /^(.+) deals damage equal to the sacrificed creature(?:'|’)s power to (.+)$/;
-/** CR 121.1 + CR 608.2h — "Draw cards equal to the sacrificed creature's
- *  power." */
-const DRAW_EQUAL_VICTIM_POWER =
-    /^Draw cards equal to the sacrificed creature(?:'|’)s power$/;
 /**
  * CR 608.2h + CR 208.1 — "{self} deals damage equal to its power to target
  * creature" (Cinder Shade): the dealer's OWN power, last known because the
@@ -11522,6 +11544,7 @@ function readReflexiveBodySentence(
                 damage[2] === undefined
                     ? {
                           kind: "cost-victim-characteristic" as const,
+                          noun: "creature" as const,
                           characteristic: "power" as const,
                       }
                     : discarded,
@@ -12959,6 +12982,9 @@ export function whereXAmount(tail: string, ctx: unknown): RuleResult<AmountIR> {
     // graveyard, read as it resolves.
     if (tail === GREATEST_GRAVEYARD_MANA_VALUE)
         return ok({ kind: "greatest-graveyard-mana-value" as const });
+    // CR 608.2h — the permanent a cost sacrificed; the site binds it.
+    const victim = readSacrificedCharacteristic(tail);
+    if (victim !== null) return ok(victim);
     // CR 202.3 — the card the activation cost exiled; the site binds it.
     if (EXILED_CARD_MANA_VALUE.test(tail))
         return ok({
@@ -14309,34 +14335,6 @@ function verbSentence(
     // ── damage equal to the dealer's own power (CR 608.2h) ────────────────
     const reflexiveBody = readReflexiveBodySentence(span, ctx);
     if (reflexiveBody !== null) return reflexiveBody;
-    const damageVictim = span.match(DAMAGE_EQUAL_VICTIM_POWER);
-    if (damageVictim !== null) {
-        const dealer = uncapitalise(damageVictim[1]!);
-        if (!isSelfPhrase(dealer))
-            return fail(
-                `"${dealer}" deals no damage by the sacrificed creature's power`,
-                span
-            );
-        const to = subjectRule.run(damageVictim[2]!, ctx);
-        if (!to.ok) return to;
-        return ok({
-            kind: "deal-damage" as const,
-            amount: {
-                kind: "cost-victim-characteristic" as const,
-                characteristic: "power" as const,
-            },
-            to: to.value,
-        } satisfies EffectSentenceIR);
-    }
-    if (DRAW_EQUAL_VICTIM_POWER.test(span))
-        return ok({
-            kind: "draw" as const,
-            player: { kind: "you" as const },
-            count: {
-                kind: "cost-victim-characteristic" as const,
-                characteristic: "power" as const,
-            },
-        } satisfies EffectSentenceIR);
     const damageToItself = span.match(DAMAGE_TO_ITSELF_EQUAL_POWER);
     if (damageToItself !== null)
         return readDamageByPower(damageToItself[1]!, false, null, span, ctx);

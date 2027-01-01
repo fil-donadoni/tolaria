@@ -200,7 +200,18 @@ function collectScripts(
             xAnnounced,
             triggerEvents
         );
-    push(definition.effects, definition, SPELL_HOST);
+    // CR 601.2f + CR 608.2h — a spell whose additional cost sacrifices ONE
+    // permanent resolves with that permanent's snapshot on its stack item, so
+    // an amount reading it is modelled, as the catalogue sweep models it.
+    const additional = definition.additionalCosts;
+    push(
+        definition.effects,
+        definition,
+        additional?.sacrificeFilter !== undefined &&
+            (additional.sacrificeFilterCount ?? 1) === 1
+            ? { ...SPELL_HOST, paysSacrificeCost: true as const }
+            : SPELL_HOST
+    );
     // CR 700.2 — a modal spell's body lives on its MODES; the card-level
     // `effects` is undefined by construction (see `lower.ts`), so a walk that
     // read only the card level would smoke nothing at all for every modal card
@@ -219,7 +230,17 @@ function collectScripts(
             ability,
             // CR 107.3a — an activated ability announces its X as it is
             // activated; a triggered one (below) has no cost to announce it in.
-            sourceOf(activatedAbilitySourceOnBattlefield(ability), true)
+            // CR 608.2h — a cost sacrificing ONE permanent snapshots it.
+            abilityHost(
+                definition,
+                activatedAbilitySourceOnBattlefield(ability),
+                true,
+                undefined,
+                undefined,
+                undefined,
+                ability.cost.sacrificeFilter !== undefined &&
+                    (ability.cost.sacrificeFilterCount ?? 1) === 1
+            )
         );
     }
     for (const { ability, head } of rebuiltTriggers) {

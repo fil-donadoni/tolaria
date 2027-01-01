@@ -356,6 +356,7 @@ export function lowerActivatedAbility(input: {
     // because it is a fact about the cost, exactly as the spell site judges it
     // from the printed mana cost.
     const announcesX = cost.value.mana?.X === "X";
+    const sacrificeVictim = oneSacrificeVictim(input.cost.atoms);
     for (const sentence of input.effects) {
         const result = lowerSentence(sentence, walk, {
             allowX: announcesX,
@@ -380,6 +381,9 @@ export function lowerActivatedAbility(input: {
                 : {}),
             ...(sacrificesOneCreature(input.cost.atoms)
                 ? { costSacrificedCreature: true as const }
+                : {}),
+            ...(sacrificeVictim !== undefined
+                ? { costSacrificedPermanent: sacrificeVictim }
                 : {}),
         });
         if (!result.ok) return { ok: false, reason: result.reason };
@@ -489,13 +493,16 @@ export function lowerActivatedAbility(input: {
     return { ok: true, ability };
 }
 
-/** CR 608.2h — the cost's ONE chosen sacrifice is a creature, and no other
- *  leg writes the victim snapshot. A creature type names a creature (CR
- *  205.3m); any other filter is not read. */
-function sacrificesOneCreature(atoms: readonly CostAtomIR[]): boolean {
+/** CR 608.2h — the filter of the ONE permanent the cost sacrifices (chosen,
+ *  not the source), when no other leg writes the stack item's one cost-victim
+ *  snapshot; `undefined` otherwise. */
+function oneSacrificeVictim(
+    atoms: readonly CostAtomIR[]
+): PermanentFilter | undefined {
     const chosen = atoms.filter((a) => a.kind === "sacrifice-other");
     const [only] = chosen;
-    if (chosen.length !== 1 || only?.kind !== "sacrifice-other") return false;
+    if (chosen.length !== 1 || only?.kind !== "sacrifice-other")
+        return undefined;
     if (
         !atoms.every(
             (a) =>
@@ -503,9 +510,17 @@ function sacrificesOneCreature(atoms: readonly CostAtomIR[]): boolean {
                 SNAPSHOT_FREE_COST_ATOMS.has(a.kind)
         )
     )
-        return false;
+        return undefined;
     const { filter, count } = only as typeof only & { count?: number };
-    if (count !== undefined && count !== 1) return false;
+    return count !== undefined && count !== 1 ? undefined : filter;
+}
+
+/** CR 608.2h — the cost's ONE chosen sacrifice is a creature, and no other
+ *  leg writes the victim snapshot. A creature type names a creature (CR
+ *  205.3m); any other filter is not read. */
+function sacrificesOneCreature(atoms: readonly CostAtomIR[]): boolean {
+    const filter = oneSacrificeVictim(atoms);
+    if (filter === undefined) return false;
     const types = [filter.types ?? []].flat();
     const subtypes = [filter.subtypes ?? []].flat();
     return (
