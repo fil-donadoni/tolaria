@@ -296,6 +296,7 @@ import {
     pickCardFilterValues,
     type TargetFilterCtx,
     pendingTargetingSource,
+    pendingTargetLegalityPlayer,
     isProtectedFrom,
     protectionSourceFromTargeting,
     guardSourceFromTargeting,
@@ -11287,7 +11288,7 @@ export type TargetSelectionInput = {
 function assertNewTargetLegal(
     state: GameState,
     pt: PendingTarget,
-    playerId: string,
+    selectingPlayerId: string,
     input: TargetSelectionInput,
     target: {
         type: "permanent" | "player" | "spell" | "graveyard-card";
@@ -11296,6 +11297,8 @@ function assertNewTargetLegal(
         stackSourceId?: string;
     }
 ): void {
+    // CR 115.7a — legality is the stack object's controller's, not the picker's.
+    const playerId = pendingTargetLegalityPlayer(state, pt, selectingPlayerId);
     const reqTypes = Array.isArray(pt.targetType)
         ? pt.targetType
         : [pt.targetType];

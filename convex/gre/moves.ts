@@ -174,6 +174,7 @@ import {
     improviseArtifacts,
     targetingSourceFromCard,
     pendingTargetingSource,
+    pendingTargetLegalityPlayer,
     castPermissionRequiredFor,
     flashSurchargeOf,
     flashSurchargeRequired,
@@ -3878,7 +3879,7 @@ export function enumerateRaisedTargetMoves(
         // CR 702.16b / 611 — protection and `cantBeTargeted` guards read the
         // source's live characteristics; the same helper the human path uses.
         pendingTargetingSource(state, pt.cardInstanceId, pt.kind),
-        playerId,
+        pendingTargetLegalityPlayer(state, pt, playerId),
         pt.chosenX,
         // CR 601.2c — objects already chosen under this requirement are
         // excluded by `getLegalTargets` itself (the single authority).

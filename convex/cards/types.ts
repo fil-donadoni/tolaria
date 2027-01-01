@@ -8466,11 +8466,13 @@ export interface SpellContext {
      *  legal one, or none changes (CR 115.7a), and nothing is raised when one
      *  of them has no other legal target. `withoutTargetsChosen` is an effect
      *  saying its own change triggers nothing: the commit queues no
-     *  `TARGETS_CHOSEN`. */
+     *  `TARGETS_CHOSEN`. `chooserId` names the player who may change the
+     *  targets when it is not this effect's controller ("the player who
+     *  reveals the greatest mana value may change the targets"), CR 115.7. */
     requestRetarget: (
         spellStackItemId: string,
         requirement?: TargetRequirement,
-        options?: { withoutTargetsChosen?: boolean }
+        options?: { withoutTargetsChosen?: boolean; chooserId?: string }
     ) => void;
 
     /** CR 115.7d — "you may choose new targets for" a spell on the stack: this

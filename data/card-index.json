@@ -98330,6 +98330,14 @@
         "firstPrintSet": "drk"
     },
     {
+        "name": "Psychic Battle",
+        "scryfallId": "8758ca24-e613-43bf-be58-4cf557f82d0c",
+        "oracleId": "79f0d763-5a71-470a-867f-86fc72e9db6d",
+        "firstSet": "inv",
+        "firstPrintId": "8758ca24-e613-43bf-be58-4cf557f82d0c",
+        "firstPrintSet": "inv"
+    },
+    {
         "name": "Psychic Corrosion",
         "scryfallId": "285d22fa-1623-463a-83c0-a9aa7c969ce2",
         "oracleId": "328b42f1-d679-4f9c-80e3-38fe3b965d10",
