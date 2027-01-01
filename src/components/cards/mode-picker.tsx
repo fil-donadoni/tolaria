@@ -1,4 +1,5 @@
 import type { Color, ModeOption } from "@convex/cards/types";
+import type { CardInstance } from "~/types/game";
 import CardChoiceMenu from "~/components/board/card-choice-menu";
 import MultiModePicker from "~/components/cards/multi-mode-picker";
 import type { ModePickerConstraint } from "~/lib/mode-picker-constraint";
@@ -14,6 +15,8 @@ type PickerMode = ModeOption & { color?: Color };
 type ModePickerProps = {
     modes: ReadonlyArray<PickerMode>;
     cardName: string;
+    /** Drawn large beside a multi-select list. */
+    card?: CardInstance;
     /** The card being cast, or whose ability is activated: the menu opens
      *  beside it. */
     anchor: Element | null;
@@ -32,6 +35,7 @@ type ModePickerProps = {
 
 export default function ModePicker({
     modes,
+    card,
     cardName,
     anchor,
     onSelect,
@@ -42,6 +46,7 @@ export default function ModePicker({
         return (
             <MultiModePicker
                 modes={modes}
+                card={card}
                 cardName={cardName}
                 constraint={multiSelect.constraint}
                 onConfirm={multiSelect.onConfirm}

@@ -145,7 +145,7 @@ describe("cast-cost dialog for a Kicker {X} on a card with no printed X (issue #
 
         expect(announceCast).not.toHaveBeenCalled();
         expect(screen.queryByLabelText("Choose X")).toBeNull();
-        fireEvent.click(screen.getByRole("checkbox"));
+        fireEvent.click(screen.getByRole("switch"));
         fireEvent.change(screen.getByLabelText("Choose X"), {
             target: { value: "3" },
         });

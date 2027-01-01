@@ -129,20 +129,26 @@ describe("PilePickChoice", () => {
         );
         fireEvent.click(screen.getByRole("button", { name: "Done" }));
         expect(submit).toHaveBeenCalledTimes(1);
-        expect(
-            document.querySelector('[data-slot-name="counter"]')?.textContent
-        ).toBe("");
+        expect(document.querySelector('[data-slot-name="counter"]')).toBeNull();
     });
 
     it("declines a may-pay's graveyard leg through its own mutation", () => {
         render(pile({ mode: "may-pay-return", required: 1 }));
-        fireEvent.click(screen.getByRole("button", { name: /Decline/ }));
+        const decline = screen.getByRole("button", { name: /Decline/ });
+        expect(decline.closest("[data-focused-choice-footer]")).toBeTruthy();
+        fireEvent.click(decline);
         expect(mutationSpy).toHaveBeenCalledWith({
             gameId: "game-id",
             playerId: "me",
             accept: false,
         });
         expect(screen.getByText("0 of 1")).toBeTruthy();
+    });
+
+    it("declines once on N", () => {
+        render(pile({ mode: "may-pay-return", required: 1 }));
+        fireEvent.keyDown(document.body, { key: "n", code: "KeyN" });
+        expect(mutationSpy).toHaveBeenCalledTimes(1);
     });
 
     it("looks at the board without answering", () => {

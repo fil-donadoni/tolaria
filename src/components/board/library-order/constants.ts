@@ -17,8 +17,9 @@ export function cardHeightFor(cardW: number): number {
 }
 /** Visible width per overlapped card in a zone fan (overlap = CARD_W − REVEAL). */
 export const REVEAL = 60;
-/** Small gap fusing a zone onto the library (scry/ponder continuous fan). */
-export const GAP_FUSED = 14;
+/** How much the bottom pile tucks UNDER the library's left edge: one pile with
+ *  the face-down cards, not a zone beside it. */
+export const BOTTOM_OVERLAP = 40;
 /** Bigger gap around a DETACHED zone (surveil graveyard, its own dashed box). */
 export const GAP_DETACHED = 44;
 /** How much the top fan tucks UNDER the library's right edge (Arena fuse). */
@@ -37,16 +38,44 @@ export const DECK_BACKS = 4;
 /** px each card-back peeks to the right of the one behind it. */
 export const DECK_STEP = 16;
 
+/** Past the old desktop size the fan's own steps grow with the card, so a
+ *  bigger card shows the same share of itself. 1 on a phone. */
+export function fanScale(cardW: number): number {
+    return Math.max(1, cardW / CARD_W);
+}
+
 /** Deck mock footprint at a given (possibly responsive, issue #1765) card
  *  width. `layout.ts` and the picker call this directly to compute strip
  *  geometry without mounting React. */
 export function deckWidthFor(cardW: number): number {
-    return cardW + DECK_STEP * (DECK_BACKS - 1);
+    return cardW + DECK_STEP * fanScale(cardW) * (DECK_BACKS - 1);
 }
 
 /** Everything a landscape phone spends around a card's height: the Focused
  *  Choice's header and footer, the zone labels and the drag lift. */
 const SHORT_VIEWPORT_CHROME_Y = 250;
+
+/** What a desktop screen spends around the strip's cards: the ways out, the
+ *  heading, the zone labels and the answers. */
+const DESKTOP_CHROME_Y = 440;
+/** The opening hand's own cap (`.opening-hand-card`, 15rem) and its six gaps. */
+const HAND_CARD_MAX_W = 240;
+const HAND_GAPS = 48;
+
+/** A desktop card is as wide as the opening hand's — a seventh of the row —
+ *  where the height allows (issue #15260). */
+export function largeTileWidthAt(boxW: number, viewportH: number): number {
+    return Math.max(
+        CARD_W,
+        Math.floor(
+            Math.min(
+                HAND_CARD_MAX_W,
+                (boxW - HAND_GAPS) / 7,
+                (viewportH - DESKTOP_CHROME_Y) / 1.4
+            )
+        )
+    );
+}
 
 /** The tile width a viewport HEIGHT leaves room for: `CARD_W`, less where a
  *  phone held sideways would crop the card, never under `MIN_CARD_W`. */

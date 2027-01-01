@@ -7,6 +7,8 @@ import {
     CARD_H as CARD_H_NATURAL,
     DECK_BACKS,
     DECK_STEP,
+    deckWidthFor,
+    fanScale,
 } from "./constants";
 
 /** Full footprint of the deck mock at the given card size — the picker's
@@ -25,7 +27,7 @@ export default function DeckMock({
         <div
             className="relative"
             style={{
-                width: cardW + DECK_STEP * (DECK_BACKS - 1),
+                width: deckWidthFor(cardW),
                 height: cardH,
             }}
             aria-hidden
@@ -40,7 +42,7 @@ export default function DeckMock({
                     style={{
                         width: cardW,
                         height: cardH,
-                        left: i * DECK_STEP,
+                        left: i * DECK_STEP * fanScale(cardW),
                         zIndex: i,
                     }}
                 />

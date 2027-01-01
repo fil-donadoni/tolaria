@@ -64,7 +64,7 @@ describe("MulliganPrompt (CR 103.5)", () => {
                 allPlayers={[player(), player({ id: "opp", name: "Opp" })]}
             />
         );
-        const title = screen.getByRole("heading", { name: "Mulligan" });
+        const title = screen.getByRole("heading", { name: "Keep this hand?" });
         expect(title.className).not.toContain("font-beleren");
     });
 

@@ -2,6 +2,7 @@ import { motion, useIsPresent } from "motion/react";
 import type { CardInstance } from "~/types/game";
 import CardImage from "~/components/cards/card-image";
 import { cardRingClass, CARD_RING_TILE_CLASS } from "~/lib/card-ring";
+import { useGridSort } from "~/hooks/useGridSort";
 import { openingHandCardMotion } from "~/lib/opening-hand-motion";
 
 /** The hand laid out large inside the opening-hand scene. With `onToggle` the
@@ -11,13 +12,21 @@ export default function OpeningHandCards({
     cards,
     picked,
     onToggle,
+    onSort,
 }: {
     cards: CardInstance[];
     picked?: string[];
     onToggle?: (id: string) => void;
+    /** Dragging a card sorts the hand: how it is shown, never the game's own
+     *  order. */
+    onSort?: (order: string[]) => void;
 }) {
     // False while the scene is leaving: the cards are being dealt down.
     const isPresent = useIsPresent();
+    const { cardProps } = useGridSort(
+        cards.map((c) => c.id),
+        isPresent ? onSort : undefined
+    );
     return (
         <div className="opening-hand-stage">
             <div className="flex w-full flex-wrap content-center justify-center gap-2">
@@ -32,6 +41,7 @@ export default function OpeningHandCards({
                         >
                             <div
                                 data-opening-hand-card={card.id}
+                                {...cardProps(card.id, index)}
                                 {...(onToggle
                                     ? {
                                           role: "button",
@@ -47,10 +57,12 @@ export default function OpeningHandCards({
                                           },
                                       }
                                     : {})}
-                                className={`relative aspect-[5/7] w-full ${CARD_RING_TILE_CLASS} ${
+                                className={`relative aspect-[5/7] w-full ${onSort ? "touch-none select-none" : ""} ${CARD_RING_TILE_CLASS} ${
                                     onToggle
                                         ? `cursor-pointer ${cardRingClass(isPicked ? "selected" : "candidate")}`
-                                        : ""
+                                        : onSort
+                                          ? "cursor-grab active:cursor-grabbing"
+                                          : ""
                                 }`}
                             >
                                 <CardImage card={card} sizes="240px" />

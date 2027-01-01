@@ -1983,10 +1983,11 @@
     container-type: size;
     display: flex;
     flex: none;
-    height: min(18rem, 36dvh);
+    height: min(26rem, 50dvh);
     min-height: 0;
     width: 100%;
     max-width: 96rem;
+    margin-inline: auto;
     align-items: center;
 }
 .opening-hand-card {

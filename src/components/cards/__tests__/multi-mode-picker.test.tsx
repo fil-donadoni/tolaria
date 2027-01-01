@@ -52,6 +52,7 @@ describe("ModePicker multi-select (issue #2264)", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Add Mode C" }));
         fireEvent.click(screen.getByRole("button", { name: "Add Mode A" }));
+        expect(screen.getByText("2 of 3")).toBeTruthy();
         expect(confirm() as HTMLButtonElement).toHaveProperty("disabled", true);
         fireEvent.click(screen.getByRole("button", { name: "Add Mode C" }));
         expect(
@@ -77,14 +78,14 @@ describe("ModePicker multi-select (issue #2264)", () => {
             constraint({ min: 1, max: 2, repeats: false, requiredCount: 1 })
         );
         expect(screen.getAllByText("Choose 1–2").length).toBeGreaterThan(0);
-        const rowA = screen.getByRole("button", { name: /Mode A/ });
-        const rowB = screen.getByRole("button", { name: /Mode B/ });
-        const rowC = screen.getByRole("button", { name: /Mode C/ });
+        const rowA = screen.getByRole("switch", { name: "Mode A" });
+        const rowB = screen.getByRole("switch", { name: "Mode B" });
+        const rowC = screen.getByRole("switch", { name: "Mode C" });
         fireEvent.click(rowB);
         fireEvent.click(rowA);
-        expect(rowC as HTMLButtonElement).toHaveProperty("disabled", true);
+        expect(rowC.hasAttribute("data-disabled")).toBe(true);
         fireEvent.click(rowA);
-        expect(rowA?.getAttribute("aria-pressed")).toBe("false");
+        expect(rowA.getAttribute("aria-checked")).toBe("false");
         fireEvent.click(confirm());
         expect(onConfirm).toHaveBeenCalledWith(["b"]);
     });
@@ -102,10 +103,12 @@ describe("ModePicker multi-select (issue #2264)", () => {
             document.querySelector("[data-mode-shortfall]")?.textContent
         ).toMatch(/Only 2 modes/);
         expect(
-            screen.getByRole("button", { name: /Mode A/ }) as HTMLButtonElement
-        ).toHaveProperty("disabled", true);
-        fireEvent.click(screen.getByRole("button", { name: /Mode B/ }));
-        fireEvent.click(screen.getByRole("button", { name: /Mode C/ }));
+            screen
+                .getByRole("switch", { name: "Mode A" })
+                .hasAttribute("data-disabled")
+        ).toBe(true);
+        fireEvent.click(screen.getByRole("switch", { name: "Mode B" }));
+        fireEvent.click(screen.getByRole("switch", { name: "Mode C" }));
         expect(confirm() as HTMLButtonElement).toHaveProperty(
             "disabled",
             false

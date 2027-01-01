@@ -56,13 +56,13 @@ export default function PilePickChoice({
     }
 
     let confirm: FocusedChoiceAction;
-    let cancel: FocusedChoiceAction | undefined;
+    let alternative: FocusedChoiceAction | undefined;
     let skipHotkey: (() => void) | null = null;
     if (answer.mode === "may-pay-return") {
         const busy = isDeclining || (primary?.isPending ?? false);
-        // N declines (issue #10458); Space returns the buffered cards through
+        // N declines (issue #10458, bound by the container); Space returns the buffered cards through
         // the same `submitMayPay` path as the prompt's Pay button.
-        cancel = {
+        alternative = {
             label: "Decline",
             onClick: () => void decline(),
             disabled: busy,
@@ -74,7 +74,6 @@ export default function PilePickChoice({
             disabled: busy || !(primary?.canConfirm ?? false),
             keycap: HOTKEYS.passPriority,
         };
-        skipHotkey = decline;
     } else if (answer.mode === "acknowledge") {
         confirm = {
             label: "Done",
@@ -105,7 +104,7 @@ export default function PilePickChoice({
             title={heading.title}
             subtitle={heading.subtitle}
             counter={pilePickCounter(answer, selected)}
-            cancel={cancel}
+            alternative={alternative}
             confirm={confirm}
         >
             {children}

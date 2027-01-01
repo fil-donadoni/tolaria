@@ -1,6 +1,8 @@
 // surface-form: focused-choice
 import { useState } from "react";
 import type { Color, ModeOption } from "@convex/cards/types";
+import type { CardInstance } from "~/types/game";
+import CardBesideList from "~/components/cards/card-beside-list";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import MultiModeRow from "~/components/cards/multi-mode-row";
@@ -17,6 +19,8 @@ import {
 
 type MultiModePickerProps = {
     modes: ReadonlyArray<ModeOption & { color?: Color }>;
+    /** The card whose modes these are, drawn large. */
+    card?: CardInstance | { id: string };
     cardName: string;
     constraint: ModePickerConstraint;
     /** The chosen ids in printed order, repeats consecutive (CR 700.2d). */
@@ -32,6 +36,7 @@ type MultiModePickerProps = {
  *  shortfall, until every mode that CAN be chosen has been. */
 export default function MultiModePicker({
     modes,
+    card,
     cardName,
     constraint,
     onConfirm,
@@ -54,8 +59,14 @@ export default function MultiModePicker({
             title={cardName}
             subtitle={
                 constraint.repeats
-                    ? `${modePickerHeading(constraint)} — you may choose the same mode more than once`
+                    ? `${modePickerHeading(constraint)}. You may choose the same mode more than once.`
                     : modePickerHeading(constraint)
+            }
+            counter={
+                // A pawprint list is bounded by its budget, stated below.
+                constraint.pawprints
+                    ? undefined
+                    : `${chosenModeIdsFromCounts(modes, counts).length} of ${constraint.max}`
             }
             cancel={{ label: "Cancel", onClick: onCancel }}
             confirm={{
@@ -65,16 +76,19 @@ export default function MultiModePicker({
                     onConfirm(chosenModeIdsFromCounts(modes, counts)),
             }}
         >
-            <div className="mx-auto flex w-full max-w-xl flex-col gap-1.5">
+            <CardBesideList card={card}>
                 {shortfallNote && (
-                    <p data-mode-shortfall className="text-xs text-text-muted">
+                    <p
+                        data-mode-shortfall
+                        className="type-secondary text-text-muted"
+                    >
                         {shortfallNote}
                     </p>
                 )}
                 {constraint.pawprints && (
                     <p
                         data-mode-pawprint-budget
-                        className="text-xs text-text-muted"
+                        className="type-secondary text-text-muted"
                     >
                         {`${spentPawprints(constraint, counts)} of ${constraint.pawprints.budget} pawprints spent`}
                     </p>
@@ -92,7 +106,7 @@ export default function MultiModePicker({
                         onRemove={() => step(mode.id, -1)}
                     />
                 ))}
-            </div>
+            </CardBesideList>
         </FocusedChoice>
     );
 }

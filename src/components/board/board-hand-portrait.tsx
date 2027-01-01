@@ -1,9 +1,11 @@
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { Player } from "~/types/game";
 import { portraitHandScrolls } from "~/lib/board-layout";
 import { SLOT_SPRING } from "~/lib/board-motion";
 import { portraitHandMetrics } from "~/lib/portrait-board-bands";
+import { GameContext } from "~/hooks/useGameContext";
+import { handOrderKey, useHandOrder } from "~/hooks/useHandOrder";
 import BoardCard from "./board-card";
 import BoardHandCard from "./board-hand-card";
 
@@ -49,14 +51,22 @@ export default function BoardHandPortrait({
     const reduceMotion = useReducedMotion();
     const { cardWidth, overlap } = portraitHandMetrics(boardHeight, seat);
 
-    const items = useMemo(
+    // No drag-reorder here, but a hand sorted in the opening-hand scene keeps
+    // its order (issue #15260).
+    const gameId = useContext(GameContext)?.gameId;
+    const byId = useMemo(
         () =>
-            player.hand.map((card, i) => ({
-                key: card ? card.id : `hidden-${player.id}-${i}`,
-                card,
-            })),
+            new Map(
+                player.hand.map((card, i) => [
+                    card ? card.id : `hidden-${player.id}-${i}`,
+                    card,
+                ])
+            ),
         [player.hand, player.id]
     );
+    const serverIds = useMemo(() => [...byId.keys()], [byId]);
+    const { order } = useHandOrder(handOrderKey(gameId, player.id), serverIds);
+    const items = order.map((key) => ({ key, card: byId.get(key) ?? null }));
 
     return (
         <div
