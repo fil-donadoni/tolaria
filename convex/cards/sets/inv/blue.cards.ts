@@ -38,7 +38,10 @@
 //   active `CardDefinition` below.
 //
 //   SINGLE-CONSUMER GAPS, catalogue lines on #1332 (censused, not scheduled):
-//     Essence Leak, Mana Maze, Psychic Battle
+//     Essence Leak, Psychic Battle
+//
+//   COMPILED (issue #14064): Mana Maze — its Oracle text compiles to the
+//   `cast-shared-color-lock` static.
 //
 //   SHIPPED by issue #2708: Teferi's Response is no longer a stub — both of
 //   its blockers landed as general pieces (`spellTargetsPermanentFilter`, the
@@ -829,19 +832,6 @@ export const distortingWake = defineCard(() => ({
 //     name: "Essence Leak",
 //     rarity: "uncommon",
 //     manaCost: { U: 1 },
-//     types: ["Enchantment"],
-// };
-
-// Mana Maze — "Players can't cast spells that share a color with the spell
-// most recently cast this turn." No game-state field tracks the most
-// recently cast spell for a `StaticCastRestriction.forbids` predicate to
-// read (`StaticEffectStateView` has no such history).
-// tracked-by: #1332
-// export const manaMaze: CardDefinition = {
-//     id: "3323b377-4f9c-55b1-b969-7e3a271344a4",
-//     name: "Mana Maze",
-//     rarity: "rare",
-//     manaCost: { X: 1, U: 1 },
 //     types: ["Enchantment"],
 // };
 

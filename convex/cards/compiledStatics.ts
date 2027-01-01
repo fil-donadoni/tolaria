@@ -764,6 +764,10 @@ export type CompiledStaticEffect =
           readonly maxSpellsEachTurn?: number;
           readonly controllerOnly?: true;
           readonly spells?: CastCountCapSpellFilter;
+          /** CR 601.3 + CR 105.2 — "Players can't cast spells that share a
+           *  color with the spell most recently cast this turn": rebuilds
+           *  into the engine's `cast-shared-color-lock`. */
+          readonly sharesColorWithLastSpellCast?: true;
           readonly manaValueLock?: {
               readonly casters: "any" | "opponent";
               /** CR 205.2a — "noncreature spells": the one card type the
@@ -1872,6 +1876,14 @@ function rebuildStatic(descriptor: CompiledStaticEffect): StaticEffect {
                         : {}),
                 };
             }
+            // CR 601.3 + CR 105.2 — the data-only colour lock the shared
+            // cast gate evaluates (`castSharesColorWithLastSpell`).
+            if (descriptor.sharesColorWithLastSpellCast === true)
+                return {
+                    kind: "cast-shared-color-lock",
+                    id: descriptor.id,
+                    oracleText: descriptor.oracleText,
+                };
             if (descriptor.manaValueLock !== undefined) {
                 const { casters, excludeType, bound } =
                     descriptor.manaValueLock;

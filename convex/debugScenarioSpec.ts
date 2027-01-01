@@ -2668,6 +2668,21 @@ export const scenarioTurnHistoryValidator = v.object({
     // CR 702.179d — the turn on which the inherent speed trigger last
     // triggered ("only once each turn"), compared against `turn`.
     speedTriggeredOnTurn: v.optional(v.number()),
+    // CR 601.2i / 105.2 — the colours of the spell most recently cast this
+    // turn, by either seat, `[]` for a colourless one. The `Color` union
+    // spelled out, as the seat's `spellColorsCastThisTurn` does.
+    lastSpellCastColors: v.optional(
+        v.array(
+            v.union(
+                v.literal("W"),
+                v.literal("U"),
+                v.literal("B"),
+                v.literal("R"),
+                v.literal("G"),
+                v.literal("C")
+            )
+        )
+    ),
 });
 
 export const scenarioSpecValidator = v.object({
@@ -4718,6 +4733,7 @@ export type ScenarioTurnHistory = {
     me?: ScenarioSeatTurnHistory;
     opp?: ScenarioSeatTurnHistory;
     speedTriggeredOnTurn?: number;
+    lastSpellCastColors?: Color[];
 };
 
 export type ScenarioSpec = {
@@ -5401,6 +5417,12 @@ function normalizeTurnHistory(raw: unknown): ScenarioTurnHistory | undefined {
     set(history, "me", normalizeSeatTurnHistory(raw.me));
     set(history, "opp", normalizeSeatTurnHistory(raw.opp));
     set(history, "speedTriggeredOnTurn", pickNumber(raw.speedTriggeredOnTurn));
+    if (Array.isArray(raw.lastSpellCastColors)) {
+        const known = new Set<string>(MANA_COLORS);
+        history.lastSpellCastColors = raw.lastSpellCastColors.filter(
+            (c): c is Color => typeof c === "string" && known.has(c)
+        );
+    }
     return Object.keys(history).length > 0 ? history : undefined;
 }
 

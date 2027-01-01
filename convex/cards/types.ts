@@ -13339,6 +13339,21 @@ export interface StaticCastManaValueLock {
     oracleText: string;
 }
 
+/** Battlefield-scanned colour lock on every player (CR 601.3 + CR 105.2):
+ *  "Players can't cast spells that share a color with the spell most recently
+ *  cast this turn". Data, like `cast-count-cap`, read by the same shared cast
+ *  gate (`castProhibitionReason`, `./castRestrictions.ts`) against
+ *  `GameState.lastSpellCastThisTurn`, the colours the last spell had as
+ *  it became cast (CR 601.2i), whoever cast it. No spell yet this turn, a
+ *  colourless last spell or a colourless spell being cast shares no colour
+ *  (CR 105.2c), so nothing is forbidden. */
+export interface StaticCastSharedColorLock {
+    kind: "cast-shared-color-lock";
+    id: string;
+    /** Oracle text displayed as the rejection reason. */
+    oracleText: string;
+}
+
 /** The mana values a `cast-mana-value-lock` forbids: a printed number and
  *  above, or anything above the number of lands the CASTER controls, counted
  *  live. */
@@ -13902,6 +13917,7 @@ export type StaticEffect =
         | StaticCastCountCap
         | StaticDrawCountCap
         | StaticCastManaValueLock
+        | StaticCastSharedColorLock
         | StaticCastTimingLock
         | StaticCastPermission
         | StaticActivationRestriction

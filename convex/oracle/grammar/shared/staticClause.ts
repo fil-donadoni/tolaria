@@ -593,6 +593,10 @@ export type StaticClauseIR =
     /** CR 601.3 + CR 101.2 — "You can't cast more than one spell each
      *  turn": the same cap, on the source's controller alone. */
     | { readonly kind: "you-one-spell-per-turn" }
+    /** CR 601.3 + CR 105.2 — "Players can't cast spells that share a color
+     *  with the spell most recently cast this turn": a cast prohibition on
+     *  every player, read against the colours of the last spell cast. */
+    | { readonly kind: "last-spell-colour-cast-lock" }
     /** CR 121.2b + CR 101.2 — "Each player can't draw more than one card each
      *  turn" / "Each opponent can't …": a cap on the cards each named player
      *  draws in a turn. */
@@ -6414,6 +6418,30 @@ const graveyardLandPlayRule: Rule<StaticClauseIR> = rule(
             : fail("not the graveyard land-play template", span)
 );
 
+// ── Frame: play lands and cast spells from the graveyard (CR 601.3) ────────
+
+/**
+ * "You may play lands and cast spells from your graveyard." (Yawgmoth's
+ * Agenda.) The land half is the frame above (CR 305.1); the cast half adds the
+ * permission CR 601.3 asks for, any castable spell, for its normal costs.
+ * Both halves land in the one graveyard play permission record (ADR 0093),
+ * unlimited and ungated. "this turn" (a turn-scoped grant), a class of spell
+ * or another player differs from the exact match and stays refused.
+ */
+const GRAVEYARD_LAND_PLAY_AND_CAST =
+    "You may play lands and cast spells from your graveyard";
+
+const graveyardLandPlayAndCastRule: Rule<StaticClauseIR> = rule(
+    "graveyard land play and cast",
+    (span): RuleResult<StaticClauseIR> =>
+        span === GRAVEYARD_LAND_PLAY_AND_CAST
+            ? ok({
+                  kind: "graveyard-cast" as const,
+                  permission: { actions: ["play-land", "cast"] },
+              })
+            : fail("not the graveyard land-play-and-cast template", span)
+);
+
 // ── Frame: cast this card from your graveyard (CR 601.3) ───────────────────
 
 /**
@@ -6455,6 +6483,27 @@ const opponentsCantCastDuringYourTurnRule: Rule<StaticClauseIR> = rule(
         span === OPPONENTS_CANT_CAST_DURING_YOUR_TURN
             ? ok({ kind: "opponents-cant-cast-during-your-turn" as const })
             : fail("not the opponent cast-lock template", span)
+);
+
+// ── Frame: the last-spell colour lock (CR 601.3) ───────────────────────────
+
+/**
+ * "Players can't cast spells that share a color with the spell most recently
+ * cast this turn." (Mana Maze.) CR 601.3: a player can begin to cast a spell
+ * only if no effect prohibits it; this one prohibits every player, the
+ * source's controller included, from casting a spell with a colour (CR 105.2)
+ * in common with the last spell cast this turn, by anyone. Another caster,
+ * window, class or relation differs from the exact match and stays refused.
+ */
+const LAST_SPELL_COLOUR_CAST_LOCK =
+    "Players can't cast spells that share a color with the spell most recently cast this turn";
+
+const lastSpellColourCastLockRule: Rule<StaticClauseIR> = rule(
+    "last-spell colour cast lock",
+    (span): RuleResult<StaticClauseIR> =>
+        span === LAST_SPELL_COLOUR_CAST_LOCK
+            ? ok({ kind: "last-spell-colour-cast-lock" as const })
+            : fail("not the last-spell colour lock template", span)
 );
 
 // ── Frame: the per-turn spell cap (CR 601.3) ───────────────────────────────
@@ -7218,9 +7267,11 @@ export const staticClauseRule: Rule<StaticClauseIR> = subGrammar(
         revealOpponentsHandsRule,
         lookAtLibraryTopRule,
         graveyardLandPlayRule,
+        graveyardLandPlayAndCastRule,
         graveyardCastForLifeRule,
         castSelfFromGraveyardRule,
         opponentsCantCastDuringYourTurnRule,
+        lastSpellColourCastLockRule,
         eachPlayerOneSpellPerTurnRule,
         perTurnDrawCapRule,
         manaValueCastLockRule,
