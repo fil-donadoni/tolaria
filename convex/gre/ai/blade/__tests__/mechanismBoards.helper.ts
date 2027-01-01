@@ -864,7 +864,7 @@ export const MECHANISM_BOARDS: BladeScenario[] = [
                     zone: "battlefield",
                     counters: { loyalty: 5 },
                 },
-                { name: "Swamp", owner: "me", zone: "battlefield", count: 2 },
+                { name: "Swamp", owner: "me", zone: "battlefield", count: 8 },
                 {
                     name: "Griselbrand",
                     owner: "me",
@@ -895,7 +895,7 @@ export const MECHANISM_BOARDS: BladeScenario[] = [
             predicate: (move) => namesOneOf(move, ["Griselbrand"]),
             describe: "names the creature its library is full of",
         },
-        note: "Issue #14754 — half 1, PAIRED WITH 'Library-dug name: names a card its library does not hold, to fill the graveyard'. Nothing uses the graveyard, so the Griselbrands belong in hand. Proof of failure: without `nameDugFromOwnLibrary` the window is no search node and the runner refuses the entry; the live Brain then named the registry's first legal nonland card.",
+        note: "Issue #14754 — half 1, PAIRED WITH 'Library-dug name: names a card its library does not hold, to fill the graveyard'. Eight Swamps cast a Griselbrand this turn and nothing uses the graveyard, so the Griselbrands belong in hand. Proof of failure: without `nameDugFromOwnLibrary` the window is no search node and the runner refuses the entry; the live Brain then named the registry's first legal nonland card.",
     },
     {
         label: "Oracle combo: casts Thassa's Oracle before Demonic Consultation into a possible counterspell",
