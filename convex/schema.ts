@@ -63,6 +63,7 @@ const formatValidator = v.union(
     v.literal("standard"),
     v.literal("legacy"),
     v.literal("vintage"),
+    v.literal("pauper"),
     v.literal("limited"),
     v.literal("manual")
 );
@@ -846,7 +847,8 @@ export default defineSchema({
             v.literal("pioneer"),
             v.literal("standard"),
             v.literal("legacy"),
-            v.literal("vintage")
+            v.literal("vintage"),
+            v.literal("pauper")
         ),
         cardName: v.string(),
         status: v.union(v.literal("banned"), v.literal("restricted")),

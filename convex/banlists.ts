@@ -40,7 +40,8 @@ export const banlistFormatValidator = v.union(
     v.literal("pioneer"),
     v.literal("standard"),
     v.literal("legacy"),
-    v.literal("vintage")
+    v.literal("vintage"),
+    v.literal("pauper")
 );
 
 export const banlistEntryValidator = v.object({
