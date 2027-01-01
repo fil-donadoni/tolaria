@@ -4,7 +4,14 @@
 // branches and pins the display-face title so a future revert back to
 // Beleren (ADR 0103 §4: confined to the card domain) is caught here.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    renderHook,
+    screen,
+} from "@testing-library/react";
 import type { Id } from "@convex/_generated/dataModel";
 import type { CardInstance, MulliganState, Player } from "~/types/game";
 import { preloadDefinitions } from "@convex/cards";
@@ -23,6 +30,7 @@ vi.mock("@convex/_generated/api", () => ({
     api: { game: { declareMulligan: { _name: "declareMulligan" } } },
 }));
 
+import { handOrderKey, useHandOrder } from "~/hooks/useHandOrder";
 import MulliganPrompt from "../mulligan-prompt";
 
 afterEach(cleanup);
@@ -117,6 +125,39 @@ describe("MulliganPrompt (CR 103.5)", () => {
         expect(
             screen.queryByRole("button", { name: /exile hand/i })
         ).toBeNull();
+    });
+
+    // Issue #15260 — a hand kept stays sorted for the board; a new one does not.
+    it.each([
+        ["Keep", "ba"],
+        ["Mulligan to 6", "ab"],
+    ])("after %s the sorted hand reads %s", async (answer, shown) => {
+        const powder = serumPowder();
+        preloadDefinitions([powder]);
+        const hand = ["a", "b"].map((id) => ({
+            id,
+            card: { id: powder.id },
+        })) as CardInstance[];
+        const gameId = "sorted" as Id<"games">;
+        const board = renderHook(() =>
+            useHandOrder(handOrderKey(gameId, "me"), ["a", "b"])
+        );
+        act(() => board.result.current.setOrder(["b", "a"]));
+        render(
+            <MulliganPrompt
+                gameId={gameId}
+                viewerId="me"
+                mulligan={mulligan()}
+                allPlayers={[
+                    player({ hand }),
+                    player({ id: "opp", name: "Opp" }),
+                ]}
+            />
+        );
+        await act(async () =>
+            fireEvent.click(screen.getByRole("button", { name: answer }))
+        );
+        expect(board.result.current.order.join("")).toBe(shown);
     });
 
     it("shows a waiting line naming the declaring opponent, not Beleren", () => {
