@@ -83,7 +83,7 @@ function upkeepPunisher(id: string, noun: string) {
                 op: "mayPay",
                 player: "controller",
                 cost: { manaCostOf: { ref: "$source" }, reducedBy: 0 },
-                prompt: "Pay its mana cost, or sacrifice this permanent?",
+                prompt: "Pay its mana cost, or sacrifice it?",
                 bind: "$may1",
             },
             {

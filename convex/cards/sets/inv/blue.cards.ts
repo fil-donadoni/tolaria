@@ -37,8 +37,8 @@
 //   SHIPPED: Crystal Spray — the `addTextChange` Op (CR 612.1); see its
 //   active `CardDefinition` below.
 //
-//   SINGLE-CONSUMER GAPS, catalogue lines on #1332 (censused, not scheduled):
-//     Essence Leak
+//   COMPILED: Essence Leak — its Oracle text compiles to a host-colour gated
+//   `triggered-grant` paying the host's own mana cost.
 //
 //   COMPILED: Mana Maze — its Oracle text compiles to the
 //   `cast-shared-color-lock` static.
@@ -48,11 +48,10 @@
 //   conjunctive form of Confound's old `spellTargetsTypeFilter`, and
 //   `counter`'s `bindSource`). See its active `CardDefinition` below.
 //
-// Two of those markers carried claims this audit disproved outright and
-// corrected in place: Essence Leak's (`MayPayCost` has had a dynamic form
-// since #1150/#1958) and Teferi's Response's (Stifle counters abilities
-// today). Each remaining stub is a stop-and-issue case — not an invented Op,
-// not a `resolve()` paper-over.
+// One of those markers carried a claim this audit disproved outright and
+// corrected in place: Teferi's Response's (Stifle counters abilities today).
+// Each remaining stub is a stop-and-issue case — not an invented Op, not a
+// `resolve()` paper-over.
 import type {
     Color,
     ManaCost,
@@ -813,27 +812,6 @@ export const distortingWake = defineCard(() => ({
         },
     ],
 }));
-
-// Essence Leak — "Enchant permanent. As long as enchanted permanent is red or
-// green, it has 'At the beginning of your upkeep, sacrifice this permanent
-// unless you pay its mana cost.'"
-//
-// NARROWED 2026-08-25 (#1841 audit): the old marker said "`MayPayCost` is a
-// static literal with no such dynamic form". WRONG at HEAD —
-// `DynamicMayPayManaCost` (issue #1150, generalized #1958) is a second shape
-// on the `mayPay` Op's `cost` field, and its `manaCostOf` leg is exactly
-// "pay ITS mana cost" (Flash, MIR). What is still missing is narrower: the
-// conditional STATIC grant of a triggered ability gated on the enchanted
-// permanent's live colours, and a `manaCostOf` ref naming the granted
-// ability's own source rather than an earlier `choice` Op's picks.
-// tracked-by: #1332
-// export const essenceLeak: CardDefinition = {
-//     id: "9099b2e6-9ed8-4a9c-97ca-77cc47678228",
-//     name: "Essence Leak",
-//     rarity: "uncommon",
-//     manaCost: { U: 1 },
-//     types: ["Enchantment"],
-// };
 
 // Metathran Aerostat — {2}{U}{U} Creature — Metathran, 2/2. "Flying. {X}{U}:
 // You may put a creature card with mana value X from your hand onto the
