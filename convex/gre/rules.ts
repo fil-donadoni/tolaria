@@ -1493,10 +1493,7 @@ function isReflexiveExileCast(
     card: CardInstanceState,
     casterId: string
 ): boolean {
-    return (
-        isMadnessCastable(card, casterId) ||
-        (card.reboundExiled === true && card.castableFromExileBy === casterId)
-    );
+    return isMadnessCastable(card, casterId) || isReboundRecast(card, casterId);
 }
 
 /** CR 601.3c / 601.2f — the affordability-probe option carrying the surcharge
@@ -1661,8 +1658,8 @@ function anyCastAnnouncementLegal(
                 )
         );
     // CR 601.3c / 118.9d — owed on top of whatever cost the mechanism states,
-    // so it is folded here for all of them. The one mechanism that names no
-    // zone is madness, cast from exile.
+    // so it is folded here for all of them. The mechanisms that name no zone
+    // (madness, a rebound recast) are cast from exile.
     const costOpts = {
         ...opts.costOpts,
         ...flashSurchargeProbe(
