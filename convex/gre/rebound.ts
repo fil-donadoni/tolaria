@@ -135,6 +135,24 @@ export function consumeReboundCastChoice(
     }
 }
 
+/** CR 702.88a — whether `card` is the exiled half of an open rebound window
+ *  for `casterId`: the rebound exile marker plus the free permission the
+ *  window stamps. Read off the card, not `state.reboundCastWindow`, because
+ *  `announceCast` consumes the window (`consumeReboundCastChoice`) before it
+ *  asks whether the cast is legal. The cast is made as the delayed trigger's
+ *  window resolves (CR 608.2g), so the card's own type timing (CR 307.1)
+ *  does not gate it. */
+export function isReboundRecast(
+    card: CardInstanceState,
+    casterId: string
+): boolean {
+    return (
+        card.reboundExiled === true &&
+        card.castableFromExileBy === casterId &&
+        card.castFromExileWithoutPayingManaCost === true
+    );
+}
+
 /** The still-exiled rebound card of the currently-open cast window, or
  *  undefined if the window is closed or its card has already left exile (it
  *  was cast). Used by the decline path to validate the window before
