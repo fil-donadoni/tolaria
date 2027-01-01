@@ -1,45 +1,43 @@
-// PROTOTYPE — throwaway, never merge. Three variants of the admin Users page
-// (list + detail), switchable via `?variant=`, on the future `/admin/users`.
-// `?user=<id>` opens a user. All data is invented (`proto-data.ts`).
+// PROTOTYPE — throwaway, never merge. The admin Users page the owner chose
+// (variant A plus the grouped view of C), on the future `/admin/users`. All
+// data is invented (`proto-data.ts`). The first round's three variants are in
+// commit 1b525fb1dc.
+import { useState } from "react";
 import { getRouteApi } from "@tanstack/react-router";
 import AdminPageFrame from "@/components/admin/admin-page-frame";
-import type { VariantKey } from "@/components/admin/prototype-users/proto-bits";
 import { PROTO_USERS } from "@/components/admin/prototype-users/proto-data";
-import PrototypeSwitcher from "@/components/admin/prototype-users/prototype-switcher";
-import VariantALedger from "@/components/admin/prototype-users/variant-a-ledger";
-import VariantBSidePanel from "@/components/admin/prototype-users/variant-b-side-panel";
-import VariantCActivity from "@/components/admin/prototype-users/variant-c-activity";
+import type { UserSortKey } from "@/components/admin/prototype-users/proto-format";
+import UserPage from "@/components/admin/prototype-users/user-page";
+import UsersList from "@/components/admin/prototype-users/users-list";
+import type { SortState } from "@/lib/adminTableSort";
 
 const route = getRouteApi("/admin/users");
-const VARIANTS = [
-    { key: "A", name: "Ledger + own page" },
-    { key: "B", name: "Table + side panel" },
-    { key: "C", name: "By activity, inline" },
-];
 
 export default function AdminUsersPrototypeRoute() {
-    const search = route.useSearch();
-    const navigate = route.useNavigate();
-    const variant = search.variant ?? "A";
-    const user = PROTO_USERS.find((u) => u.id === search.user) ?? null;
+    const { user: userId } = route.useSearch();
+    // Held here so a visit to a user does not lose the list's search and sort.
+    const [text, setText] = useState("");
+    const [sort, setSort] = useState<SortState<UserSortKey>>({
+        key: "lastSeenAt",
+        direction: "desc",
+    });
+    const user = PROTO_USERS.find((u) => u.id === userId);
     return (
         <AdminPageFrame
             title="Users"
             description="Every account, how much it plays and when it was last here."
             wide
         >
-            {variant === "A" && <VariantALedger user={user} />}
-            {variant === "B" && <VariantBSidePanel user={user} />}
-            {variant === "C" && <VariantCActivity user={user} />}
-            <PrototypeSwitcher
-                variants={VARIANTS}
-                current={variant}
-                onChange={(key) =>
-                    void navigate({
-                        search: { ...search, variant: key as VariantKey },
-                    })
-                }
-            />
+            {user ? (
+                <UserPage key={user.id} user={user} />
+            ) : (
+                <UsersList
+                    text={text}
+                    onText={setText}
+                    sort={sort}
+                    onSort={setSort}
+                />
+            )}
         </AdminPageFrame>
     );
 }

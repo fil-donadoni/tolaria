@@ -10,6 +10,7 @@ export type UserSortKey =
     | "limitedPlayed"
     | "limitedCreated"
     | "customDecks"
+    | "reportCount"
     | "lastSeenAt"
     | "lastGameAt";
 
@@ -24,6 +25,7 @@ export const USER_COLUMNS: {
     { key: "limitedPlayed", label: "Limited played", numeric: true },
     { key: "limitedCreated", label: "Limited created", numeric: true },
     { key: "customDecks", label: "Decks", numeric: true },
+    { key: "reportCount", label: "Reports", numeric: true },
     { key: "lastSeenAt", label: "Last seen", numeric: false },
     { key: "lastGameAt", label: "Last game", numeric: false },
 ];
@@ -64,17 +66,26 @@ export function wld(r: { w: number; l: number; d: number }): string {
     return `${r.w}–${r.l}–${r.d}`;
 }
 
+export type RoleFilter = "all" | "admin" | "tester" | "player";
+
+/** An admin is listed as an admin only, though every admin is a tester. */
+export function roleOf(user: ProtoUser): Exclude<RoleFilter, "all"> {
+    return user.role ?? "player";
+}
+
 export function visibleUsers(
     users: ProtoUser[],
     search: string,
+    role: RoleFilter,
     sort: SortState<UserSortKey>
 ): ProtoUser[] {
     const q = search.trim().toLowerCase();
     const hits = users.filter(
         (u) =>
-            q === "" ||
-            u.nickname.toLowerCase().includes(q) ||
-            (u.email ?? "").includes(q)
+            (role === "all" || roleOf(u) === role) &&
+            (q === "" ||
+                u.nickname.toLowerCase().includes(q) ||
+                (u.email ?? "").includes(q))
     );
     return sortRows(hits, sort, (u, key) => {
         const value = u[key];

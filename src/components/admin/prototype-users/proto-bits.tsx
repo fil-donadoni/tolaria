@@ -1,7 +1,6 @@
 // PROTOTYPE — throwaway. Small pieces every variant uses (several in one file,
 // prototype only). Layout is NOT shared: each variant owns its own.
 import type { ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
 import PlayerAvatar from "~/components/avatar/player-avatar";
 import { Badge } from "~/components/ui/badge";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
@@ -15,8 +14,6 @@ import {
 } from "~/components/ui/table";
 import type { ProtoGame, ProtoResult, ProtoUser } from "./proto-data";
 import { ago, exact } from "./proto-format";
-
-export type VariantKey = "A" | "B" | "C";
 
 export function UserAvatar({
     user,
@@ -34,30 +31,6 @@ export function UserAvatar({
                 initial={user.nickname.charAt(0).toUpperCase()}
             />
         </span>
-    );
-}
-
-export function UserLink({
-    variant,
-    userId,
-    className = "",
-    children,
-}: {
-    variant: VariantKey;
-    /** `undefined` closes the detail. */
-    userId: string | undefined;
-    className?: string;
-    children: ReactNode;
-}) {
-    return (
-        <Link
-            to="/admin/users"
-            search={{ variant, user: userId }}
-            resetScroll={false}
-            className={className}
-        >
-            {children}
-        </Link>
     );
 }
 

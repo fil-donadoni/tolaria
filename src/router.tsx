@@ -1,3 +1,4 @@
+import { parseUsersSearch } from "./components/admin/prototype-users/proto-search";
 import {
     type AnyRoute,
     createRootRoute,
@@ -416,13 +417,7 @@ const adminBugReportsRoute = createRoute({
 const adminUsersPrototypeRoute = createRoute({
     getParentRoute: () => adminRoute,
     path: "users",
-    validateSearch: (search): { variant?: "A" | "B" | "C"; user?: string } => ({
-        variant:
-            search.variant === "B" || search.variant === "C"
-                ? search.variant
-                : "A",
-        user: typeof search.user === "string" ? search.user : undefined,
-    }),
+    validateSearch: parseUsersSearch,
     component: lazyRouteComponent(
         () => import("./routes/admin/admin-users-prototype.route")
     ),
