@@ -10537,6 +10537,29 @@ function lowerFrameChain(
                 ops.push(flip.value);
                 break;
             }
+            // CR 701.20a + CR 400.7 — the walk, every revealed card (the one
+            // that ended it included) to one zone: `revealUntilMatch` with the
+            // match and the rest sent to the same place. A library with no
+            // match is revealed whole and all of it goes there; drawing from
+            // the emptied library is what loses the game, later (CR 704.5b).
+            case "revealUntilToZone": {
+                // CR 102.2 — in a two-player game "each opponent" is the one
+                // other player.
+                const player =
+                    frame.player.kind === "each-opponent"
+                        ? lowered<EffectPlayerRef>("opponent")
+                        : playerRef(frame.player, walk.targets, site);
+                if (!player.ok) return player;
+                ops.push({
+                    op: "revealUntilMatch",
+                    player: player.value,
+                    filter: frame.filter,
+                    ...(frame.count > 1 ? { matchCount: frame.count } : {}),
+                    match: frame.to,
+                    rest: frame.to,
+                });
+                break;
+            }
             // CR 122.1 — a counter kind a player holds, added to that player.
             case "playerCounters": {
                 const player = playerRef(frame.player, walk.targets, site);

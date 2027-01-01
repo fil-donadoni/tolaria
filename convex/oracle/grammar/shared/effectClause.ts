@@ -59,6 +59,7 @@ import {
     frameOf,
     readFrameChain,
     readOwnPermanentChoice,
+    REVEAL_UNTIL_FILTERS,
     replacementBody,
     withoutInstead,
     type ExiledCardGateIR,
@@ -9827,13 +9828,6 @@ const SEARCH_PILE_ROUTE_CHOSEN =
 /** CR 701.24a — the shuffle that ends the search. */
 const SEARCH_PILE_SHUFFLE = /^Then shuffle$/;
 
-const REVEAL_UNTIL_FILTERS = new Map<string, EffectCardFilter>([
-    ["a basic land card", { type: "Land", supertype: "Basic" }],
-    ["a land card", { type: "Land" }],
-    ["a creature card", { type: "Creature" }],
-    ["a white card", { color: "W" }],
-    ["a nonland card", { excludeType: "Land" }],
-]);
 /** CR 701.24a — the shuffle a "You may" offers after a looked-at library. */
 const SHUFFLE_THAT_PLAYER = "You may have that player shuffle";
 /** CR 701.24a — "Target player shuffles up to two target cards from their graveyard into their library". */
