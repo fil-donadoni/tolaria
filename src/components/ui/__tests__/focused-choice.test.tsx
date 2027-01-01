@@ -65,7 +65,7 @@ describe("FocusedChoice — where its controls are (issue #15260)", () => {
     });
 
     it("draws no ghost button", () => {
-        const ghost = (el: Element) => el.className.includes("bg-transparent");
+        const ghost = (el: Element) => el.className.includes("btn-tone-ghost");
         render(
             choice({
                 cancel: { label: "Cancel", onClick: noop },
