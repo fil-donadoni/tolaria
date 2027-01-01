@@ -5167,6 +5167,14 @@ export type PendingTarget = {
      *  unchanged even if illegal by now, or gone; `keepableTargets`
      *  (`pendingTargetOrigin.ts`) is the authority on what may be kept. */
     keepableTargetGroups?: TargetSelection[][];
+    /** CR 115.7a — a raised "change the target(s)" offer: each target changes
+     *  only to another one, and unless every target changes none does. The
+     *  commit (`applyRaisedTargetFinalization`) keeps the old targets when any
+     *  slot names what it already named. */
+    changeEveryTarget?: true;
+    /** A raised change of targets whose effect says it triggers nothing: the
+     *  commit queues no `TARGETS_CHOSEN` (`emitBecameTargetEvents`). */
+    withoutTargetsChosen?: true;
     /** CR 601.2c (issue #4193) — which half of the effect each announced
      *  target of the CURRENT group will receive, index-aligned with the
      *  group's slots ("returned to its owner's hand", "dealt 2 damage" for a

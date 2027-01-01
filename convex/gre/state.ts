@@ -11209,6 +11209,15 @@ export function emitSpellCastEvent(
     collectCastTriggers(state, item, event);
 }
 
+/** Who chose the targets an `emitBecameTargetEvents` call locks, when not the
+ *  object's controller (a player changing another object's targets, CR 115.7),
+ *  and whether the choice raises `TARGETS_CHOSEN` at all: an effect changing
+ *  targets may say its own change triggers nothing. */
+export type TargetChoice = {
+    chooserId?: string;
+    withoutTargetsChosen?: true;
+};
+
 /** Emits a BECAME_TARGET event (CR 603.2 / 115.1) per PERMANENT
  *  or PLAYER target in `targets` — the target-declaration signal that drives
  *  "whenever you or a permanent you control becomes the target of a spell or
@@ -11219,6 +11228,9 @@ export function emitSpellCastEvent(
  *  without a battlefield scan. `"spell"` / `"graveyard-card"` targets are
  *  skipped — they are neither a player nor a permanent under anyone's control.
  *  No-op for an absent/empty target list (a non-targeted spell or ability).
+ *
+ *  Before them, ONE `TARGETS_CHOSEN` for the whole call, whatever the targets
+ *  are — unless `choice` says the change raises none.
  *
  *  One event per DISTINCT target: a spell printing "target" twice may name one
  *  object or player for both (CR 115.3), and it becomes the target of that
@@ -11244,14 +11256,26 @@ export function emitBecameTargetEvents(
     targets: readonly TargetSelection[] | undefined,
     sourceControllerId: string,
     sourceInstanceId: string,
-    sourceKind: BecameTargetSourceKind
+    sourceKind: BecameTargetSourceKind,
+    choice: TargetChoice = {}
 ): void {
     if (!targets || targets.length === 0) return;
+    // CR 601.2c / 602.2b / 603.3d / 115.7 — a player chose targets: once per
+    // choice, whatever they are (a spell or a graveyard card too).
+    if (!choice.withoutTargetsChosen) {
+        queueTargetsChosen(
+            state,
+            choice.chooserId ?? sourceControllerId,
+            sourceInstanceId,
+            sourceKind
+        );
+    }
     // CR 700.13 — the same announcement is where a crime is committed: once,
-    // however many of its targets qualify. A spell taking new targets is not
-    // cast, activated or put on the stack, so it commits none.
+    // however many of its targets qualify. A spell or ability taking new
+    // targets is not cast, activated or put on the stack, so it commits none.
     if (
         sourceKind !== "spell-new-target" &&
+        sourceKind !== "ability-new-target" &&
         targetsCommitCrime(state, targets, sourceControllerId)
     ) {
         state.pendingEvents = (state.pendingEvents ?? []).concat([
@@ -11299,6 +11323,20 @@ export function emitBecameTargetEvents(
     if (events.length > 0) {
         state.pendingEvents = (state.pendingEvents ?? []).concat(events);
     }
+}
+
+/** CR 601.2c / 115.7 — queues the one `TARGETS_CHOSEN` of a choice of
+ *  targets. `emitBecameTargetEvents` is its caller, and a change of targets
+ *  that made nothing newly a target (two targets trading places, CR 115.7e). */
+export function queueTargetsChosen(
+    state: GameState,
+    playerId: string,
+    sourceInstanceId: string,
+    sourceKind: BecameTargetSourceKind
+): void {
+    state.pendingEvents = (state.pendingEvents ?? []).concat([
+        { type: "TARGETS_CHOSEN", playerId, sourceInstanceId, sourceKind },
+    ]);
 }
 
 /** CR 700.13 — true when `targets` name at least one opponent of `criminalId`,
@@ -16673,12 +16711,16 @@ function emitSpellCopiedEvent(
     state.pendingEvents = (state.pendingEvents ?? []).concat([event]);
 }
 
-/** An in-place retarget of an ORIGINAL spell: who chooses, and whether the
- *  number of targets is held (see `requestCopyRetargetOn`). */
+/** An in-place retarget of an ORIGINAL spell or ability: who chooses, and
+ *  whether the number of targets is held (see `requestCopyRetargetOn`). */
 type RetargetOffer = {
     kind: "retarget";
     playerId: string;
     keepTargetCount?: boolean;
+    /** CR 115.7a — every target changes, or none does. */
+    changeEveryTarget?: true;
+    /** The change raises no `TARGETS_CHOSEN`. */
+    withoutTargetsChosen?: true;
 };
 
 /** CR 707.10c — offers `copy`'s controller a chance to choose new
@@ -16793,6 +16835,8 @@ export function requestCopyRetargetOn(
         // CR 115.7d / 707.10c — what each group may leave unchanged, even if
         // illegal by now.
         keepableTargetGroups: current.slice(first),
+        ...(as?.changeEveryTarget ? { changeEveryTarget: true } : {}),
+        ...(as?.withoutTargetsChosen ? { withoutTargetsChosen: true } : {}),
         // ADR 0094 — the walk tallies each instance's picks for "another
         // target"; held counts leave the spell's own spans as they are.
         ...(instances
@@ -16981,23 +17025,31 @@ export function offerRetargetUnlessForced(
     const { requirements, instances } = ownTargetGroups(copy);
     if (requirements.length === 0) return; // untargeted (Empty the Warrens)
     const current = currentTargetsByGroup(copy, requirements, instances);
-    // Forced only when NO group has a candidate beyond its own current picks: a
-    // later group may offer a choice the first cannot, and one object may be a
-    // target of several instances (CR 700.2d) or trade places (CR 115.7e).
-    const hasAlternative = requirements.some((group, i) => {
+    const groupHasAlternative = (group: TargetRequirement, i: number) => {
         const own = current[i]!;
         if (own.length === 0) return false;
         const ownKeys = new Set(own.map((t) => `${t.type}:${t.id}`));
         return getLegalTargets(
             state,
             group,
-            // A spell copy, still on the stack (CR 109.5) — a spell (CR 113.3)
-            // that is never a target for itself (CR 115.5).
-            targetingSourceFromStackItem(copy, true),
+            // The object itself, still on the stack (CR 109.5) — never a
+            // target for itself (CR 115.5).
+            targetingSourceFromStackItem(copy, isSpellStackItem(copy)),
             copy.controllerId,
             copy.chosenX
         ).some((t) => !ownKeys.has(`${t.type}:${t.id}`));
-    });
+    };
+    // Forced only when NO group has a candidate beyond its own current picks: a
+    // later group may offer a choice the first cannot, and one object may be a
+    // target of several instances (CR 700.2d) or trade places (CR 115.7e).
+    // CR 115.7a — a change of EVERY target is forced as soon as one group
+    // holding targets has none: not all of them can change, so none does.
+    const hasAlternative = as?.changeEveryTarget
+        ? requirements.every(
+              (group, i) =>
+                  current[i]!.length === 0 || groupHasAlternative(group, i)
+          ) && current.some((own) => own.length > 0)
+        : requirements.some(groupHasAlternative);
     if (!hasAlternative) return; // zero-branch — keep the inherited target
     requestCopyRetargetOn(state, copy, as);
 }
@@ -23362,29 +23414,30 @@ export function buildSpellContext(
             }
             offerRetargetUnlessForced(state, copy);
         },
-        requestRetarget(spellStackItemId, requirement): void {
-            // CR 115.7 — change the target(s) of a spell ALREADY on the stack
-            // (the original object, not a copy). Reflecting Mirror. Mirrors
-            // requestCopyRetarget but `cardInstanceId` points at the original
-            // spell, so finalization writes new targets onto it in place.
+        requestRetarget(spellStackItemId, requirement, options): void {
+            // CR 115.7 — change the target(s) of a spell or ability ALREADY on
+            // the stack (the original object, not a copy). Reflecting Mirror.
+            // Mirrors requestCopyRetarget but `cardInstanceId` points at the
+            // original object, so finalization writes new targets onto it in
+            // place.
             const spell = state.stack.find((s) => s.id === spellStackItemId);
             if (!spell) return; // spell left the stack — nothing to retarget
+            const quiet = options?.withoutTargetsChosen
+                ? { withoutTargetsChosen: true as const }
+                : {};
             if (requirement === undefined) {
-                // CR 115.7a — "change the target of target spell with a single
-                // target": the new target must be legal for the spell ITSELF,
-                // so the pick is offered over its own requirement. Only a
-                // spell (never an ability) with exactly one target qualifies,
-                // and one with no other legal target keeps its target.
-                // Re-picking the current target leaves it unchanged — the same
-                // outcome as that zero-branch.
-                if (
-                    !isSpellStackItem(spell) ||
-                    (spell.targets ?? []).length !== 1
-                )
-                    return;
+                // CR 115.7a — "change the target(s)": each new target must be
+                // legal for the object ITSELF, so the pick is offered over its
+                // own requirement, and unless every target changes none does
+                // (`changeEveryTarget`). One with a target that has no other
+                // legal target keeps them all. An ability offers its own lone
+                // target group (`ownTargetGroups`).
+                if ((spell.targets ?? []).length === 0) return;
                 offerRetargetUnlessForced(state, spell, {
                     kind: "retarget",
                     playerId: item.castById,
+                    changeEveryTarget: true,
+                    ...quiet,
                 });
                 return;
             }
@@ -23417,6 +23470,7 @@ export function buildSpellContext(
                 count,
                 selected: [],
                 kind: "retarget",
+                ...quiet,
                 // CR 115.7a — the new target must be legal: every
                 // permanent-kind filter the accepting site reads, through the
                 // registry; the hand-normalised fields below go on top (as in

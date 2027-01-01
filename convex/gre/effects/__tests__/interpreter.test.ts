@@ -39918,7 +39918,7 @@ describe("Effect Script Op: retarget (CR 115.7a, issue #5259)", () => {
         ]);
     });
 
-    it("does nothing for a spell without exactly one target", () => {
+    it("offers a spell with several targets a change of every one of them", () => {
         const { state } = withVictim(
             "test-op-retarget-multi",
             [
@@ -39928,7 +39928,10 @@ describe("Effect Script Op: retarget (CR 115.7a, issue #5259)", () => {
             [bear("bear1"), bear("bear2"), bear("bear3")]
         );
         resolveTopOfStack(state);
-        expect(state.pendingTarget).toBeUndefined();
+        expect(state.pendingTarget).toMatchObject({
+            kind: "retarget",
+            changeEveryTarget: true,
+        });
     });
 
     it("validates a Deflection-class script and refuses a missing target", () => {
