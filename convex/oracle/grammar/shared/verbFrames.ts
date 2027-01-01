@@ -1071,6 +1071,24 @@ export type FrameIR =
       }
     | {
           /**
+           * CR 107.1c — "Choose a number": the controller nominates any
+           * number of zero or more as the spell resolves, for a later
+           * sentence of the same ability to read back ("that number").
+           */
+          readonly frame: "chooseNumber";
+      }
+    | {
+          /**
+           * CR 701.20a + CR 701.9a + CR 202.3 — "<player> reveals their hand
+           * and discards all nonland cards with mana value equal to the
+           * number": the whole hand is shown, then every nonland card whose
+           * mana value is the number an earlier "Choose a number" nominated.
+           */
+          readonly frame: "revealHandDiscardChosenManaValue";
+          readonly player: PlayerRefIR;
+      }
+    | {
+          /**
            * CR 608.2d + CR 400.3 — "Target creature's owner puts it on their
            * choice of the top or bottom of their library": the OWNER of the
            * one announced permanent picks, as the effect applies, which end
@@ -2167,6 +2185,10 @@ export const VERB_FRAMES: readonly {
         opens: /^.+ reveals their hand and discards all cards of each of the sacrificed \S+'s colors$/i,
     },
     {
+        name: "revealHandDiscardChosenManaValue",
+        opens: /^.+ reveals their hand and discards all nonland cards with mana value equal to the number$/i,
+    },
+    {
         name: "ownerLibraryEndChoice",
         opens: /^target .+'s owner puts it on their choice of the top or bottom of their library$/i,
     },
@@ -2507,6 +2529,10 @@ const SURVEIL = /^surveil (\S+)$/;
 /** The revealing player (CR 701.20a), then the type word the colours come from. */
 const REVEAL_HAND_DISCARD_SACRIFICED_COLORS =
     /^(.+) reveals their hand and discards all cards of each of the sacrificed (\S+)'s colors$/;
+/** The revealing player (CR 701.20a) whose nonland cards of the chosen mana
+ *  value are discarded. */
+const REVEAL_HAND_DISCARD_CHOSEN_MANA_VALUE =
+    /^(.+) reveals their hand and discards all nonland cards with mana value equal to the number$/;
 /** CR 608.2d — the announced permanent whose owner picks the library end. */
 const OWNER_LIBRARY_END_CHOICE =
     /^(target .+)'s owner puts it on their choice of the top or bottom of their library$/;
@@ -4950,6 +4976,25 @@ function readMember(
                     frame: "revealHandDiscardSacrificedColors",
                     player: player.value,
                     sacrificedType: type,
+                },
+            ],
+            referent,
+        };
+    }
+    if (opensFrame("revealHandDiscardChosenManaValue", lower)) {
+        const read = lower.match(REVEAL_HAND_DISCARD_CHOSEN_MANA_VALUE)!;
+        // Only the printed revealer has a fixture (Void).
+        if (read[1] !== "target player")
+            return {
+                refused: `"${read[1]}" — only "target player" reveals for a chosen number`,
+            };
+        const player = playerRefRule.run(read[1]!, ctx);
+        if (!player.ok) return { refused: player.reason, failure: player };
+        return {
+            frames: [
+                {
+                    frame: "revealHandDiscardChosenManaValue",
+                    player: player.value,
                 },
             ],
             referent,

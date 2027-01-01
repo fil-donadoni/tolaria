@@ -18602,6 +18602,9 @@ export interface EffectCardFilter {
      *  cost-sacrifice snapshot (`{ sacrificed: { read: "manaValue", plus } }`,
      *  CR 608.2h) — "a creature card with mana value equal to 1 plus the
      *  sacrificed creature's mana value", `manaValueAtMost`'s own shape.
+     *  A fifth is a bare numeric binding (`{ ref: "$n" }`, CR 107.1c) — the
+     *  number a `chooseNumber` Op bound ("with mana value equal to that
+     *  number", Void), resolved as the filter is applied.
      *  Metathran Aerostat's "a creature card
      *  with mana value X from your hand" is `manaValueEquals: { X: true }`
      *  paired with `type: "Creature"` on a `choice(zone: "hand")` Op. An
@@ -18614,7 +18617,8 @@ export interface EffectCardFilter {
         | number
         | EffectXValue
         | EffectCountersValue
-        | EffectSacrificedValue;
+        | EffectSacrificedValue
+        | EffectRef;
     /** Exact structural MANA-COST match (CR 202, issue #1881, ADR 0078
      *  decision 8) — distinct from `manaValueEquals`, which folds a cost down
      *  to one number. Urza's Saga III reads "an artifact card with **mana

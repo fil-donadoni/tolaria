@@ -1123,9 +1123,8 @@ export const smolderingTar = defineCard(() => ({
 // "damage equal to its power" reads them as `{ sacrificed: { read: "power" } }`
 // (CR 608.2h), so a pumped Shade deals its pumped power.
 //
-// Still deferred: Void (#1421 + #2150), which needs two capabilities that do
-// not exist yet. Cauldron Dance has no hand-written definition: the Oracle
-// compiler emits it `ready`.
+// Void and Cauldron Dance have no hand-written definition: the Oracle
+// compiler emits both `ready`.
 // ─────────────────────────────────────────────────────────────────────────
 
 // Pyre Zombie — {1}{B}{R} Creature — Zombie, 2/1 (INV 261). Both halves are
@@ -1207,20 +1206,6 @@ export const pyreZombie = defineCard(() => ({
         },
     ],
 }));
-
-// Void — {3}{B}{R} Sorcery. "Choose a number. Destroy all artifacts and
-// creatures with mana value equal to that number. Then target player
-// reveals their hand and discards all nonland cards with mana value equal
-// to the number." tracked-by: #4411 — a REF-valued `EffectCardFilter
-// .manaValueEquals`. Two of this card's three blockers are gone: the numeric
-// nomination shipped as the `chooseNumber` Op (issue #1421, PR #3572), and
-// the filtered UNCHOSEN bulk hand discard is `discard { player, filter }`
-// (issue #2713), which funnels through `discardToGraveyard` and so fires CR
-// 614 replacements, `CARD_DISCARDED` and madness (the reason a `moveZone`
-// hand→graveyard sweep was never a workaround). What is still missing is the
-// bridge between them: `manaValueEquals` accepts a literal, `X` or a counter
-// tally but no ref, so neither the battlefield sweep nor the hand sweep can
-// read the number `chooseNumber` bound. One field widening, no new Op.
 
 // ─────────────────────────────────────────────────────────────────────────
 // Free tranche — RG (issue #1078, parent PRD #1063)

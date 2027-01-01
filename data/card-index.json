@@ -146316,6 +146316,16 @@
         "source": "compiled"
     },
     {
+        "name": "Void",
+        "scryfallId": "62dc1df7-b9db-4f5f-a340-08287cd3d9e5",
+        "oracleId": "fdb28fd3-70fb-43c3-b367-9cf0d2c46e06",
+        "firstSet": "inv",
+        "firstPrintId": "62dc1df7-b9db-4f5f-a340-08287cd3d9e5",
+        "firstPrintSet": "inv",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Void Beckoner",
         "scryfallId": "a1523cda-c47d-4419-a5d3-fd6ed9867c56",
         "oracleId": "7185e345-d8a1-4dd3-a071-f90f265634b4",

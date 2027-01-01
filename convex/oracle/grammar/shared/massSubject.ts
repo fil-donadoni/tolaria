@@ -89,6 +89,15 @@ export interface MassSubjectIR {
      */
     readonly manaValueEqualsSourceCounters?: string;
     /**
+     * CR 107.1c + CR 202.3 — "… with mana value equal to that number": the
+     * bound is the number an earlier "Choose a number" sentence of the same
+     * ability nominated, already written onto the selector filter as
+     * `manaValueEquals: { ref: CHOSEN_NUMBER_BINDING }`; this flag is what the
+     * sentence assembly reads to check the nomination came first. Exclusive
+     * with the other two mana-value bounds.
+     */
+    readonly manaValueEqualsChosenNumber?: true;
+    /**
      * CR 115.1 + CR 109.5 — "creatures TARGET PLAYER controls": whose
      * battlefield is swept is an announced player, so the LOWERING allocates
      * that target slot and writes it as the selector's `controller`. The
@@ -131,6 +140,13 @@ const MANA_VALUE_AT_MOST_X = / with mana value X or less$/;
 /** " with mana value equal to the number of fuse counters on this artifact". */
 const MANA_VALUE_EQUALS_SOURCE_COUNTERS =
     / with mana value equal to the number of (\S+) counters on (this \S+)$/;
+
+/** CR 107.1c — the binding a lone "Choose a number" nominates into. */
+export const CHOSEN_NUMBER_BINDING = "$n";
+
+/** " with mana value equal to that number" — a nomination read back. */
+const MANA_VALUE_EQUALS_CHOSEN_NUMBER =
+    / with mana value equal to that number$/;
 
 /**
  * CR 400.7 — "… that entered [the battlefield] this turn": the permanents whose
@@ -392,6 +408,13 @@ function readMassSubject(
                 );
             rest = rest.replace(MANA_VALUE_EQUALS_SOURCE_COUNTERS, "");
         }
+        // CR 107.1c — the nomination's number; one mana-value bound per span.
+        const chosen = MANA_VALUE_EQUALS_CHOSEN_NUMBER.test(rest);
+        if (chosen) {
+            if (bounded || counted !== null)
+                return fail("a sweep names one mana-value bound", span);
+            rest = rest.replace(MANA_VALUE_EQUALS_CHOSEN_NUMBER, "");
+        }
         const entered = ENTERED_THIS_TURN.test(rest);
         if (entered) rest = rest.replace(ENTERED_THIS_TURN, "");
         const descriptor = descriptorRule.run(
@@ -413,12 +436,24 @@ function readMassSubject(
             entered
         );
         if (!selector.ok) return fail(selector.reason, selector.fragment);
+        // Written onto the selector itself, so every sentence that sweeps it
+        // carries the bound; the assembly proves the binding exists.
+        const select: PermanentSweepSelector = chosen
+            ? {
+                  ...selector.value,
+                  filter: {
+                      ...selector.value.filter,
+                      manaValueEquals: { ref: CHOSEN_NUMBER_BINDING },
+                  },
+              }
+            : selector.value;
         return ok({
-            select: selector.value,
+            select,
             manaValueAtMostX: bounded,
             ...(counted !== null
                 ? { manaValueEqualsSourceCounters: counted[1]! }
                 : {}),
+            ...(chosen ? { manaValueEqualsChosenNumber: true as const } : {}),
         });
     };
 }
