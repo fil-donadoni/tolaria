@@ -10142,6 +10142,64 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Issue #8271 — the Top first spends the only land and strands the Ring. With only the Top beside it, the Ring's gain was one turn of mana the library cannot spend: a tie the material tie-break settled, and once the Ring in hand read its mana-source worth instead of its floor the margin went the Top's way (issue #13436). The Battering Rams give that turn of mana a use: only the Ring line casts one this turn, and the Top line stays a deployment step behind. The 800 iterations date from the tie, when 400 did not read its margin on every audit leg (issue #11158).",
     },
     {
+        label: "fast mana: Sol Ring before Llanowar Elves when the Ring pays for the Battering Ram this turn",
+        moral: "Cast the mana source whose mana the rest of your hand can spend this turn: a colourless rock that pays for a second spell now puts a card on the board a turn early.",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "the other spell in hand is colourless, so the Ring's mana pays for it this turn",
+            },
+        },
+        spec: {
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                { name: "Sol Ring", owner: "me", zone: "hand" },
+                { name: "Llanowar Elves", owner: "me", zone: "hand" },
+                { name: "Battering Ram", owner: "me", zone: "hand" },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 1 },
+            ],
+        },
+        bot: "me",
+        budget: { iterations: 800 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Sol Ring" }] },
+        note: "One Forest casts one of the two mana sources. The Ring first pays for the Battering Ram this turn; the Elves first cast nothing else until next turn. The gain is a turn of tempo, read through the card the Ring's mana casts, not through any mana-value reading of the Ring.",
+    },
+    {
+        label: "fast mana: Llanowar Elves before Sol Ring when the Ring's colourless mana pays for nothing",
+        moral: "A colourless rock whose mana your hand cannot spend this turn waits: the coloured source comes first, because next turn it pays for the coloured spells the rock cannot.",
+        pairOf: {
+            anchor: "fast mana: Sol Ring before Llanowar Elves when the Ring pays for the Battering Ram this turn",
+            discriminant: {
+                kind: "card",
+                detail: "the other spell in hand is colourless, so the Ring's mana pays for it this turn",
+            },
+        },
+        spec: {
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+            cards: [
+                { name: "Sol Ring", owner: "me", zone: "hand" },
+                { name: "Llanowar Elves", owner: "me", zone: "hand" },
+                { name: "Grizzly Bears", owner: "me", zone: "hand" },
+                { name: "Forest", owner: "me", zone: "battlefield", count: 1 },
+            ],
+        },
+        bot: "me",
+        budget: { iterations: 800 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Llanowar Elves" }] },
+        note: "The Battering Ram swapped for Grizzly Bears: the Ring's {C}{C} cannot pay the Bears' {G}, so the Ring first casts nothing else this turn and leaves one green source next turn. The Elves first give two green sources next turn, enough for the Ring and the Bears together.",
+    },
+    {
         label: "fast mana: casts Mana Vault for the Craw Wurm it pays for this turn",
         moral: "Accept the artifact that gives a lot of mana but then deals damage if it lets you play a big threat right away: on an empty board the time gained outweighs the cost.",
         classification: {

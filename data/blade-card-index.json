@@ -1355,6 +1355,13 @@
             "needsSetup": false
         }
     ],
+    "Llanowar Elves": [
+        {
+            "label": "fast mana: Llanowar Elves before Sol Ring when the Ring's colourless mana pays for nothing",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Long River Lurker": [
         {
             "label": "enters trigger: casts the body whose combat-damage watch only blinks the watched creature",
@@ -2210,6 +2217,11 @@
         }
     ],
     "Sol Ring": [
+        {
+            "label": "fast mana: Sol Ring before Llanowar Elves when the Ring pays for the Battering Ram this turn",
+            "tier": "must",
+            "needsSetup": false
+        },
         {
             "label": "fast mana: Sol Ring before the Sensei's Divining Top",
             "tier": "must",

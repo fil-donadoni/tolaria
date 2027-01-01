@@ -12544,6 +12544,35 @@
             }
         ]
     },
+    "fast mana: Llanowar Elves before Sol Ring when the Ring's colourless mana pays for nothing": {
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "cards": [
+            {
+                "name": "Sol Ring",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Llanowar Elves",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Grizzly Bears",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 1
+            }
+        ]
+    },
     "fast mana: sacrifices Black Lotus for the Serra Angel it pays for": {
         "phase": "POSTCOMBAT_MAIN",
         "turn": 5,
@@ -12565,6 +12594,35 @@
                 "name": "Serra Angel",
                 "owner": "me",
                 "zone": "hand"
+            }
+        ]
+    },
+    "fast mana: Sol Ring before Llanowar Elves when the Ring pays for the Battering Ram this turn": {
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20,
+        "cards": [
+            {
+                "name": "Sol Ring",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Llanowar Elves",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Battering Ram",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Forest",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 1
             }
         ]
     },
