@@ -4154,8 +4154,6 @@ const dividePilesCandidates: ChoiceCandidateGenerator = (state, choice) => {
     const ranked = pool
         .slice()
         .sort((a, b) => worth.get(b.id)! - worth.get(a.id)!);
-    const splits: CardInstanceState[][] = [ranked];
-    for (let k = 1; k < ranked.length; k++) splits.push(ranked.slice(0, k));
     const balanced: CardInstanceState[] = [];
     let a = 0;
     let b = 0;
@@ -4167,7 +4165,10 @@ const dividePilesCandidates: ChoiceCandidateGenerator = (state, choice) => {
             a += w;
         } else b += w;
     }
-    splits.push(balanced);
+    // The balanced split goes before the best-k ones, so a wide pool's
+    // prefixes cannot crowd it out of `CHOICE_TOP_K`.
+    const splits: CardInstanceState[][] = [ranked, balanced];
+    for (let k = 1; k < ranked.length; k++) splits.push(ranked.slice(0, k));
     const out: Omit<ChoiceCandidate, "prior">[] = [];
     const seen = new Set<string>();
     for (let i = 0; i < splits.length; i++) {
