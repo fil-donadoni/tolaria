@@ -85067,6 +85067,7 @@
         {"id":"702.22j","line":"// C4 — Bands with other [quality] (CR 702.22j, #381)","sites":2,"status":"baseline"},
         {"id":"509.1","line":"// are declared].\" (CR 601.3, CR 506.1, CR 509.1), the spell slot's","sites":1,"status":"confirmed","ruleHash":"30cd53be984cd7c1"},
         {"id":"612.6","line":"* (CR 612.6 — Sleight of Mind turns \"protection from white\" into \"protection","sites":1,"status":"baseline"},
+        {"id":"702.41a","line":"// `affinity` KEYWORD (CR 702.41a): `affinityForArtifacts()` declares the","sites":1,"status":"confirmed","ruleHash":"749a61bc4c1bafda"},
         {"id":"113.6b","line":"/** CR 113.6b — a graveyard is a source zone too (`graveyardStaticSources`). */","sites":1,"status":"confirmed","ruleHash":"308b573591c952cd"},
         {"id":"207.2c","line":"// the Domain-taxed counter under CR 207.2c's ability word.","sites":1,"status":"confirmed","ruleHash":"82a557250f35ed47"},
         {"id":"704.5b","line":"// Counts are public facts and survive regardless (CR 704.5b).","sites":1,"status":"baseline"},
