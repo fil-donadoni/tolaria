@@ -8318,6 +8318,62 @@ describe("Effect Script Op: moveZone — fromZones/filter shape (CR 400.7, issue
         expect(state.stack).toHaveLength(0);
     });
 
+    it("a name ref to a binding of several cards accepts each of their names, on the battlefield too (CR 201.2)", () => {
+        const id = registerScript(
+            "test-op-movezone-fromzones-name-set",
+            [
+                {
+                    op: "moveZone",
+                    player: { target: 0 },
+                    fromZones: ["graveyard"],
+                    filter: { type: "Creature" },
+                    to: "exile",
+                    bindAll: "$exiled",
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        controller: { target: 0 },
+                        filter: { name: { ref: "$exiled" } },
+                    },
+                    effects: [{ op: "destroy", target: { ref: "$each" } }],
+                },
+            ],
+            { targetRequirement: { type: "player", count: 1 } }
+        );
+        const onBattlefield = (cardId: string, iid: string) =>
+            makeInstance(cardId, {
+                id: iid,
+                controllerId: "p2",
+                ownerId: "p2",
+            });
+        const state = makeState({
+            players: [
+                makePlayer("p1"),
+                makePlayer("p2", {
+                    graveyard: [
+                        ...cardsIn("graveyard", "p2", [
+                            { id: "gb", cardId: BEAR_ID },
+                            { id: "gg", cardId: GOLD_CREATURE_ID },
+                        ]),
+                    ],
+                    battlefield: [
+                        onBattlefield(BEAR_ID, "bb"),
+                        onBattlefield(GOLD_CREATURE_ID, "bg"),
+                        onBattlefield(COLORLESS_CREATURE_ID, "bc"),
+                    ],
+                }),
+            ],
+        });
+        pushSpell(state, id, "p1", [{ type: "player", id: "p2" }]);
+        resolveTopOfStack(state);
+        // Both exiled names reach the battlefield read; the third creature
+        // shares neither.
+        expect(state.players[1].battlefield.map((c) => c.id)).toEqual(["bc"]);
+    });
+
     it("wire format — the exiled cards are visible to both viewers post-sweep", () => {
         const id = registerScript(
             "test-op-movezone-fromzones-wire",
