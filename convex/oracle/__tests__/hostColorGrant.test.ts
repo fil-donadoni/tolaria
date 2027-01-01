@@ -284,7 +284,7 @@ describe("Essence Leak in the real engine (CR 611.3a / 118.6)", () => {
             expect(resolveTopOfStack(state)).toBeNull();
             const head = state.pendingChoices![0]!;
             expect(head.kind).toBe("may-pay");
-            // {2}{R}: the HOST's cost, not the Aura's {U} (CR 202.1).
+            // {2}{R}: the HOST's cost, not the Aura's {U} (CR 202.1a).
             expect(head.cost).toEqual({ mana: { R: 1, generic: 2 } });
             const projected = projectPublicState(state, 1, "p1");
             expect(projected.pendingChoices?.[0]?.cost).toEqual({
