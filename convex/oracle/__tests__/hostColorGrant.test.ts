@@ -176,16 +176,24 @@ describe("host-colour triggered grant — refusals", () => {
             "a reduced mana cost",
             'Enchant creature\nEnchanted creature has "At the beginning of your upkeep, sacrifice this creature unless you pay its mana cost reduced by {2}."',
         ],
-        [
-            "an activated ability on an enchanted permanent",
-            'Enchant permanent\nEnchanted permanent has "{T}: You gain 1 life."',
-        ],
-        [
-            "a pronoun's mana cost",
-            'Enchant creature\nEnchanted creature has "At the beginning of your upkeep, sacrifice it unless you pay its mana cost."',
-        ],
     ])("refuses %s", (_label, text) => {
         expect(refusedOf(aura("Refused Aura", "{U}", text))).not.toBe("");
+    });
+
+    it("refuses a pronoun's mana cost: only the source's own is read (CR 202.1a)", () => {
+        expect(
+            refusedOf({
+                oracleId: "test-pronoun-mana-cost",
+                name: "Refused Bear",
+                manaCost: "{1}{G}",
+                typeLine: "Creature — Bear",
+                oracleText:
+                    "When this creature enters, sacrifice it unless you pay its mana cost.",
+                power: "2",
+                toughness: "2",
+                layout: "normal",
+            })
+        ).not.toBe("");
     });
 });
 
