@@ -656,6 +656,7 @@ export default function PendingChoicePrompt({
                                     min={numberRange.min}
                                     max={numberRange.max}
                                     paysMana={choice.paysMana === true}
+                                    bidding={choice.bidding === true}
                                     disabled={isBusy}
                                     onSubmit={async (amount) => {
                                         if (isBusy) return;

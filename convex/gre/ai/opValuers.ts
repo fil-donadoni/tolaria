@@ -2293,6 +2293,20 @@ const chooseNumber: Valuer<"chooseNumber"> = () => {
     return ZERO_OP_VALUE;
 };
 
+const bidLife: Valuer<"bidLife"> = (op, ctx) => {
+    // A life bidding (issue #15477): what the controller stands to win is the
+    // `if` arm reading the boolean binding (a `counter`), valued by that arm's
+    // own Ops. What winning costs is life: at least the opening bid, the one
+    // amount a context-free walker can state — the rival's tops are the
+    // rival's to choose, and each one they make is life they pay instead.
+    // Priced as `loseLife` prices a life cost of the caster's own.
+    const amount = Math.max(0, op.openingBid);
+    return {
+        points: priced(ctx, "lifeSwing", -amount),
+        tags: ["lifeSwing", "self-cost"],
+    };
+};
+
 const coinFlipSeries: Valuer<"coinFlipSeries"> = () => {
     // CR 705 (issue #3813, ADR 0144) — the series only BINDS counts: it spends
     // no resource, moves no object and changes no life total. Its whole
@@ -4371,6 +4385,7 @@ export const OP_VALUERS: {
     forage,
     payVariableMana,
     chooseNumber,
+    bidLife,
     coinFlipSeries,
     sacrifice,
     moveZone,
@@ -4990,6 +5005,11 @@ export const OP_BENEFICENCE: { [K in EffectOp["op"]]?: Beneficence } = {
     // recipient and a sign, but it belongs to the Op that reads the binding,
     // which carries its own row.
     chooseNumber: "neutral",
+    // A life bidding (issue #15477) takes life only from a bidder who CHOSE
+    // the high bid, and names no recipient a redirect could swap: both
+    // bidders act for themselves. The stake it decides has its sign on the
+    // Op the `if` arm runs (a `counter`), which carries its own row.
+    bidLife: "neutral",
     // CR 705 (issue #3813) — flipping coins hands the flipper nothing and
     // takes nothing from them: no card, life, object or resource moves. The
     // counts it binds have a recipient and a sign only through the Op that

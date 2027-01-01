@@ -9909,6 +9909,45 @@ export const OP_EXECUTORS: {
         const chosen = ctx.requestNumberChoice(req);
         if (chosen === undefined) return "suspend"; // enqueued — wait
     },
+    // A life bidding (issue #15477, Mages' Contest). The controller opens,
+    // then the rival and the controller alternate, each answering a `bidding`
+    // number-pick whose floor is the high bid: the floor itself lets the bid
+    // stand and ends the bidding, a higher answer tops it. Every round is its
+    // own choice id (`${bind}#<round>`), so a resumed execution replays the
+    // answered rounds and suspends only on the first unanswered one. A top
+    // strictly raises the bid and `numberChoiceRange` caps it at
+    // `MAX_CHOSEN_NUMBER`, so the loop ends. CR 119.3 — the high bidder then
+    // loses life equal to the high bid; `bind` records whether the controller
+    // won.
+    bidLife(ctx, op) {
+        const controllerId = resolvePlayerRef(ctx, "controller");
+        if (controllerId === undefined) return; // CR 608.2b — nobody bids
+        const rivalId = resolvePlayerRef(ctx, op.rival);
+        let high = op.openingBid;
+        let highBidder = controllerId;
+        // A rival who is the controller, or who is gone, cannot top the bid.
+        if (rivalId !== undefined && rivalId !== controllerId) {
+            let bidder = rivalId;
+            for (let round = 1; ; round++) {
+                const bid = ctx.requestNumberChoice({
+                    choiceId: `${op.bind}#${round}`,
+                    playerId: bidder,
+                    prompt: `The high bid is ${high} life. Bid more to top it, or bid ${high} to let it stand — the high bidder loses life equal to the high bid.`,
+                    min: high,
+                    bidding: true,
+                });
+                if (bid === undefined) return "suspend"; // enqueued — wait
+                if (bid <= high) break; // the high bid stands
+                high = bid;
+                highBidder = bidder;
+                bidder = bidder === rivalId ? controllerId : rivalId;
+            }
+        }
+        ctx.loseLife(highBidder, high);
+        ctx.noteChoice(op.bind, [
+            highBidder === controllerId ? MAYPAY_YES : MAYPAY_NO,
+        ]);
+    },
     // CR 701.6a — counter the announced target spell. A silent no-op when the
     // target already left the stack (CR 608.2b — the spell does as much as it
     // can). The consequence half of the counter/punisher pattern. `destination`
