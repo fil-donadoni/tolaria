@@ -8453,7 +8453,7 @@ export interface SpellContext {
      *  (`cancelTarget`) keeps the copy's inherited targets. No-op if the copy
      *  is no longer on the stack. */
     requestCopyRetarget: (copyStackItemId: string) => void;
-    /** Changes the target of a spell ALREADY on the stack — the ORIGINAL stack
+    /** Changes the target of a spell or ability ALREADY on the stack — the ORIGINAL stack
      *  object, not a copy (CR 115.7 — "change the target(s) of a spell"). Enters
      *  a `retarget` target-selection phase against the given requirement; the
      *  chosen target(s) are written onto the original stack item in place. Used
@@ -8462,11 +8462,15 @@ export interface SpellContext {
      *  target's legality (e.g. "must be a player") is governed by `requirement`
      *  and re-validated at selection. OMITTING `requirement` (CR 115.7a — the
      *  `retarget` Op) offers the spell's OWN announced requirement instead,
-     *  only for a spell with exactly one target, and raises nothing when it has
-     *  no other legal target. */
+     *  for any spell or ability with targets: each target changes to another
+     *  legal one, or none changes (CR 115.7a), and nothing is raised when one
+     *  of them has no other legal target. `withoutTargetsChosen` is an effect
+     *  saying its own change triggers nothing: the commit queues no
+     *  `TARGETS_CHOSEN`. */
     requestRetarget: (
         spellStackItemId: string,
-        requirement?: TargetRequirement
+        requirement?: TargetRequirement,
+        options?: { withoutTargetsChosen?: boolean }
     ) => void;
 
     /** CR 115.7d — "you may choose new targets for" a spell on the stack: this
@@ -14312,6 +14316,7 @@ export type GameEventType =
     | "MANA_EXPENDED"
     | "FORAGED"
     | "CRIME_COMMITTED"
+    | "TARGETS_CHOSEN"
     | "PERMANENT_ATTACHED"
     | "RING_TEMPTED"
     | "PERMANENT_CONTROL_CHANGED";
@@ -15646,12 +15651,16 @@ export interface PermanentBecameMonstrousEvent {
  *   - `"spell-new-target"` — a spell ALREADY on the stack takes a target it did
  *     not have: its targets are changed (CR 115.7) or a copy of it gets new
  *     ones (CR 707.10c). It is a spell, so "the target of a spell" reads it, but
- *     it isn't being cast, so "whenever you cast a spell that targets" doesn't. */
+ *     it isn't being cast, so "whenever you cast a spell that targets" doesn't.
+ *   - `"ability-new-target"` — the same for an activated or triggered ability
+ *     already on the stack (CR 115.7): not a spell, so neither spell-scoped
+ *     reading takes it. */
 export type BecameTargetSourceKind =
     | "spell"
     | "activated-ability"
     | "triggered-ability"
-    | "spell-new-target";
+    | "spell-new-target"
+    | "ability-new-target";
 
 export interface BecameTargetEvent {
     type: "BECAME_TARGET";
@@ -15894,6 +15903,23 @@ export interface CrimeCommittedEvent {
     playerId: string;
 }
 
+/** CR 601.2c / 602.2b / 603.3d — a player chose one or more targets for a
+ *  spell or ability: as it was cast, activated or put on the stack, or as its
+ *  targets were changed or chosen anew (CR 115.7). Queued ONCE per such choice
+ *  by `emitBecameTargetEvents`, whatever the targets are (a spell or a card in
+ *  a graveyard as well as a player or a permanent); read by
+ *  `targetsChosenTrigger`. A change made by an effect that says it triggers
+ *  nothing queues none. */
+export interface TargetsChosenEvent {
+    type: "TARGETS_CHOSEN";
+    /** The player who chose the targets. */
+    playerId: string;
+    /** Stack-item id of the spell or ability whose targets were chosen. */
+    sourceInstanceId: string;
+    /** What kind of stack object it is, and whether it was being announced. */
+    sourceKind: BecameTargetSourceKind;
+}
+
 /** CR 701.54d — the Ring tempted a player: emitted once each time they
  *  complete the actions of CR 701.54a, even when some or all of them were
  *  impossible (no creature to choose). Drives "Whenever the Ring tempts you"
@@ -15989,6 +16015,7 @@ export type GameEvent =
     | ManaExpendedEvent
     | ForagedEvent
     | CrimeCommittedEvent
+    | TargetsChosenEvent
     | PermanentAttachedEvent
     | RingTemptedEvent
     | PermanentControlChangedEvent;
