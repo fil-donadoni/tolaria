@@ -991,6 +991,11 @@ export interface Scenario {
      *  by player; absent when the script exiles none. Read by the `moveZone`
      *  assertor. */
     exiledGraveyards?: Readonly<Record<string, readonly string[]>>;
+    /** The players whose whole graveyard a `moveZone` puts into their library
+     *  and a `libraryLook` shuffle then reorders (`analyseGraveyardExile`,
+     *  `analyseLibraryLook`); absent when the script shuffles none. Read by
+     *  the `libraryLook` assertor. */
+    shuffledGraveyards?: readonly string[];
     /** The bundles armed before resolution for a `returnExiledForSource`
      *  (`armHeldBundles`); absent when the script returns none. */
     heldBundles?: SeededHeldBundles;
@@ -1692,6 +1697,11 @@ interface Requirements {
      *  (`analyseGraveyardExile`): their graveyard is seeded with
      *  `GRAVEYARD_EXILE_SIZE` fillers the assertion follows into exile. */
     exiledGraveyards: Set<string>;
+    /** The players in `exiledGraveyards` whose graveyard goes into their
+     *  library rather than exile, and the subset a `libraryLook` shuffle then
+     *  reorders. */
+    libraryGraveyards: Set<string>;
+    shuffledGraveyards: Set<string>;
     /** The bindings of the script's `pick-source` choices (`analyseChoice`):
      *  the refs a chosen-source prevention shield may read as its `source`
      *  without a card-dependent skip (`isChosenSourceShieldSource`). */
@@ -6746,6 +6756,19 @@ function analyseLibraryLook(op: LibraryLookOp, req: Requirements): void {
             candidate.shuffledBy === undefined &&
             candidate.choice.player === op.player
     );
+    // CR 701.24a — the "then shuffle" of a graveyard just put into the same
+    // player's library: the library holds those cards and the ones it had.
+    if (
+        pick === undefined &&
+        op.action === "shuffle" &&
+        holdsOnlyKeys(op, ["action", "player"]) &&
+        typeof op.player === "string" &&
+        req.libraryGraveyards.has(assertionPlayerId(op.player)) &&
+        !req.shuffledGraveyards.has(assertionPlayerId(op.player))
+    ) {
+        req.shuffledGraveyards.add(assertionPlayerId(op.player));
+        return;
+    }
     if (
         op.action !== "shuffle" ||
         pick === undefined ||
@@ -7508,7 +7531,8 @@ function seededZonePickAssertion(
  *  keeps `analyseMoveZone`'s own walk. */
 function analyseGraveyardExile(op: MoveZoneOp, req: Requirements): boolean {
     if (!("from" in op) || "target" in op || "cards" in op) return false;
-    if (op.from !== "graveyard" || op.to !== "exile") return false;
+    if (op.from !== "graveyard") return false;
+    if (op.to !== "exile" && op.to !== "library") return false;
     if (!holdsOnlyKeys(op, ["player", "from", "to"])) return false;
     if (isEachRef(op.player)) return false;
     if (resolveScenarioPlayer(op.player, req) === "ref") return false;
@@ -7516,6 +7540,7 @@ function analyseGraveyardExile(op: MoveZoneOp, req: Requirements): boolean {
     if (req.exiledGraveyards.has(pid)) return false;
     analysePlayer(op.player, req, false);
     req.exiledGraveyards.add(pid);
+    if (op.to === "library") req.libraryGraveyards.add(pid);
     return true;
 }
 
@@ -10235,6 +10260,9 @@ function buildScenario(req: Requirements): Scenario | { skip: SmokeSkip[] } {
         ...(Object.keys(exiledGraveyards).length === 0
             ? {}
             : { exiledGraveyards }),
+        ...(req.shuffledGraveyards.size === 0
+            ? {}
+            : { shuffledGraveyards: [...req.shuffledGraveyards] }),
         ...(heldBundles === undefined ? {} : { heldBundles }),
         ...(req.madeTokens.size === 0
             ? {}
@@ -12621,23 +12649,24 @@ function graveyardExileAssertion(
     scenario: Scenario
 ): Assertion | null {
     if (!("from" in op) || "target" in op || "cards" in op) return null;
-    if (op.from !== "graveyard" || op.to !== "exile") return null;
+    if (op.from !== "graveyard") return null;
+    if (op.to !== "exile" && op.to !== "library") return null;
     const pid = assertionPlayerId(op.player);
     const ids = scenario.exiledGraveyards?.[pid];
     if (ids === undefined) return null;
     return {
-        label: `moveZone exiles player ${pid}'s graveyard (${ids.length} seeded cards)`,
+        label: `moveZone puts player ${pid}'s graveyard into ${op.to} (${ids.length} seeded cards)`,
         check: (post) => {
             const postP = findPlayer(post, pid);
             const exiled = ids.filter((id) =>
-                postP.exile.some((c) => c.id === id)
+                postP[op.to as "exile" | "library"].some((c) => c.id === id)
             ).length;
             const left = ids.filter((id) =>
                 postP.graveyard.some((c) => c.id === id)
             ).length;
             return {
                 ok: exiled === ids.length && left === 0,
-                detail: `${exiled} seeded card(s) in exile (expected ${ids.length}), ${left} left in the graveyard (expected 0)`,
+                detail: `${exiled} seeded card(s) in ${op.to} (expected ${ids.length}), ${left} left in the graveyard (expected 0)`,
             };
         },
     };
@@ -14580,7 +14609,27 @@ const OP_ASSERTORS: AssertorTable = {
         const pick = Object.values(scenario.zonePicks ?? {}).find(
             (candidate) => candidate.shuffled && candidate.playerId === pid
         );
-        if (pick === undefined) return null;
+        if (pick === undefined) {
+            const seeded = scenario.exiledGraveyards?.[pid];
+            if (!scenario.shuffledGraveyards?.includes(pid) || !seeded)
+                return null;
+            const kept = [
+                ...findPlayer(pre, pid).library.map((c) => c.id),
+                ...seeded,
+            ].sort();
+            return {
+                label: `libraryLook shuffles player ${pid}'s library (${kept.length} card(s) kept, the graveyard's ${seeded.length} among them)`,
+                check: (post) => {
+                    const library = findPlayer(post, pid)
+                        .library.map((c) => c.id)
+                        .sort();
+                    return {
+                        ok: JSON.stringify(library) === JSON.stringify(kept),
+                        detail: `library [${library.join(", ")}], expected [${kept.join(", ")}]`,
+                    };
+                },
+            };
+        }
         const taken = new Set(pick.to === "library-top" ? [] : pick.picks);
         const expected = findPlayer(pre, pid)
             .library.map((c) => c.id)
@@ -16334,6 +16383,8 @@ function emptyRequirements(
         choicePermanents: new Map(),
         zonePicks: new Map(),
         exiledGraveyards: new Set(),
+        libraryGraveyards: new Set(),
+        shuffledGraveyards: new Set(),
         pickSourceBindings: new Set(),
         sourceMoveBindings: new Set(),
         pickMoveBindings: new Set(),
