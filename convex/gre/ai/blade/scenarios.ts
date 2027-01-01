@@ -10789,6 +10789,76 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         note: "Negative control for the hold. One Swamp pays the Ritual, and its three black mana plus the three remaining lands exactly cover the 6-MV Craw Wurm, so a spender IS in the position and `isWastedManaCast` must not fire. Measured against the pre-fix tree, which casts here too: the guard provably costs this line nothing. One land fewer and the Wurm is a mana short — then holding is correct and the guard fires by design.",
     },
     {
+        label: "ritual: casts Seething Song when only its mana pays for the five-drop in hand (issue #14515)",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a spell in hand the lands alone cannot pay for",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Seething Song", owner: "me", zone: "hand" },
+                { name: "Fire Elemental", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: { moves: [{ kind: "cast-spell", card: "Seething Song" }] },
+        note: "Three Mountains pay the Song and nothing else in hand; its five red mana pay the Fire Elemental, the one play this turn. The Bot-play sweep read the Song `never-chosen` because its generated position posed the ritual on five lands beside a five-drop the lands paid alone: nothing spent the mana. Here it does, and the Bot casts.",
+    },
+    {
+        label: "ritual chain: casts a ritual when two of them pay for the six-drop in hand (issue #14515)",
+        classification: {
+            kind: "conditional",
+            discriminant: {
+                kind: "card",
+                detail: "a spell in hand one ritual alone cannot pay for",
+            },
+        },
+        spec: {
+            cards: [
+                { name: "Desperate Ritual", owner: "me", zone: "hand" },
+                { name: "Seething Song", owner: "me", zone: "hand" },
+                { name: "Shivan Dragon", owner: "me", zone: "hand" },
+                {
+                    name: "Mountain",
+                    owner: "me",
+                    zone: "battlefield",
+                    count: 3,
+                },
+            ],
+            phase: "POSTCOMBAT_MAIN",
+            turn: 5,
+            landCount: 0,
+            libraryCount: 20,
+        },
+        bot: "me",
+        budget: { iterations: 400 },
+        seeds: [0xb1ade, 1, 2, 3, 4],
+        tier: "must",
+        expect: {
+            moves: [
+                { kind: "cast-spell", card: "Desperate Ritual" },
+                { kind: "cast-spell", card: "Seething Song" },
+            ],
+        },
+        note: "Three Mountains reach the Shivan Dragon only through both rituals, in either order: the Desperate Ritual nets one, the Song two, six mana in all. One ritual alone leaves the Dragon a mana short, so either opening cast is right and holding is not.",
+    },
+    {
         // The mana a creature's enters trigger adds empties unused
         // with nothing in hand to spend it on, but the body stays: the other
         // half of the Dark Ritual pair above, where the card is burned FOR
