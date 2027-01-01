@@ -396,7 +396,7 @@ export type PairFateIR =
           readonly count: number;
       };
 
-/** CR 202.1 + CR 118.12a — "sacrifice this permanent unless you pay its mana
+/** CR 202.1a + CR 118.12a — "sacrifice this permanent unless you pay its mana
  *  cost": the payment is the SOURCE's own printed mana cost, read as the
  *  ability resolves. One with no mana cost is unpayable (CR 118.6). */
 export interface OwnManaCostPaymentIR {
@@ -3529,7 +3529,7 @@ function isAnnouncedGraveyardCard(object: MoveObjectIR): boolean {
 
 /** CR 118.12a — where the sacrifice frame's payment rider begins. */
 const UNLESS = " unless ";
-/** CR 202.1 — the rider naming the sacrificed object's own mana cost. */
+/** CR 202.1a — the rider naming the sacrificed object's own mana cost. */
 const OWN_MANA_COST_RIDER = "you pay its mana cost";
 /** CR 101.4 — "of their choice" names the chooser the edict already has
  *  (the rule's own example, "Each player sacrifices a creature", has each
@@ -3771,7 +3771,7 @@ function readSacrificeMember(
     // "sacrifice a creature unless …" is not a printed form.
     if (unless !== undefined && object.value.kind !== "named")
         return fail("only the source is sacrificed unless paid for", rest);
-    // CR 202.1 — "its mana cost" is the sacrificed object's, read only when
+    // CR 202.1a — "its mana cost" is the sacrificed object's, read only when
     // that object is the source itself ("this creature"): the pronoun in
     // "sacrifice it unless you pay its mana cost" names an object the
     // payment cannot bind.

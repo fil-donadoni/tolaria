@@ -11695,7 +11695,7 @@ function lowerSacrificeFrame(
         return lowered([
             payment.kind === "own-mana-cost"
                 ? {
-                      // CR 202.1 / 118.6 — the source's own printed cost,
+                      // CR 202.1a / 118.6 — the source's own printed cost,
                       // unreduced; read as the ability resolves.
                       op: "mayPay",
                       player: "controller",
