@@ -26,6 +26,7 @@ import {
 import { DIFFICULTY_LABEL } from "~/lib/difficultyLabels";
 import {
     deckPayload,
+    hasCards,
     filterDecksAdmittedBy,
     isArchivedDeck,
     selectPreset,
@@ -702,8 +703,11 @@ export function startRequest(
     const mf = effectiveMatchFormat(s);
     const mine = admittedDeck(s, s.myDeckId, decks);
     if (mf === null || mine === null || s.opponent === null) return null;
-    const deck = deckPayload(mine);
     const second = admittedDeck(s, s.opponentDeckId, decks);
+    // A preset list row carries no cards: Start waits for the deck read
+    // (`useHydratedDecks`) rather than send an empty one (issue #15505).
+    if (!hasCards(mine) || (second && !hasCards(second))) return null;
+    const deck = deckPayload(mine);
     const deck2 = second ? deckPayload(second) : undefined;
     const bestOf = s.gamesFormat;
     const manual = s.mode === "cockatrice";

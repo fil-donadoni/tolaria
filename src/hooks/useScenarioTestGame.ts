@@ -24,7 +24,8 @@ import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { normalizeScenarioSpec } from "@convex/debugScenarioSpec";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
-import { deckPayload, toPresetLobbyDeck } from "@/lib/deckTypes";
+import { deckPayload } from "@/lib/deckTypes";
+import { useFullPreset } from "~/hooks/useHydratedDecks";
 import { getStoredDeckPresetId, storeSession } from "@/lib/session";
 import { activeGameExit } from "@/lib/activeGameExit";
 
@@ -103,6 +104,13 @@ export function useScenarioTestGame(): ScenarioTestGame {
     const user = useCurrentUser();
     const navigate = useNavigate();
     const presetDecks = useQuery(api.decks.list, {});
+    // The list rows carry no cards (issue #15505): the deck a scenario game
+    // plays is read by slug — the remembered one, else the first preset.
+    const scenarioSlug = presetDecks
+        ? (presetDecks.find((d) => d.presetId === getStoredDeckPresetId())
+              ?.presetId ?? presetDecks[0]?.presetId)
+        : undefined;
+    const scenarioDeck = useFullPreset(scenarioSlug) ?? null;
     const activeGame = useQuery(api.gameReads.myActiveGame);
     const convex = useConvex();
     const createSoloGame = useMutation(api.game.createSoloGame);
@@ -140,12 +148,7 @@ export function useScenarioTestGame(): ScenarioTestGame {
         row: ScenarioLaunch,
         opts: { isRetry?: boolean } = {}
     ) => {
-        // Point-free `.map(toPresetLobbyDeck)` would pass the array index
-        // into the helper's optional banlist-override parameter.
-        const decks = (presetDecks ?? []).map((d) => toPresetLobbyDeck(d));
-        const storedId = getStoredDeckPresetId();
-        const deck =
-            decks.find((d) => d.presetId === storedId) ?? decks[0] ?? null;
+        const deck = scenarioDeck;
         if (!deck || !user) {
             setError("No deck available to start a scenario game with.");
             return;

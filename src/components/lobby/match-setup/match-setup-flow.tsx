@@ -8,6 +8,7 @@ import { api } from "@convex/_generated/api";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { useStartMatch } from "~/hooks/useStartMatch";
 import { useStartMatchPrefetch } from "~/hooks/useStartMatchPrefetch";
+import { useHydratedDecks } from "~/hooks/useHydratedDecks";
 import { usePresetLobbyDecks } from "~/hooks/usePresetLobbyDecks";
 import { useUserDecks } from "~/hooks/useUserDecks";
 import { useArchivedLobbyDecks } from "~/hooks/useArchivedLobbyDecks";
@@ -54,9 +55,16 @@ export default function MatchSetupFlow({
     );
 
     const presets = usePresetLobbyDecks(presetDecks);
-    const decks = useMemo<LobbyDeck[]>(
+    const listed = useMemo<LobbyDeck[]>(
         () => [...(userDecks ?? []), ...presets, ...archived.decks],
         [userDecks, presets, archived.decks]
+    );
+    // The list rows carry no cards: the decks the setup names are read by slug
+    // (issue #15505), and Start waits for them (`startRequest`).
+    const decks = useHydratedDecks(
+        listed,
+        entryDeckId && !entryApplied ? entryDeckId : stored.myDeckId,
+        stored.opponentDeckId
     );
 
     if (

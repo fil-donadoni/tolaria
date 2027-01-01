@@ -1,6 +1,10 @@
 import { useMemo } from "react";
 import { usePreferredPrints } from "~/hooks/usePreferredPrints";
-import { deckAsShown } from "~/lib/deckPrints";
+import {
+    deckAsShown,
+    followsUserPrints,
+    type PreferredPrint,
+} from "~/lib/deckPrints";
 import { toPresetLobbyDeck, type PresetLobbyDeck } from "~/lib/deckTypes";
 
 type PresetRow = Parameters<typeof toPresetLobbyDeck>[0];
@@ -14,8 +18,20 @@ export function usePresetLobbyDecks(
     return useMemo(
         () =>
             (rows ?? []).map((d) =>
-                deckAsShown(toPresetLobbyDeck(d), preferredFor)
+                withOwnArt(
+                    deckAsShown(toPresetLobbyDeck(d), preferredFor),
+                    preferredFor
+                )
             ),
         [rows, preferredFor]
     );
+}
+
+/** A list row has no cards for `deckAsShown` to reprint, so its tile art takes
+ *  the user's printing by the Featured Card's name (issue #15505). */
+function withOwnArt(deck: PresetLobbyDeck, preferredFor: PreferredPrint) {
+    if (deck.cardsLoaded !== false || !deck.featuredCardName) return deck;
+    if (!followsUserPrints(deck.format)) return deck;
+    const own = preferredFor(deck.featuredCardName);
+    return own ? { ...deck, featuredCardId: own.printId } : deck;
 }

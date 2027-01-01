@@ -11,6 +11,8 @@ import {
     toPresetLobbyDeck,
     selectPreset,
     filterDecksByFormat,
+    deckCounts,
+    hasCards,
 } from "../deckTypes";
 import type { FormatId } from "@convex/formats";
 
@@ -438,5 +440,42 @@ describe("deckPayload — the row the payload stands for", () => {
             })
         );
         expect(payload.userDeckId).toBeUndefined();
+    });
+});
+
+describe("a decks.list row carries counts, not cards (issue #15505)", () => {
+    const listRow = {
+        presetId: "burn",
+        name: "Burn",
+        format: "premodern" as const,
+        description: "",
+        colors: ["R"],
+        cards: [],
+        cardCount: 60,
+        sideboardCount: 15,
+        featuredCardId: "c1",
+        isLegal: true,
+        reasons: [],
+    };
+
+    it("shows the counts and reports its cards as not loaded", () => {
+        const deck = toPresetLobbyDeck(listRow);
+        expect(deckCounts(deck)).toEqual({ main: 60, side: 15 });
+        expect(hasCards(deck)).toBe(false);
+        expect(deck.featuredCardId).toBe("c1");
+    });
+
+    it("a deck read by slug counts its cards and has them", () => {
+        const { cardCount, sideboardCount, ...full } = listRow;
+        void cardCount;
+        void sideboardCount;
+        const card = { cardId: "c1", cardName: "Bolt", definitionId: "c1" };
+        const deck = toPresetLobbyDeck({
+            ...full,
+            cards: [card, card],
+            sideboard: [card],
+        });
+        expect(deckCounts(deck)).toEqual({ main: 2, side: 1 });
+        expect(hasCards(deck)).toBe(true);
     });
 });

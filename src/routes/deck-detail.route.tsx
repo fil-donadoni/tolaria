@@ -8,6 +8,7 @@ import PageContainer from "~/components/ui/page-container";
 import { useCurrentUser } from "~/hooks/useCurrentUser";
 import { useDocumentTitle } from "~/hooks/useDocumentTitle";
 import { usePageVisible } from "~/hooks/usePageVisible";
+import { useHydratedDecks } from "~/hooks/useHydratedDecks";
 import { usePresetLobbyDecks } from "~/hooks/usePresetLobbyDecks";
 import { useUserDecks, useUserDeckMutations } from "~/hooks/useUserDecks";
 import { canEditPresets } from "~/lib/adminGating";
@@ -17,7 +18,7 @@ import {
     saveDeckPageView,
     type DeckPageView,
 } from "~/lib/deckViewPrefs";
-import type { LobbyDeck } from "~/lib/deckTypes";
+import { hasCards, type LobbyDeck } from "~/lib/deckTypes";
 import { clearDeckPresetId, getStoredDeckPresetId } from "~/lib/session";
 
 export default function DeckDetailRoute() {
@@ -34,10 +35,11 @@ export default function DeckDetailRoute() {
     const isAdmin = canEditPresets(user);
 
     const presets = usePresetLobbyDecks(presetDecks);
-    const allDecks = useMemo<LobbyDeck[]>(
+    const listed = useMemo<LobbyDeck[]>(
         () => [...(userDecks ?? []), ...presets],
         [presets, userDecks]
     );
+    const allDecks = useHydratedDecks(listed, slug);
 
     const deck = useMemo(
         () => findDeckBySlug(slug, allDecks),
@@ -69,6 +71,18 @@ export default function DeckDetailRoute() {
     }
 
     if (!deck) return null;
+
+    // A preset's list row has no cards; the page waits for its own read.
+    if (!hasCards(deck)) {
+        return (
+            <PageContainer
+                title={deck.name}
+                back={{ label: "Back", onBack: goHome }}
+            >
+                <LoadingState label="Loading the deck" />
+            </PageContainer>
+        );
+    }
 
     const handleDelete =
         deck.kind === "user"
