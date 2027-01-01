@@ -20,15 +20,17 @@ import type { CardDefinition, Color } from "../../cards/types";
 import type { ScenarioCard } from "../../debugScenarioSpec";
 import { manaValue } from "../constants";
 
-/** A coloured spell per colour, each one mana value 5 — out of reach of the
- *  three lands a one-mana ritual is posed on, in reach once the ritual nets
- *  two more. */
-const MANA_SINKS: Readonly<Record<Exclude<Color, "C">, string>> = {
-    W: "Serra Angel",
-    U: "Air Elemental",
-    B: "Sengir Vampire",
-    R: "Fire Elemental",
-    G: "Force of Nature",
+/** Spells per colour, cheapest first. The pose takes the cheapest one the
+ *  position's lands cannot pay for and the ritual's net mana can: a one-mana
+ *  ritual on three lands reaches a five-drop, a three-mana ritual on five
+ *  lands a six-drop (issue #14515 — a single five-drop per colour was paid by
+ *  the lands alone, so the three-mana ritual had nothing to spend on). */
+const MANA_SINKS: Readonly<Record<Exclude<Color, "C">, readonly string[]>> = {
+    W: ["Serra Angel"],
+    U: ["Air Elemental", "Mahamoti Djinn"],
+    B: ["Sengir Vampire"],
+    R: ["Fire Elemental", "Shivan Dragon", "Shivan Hellkite"],
+    G: ["Force of Nature", "Craw Wurm"],
 };
 
 /** The colours `node` adds to the controller's pool, at any depth, and the
@@ -69,12 +71,14 @@ export function manaSinkPose(
     for (let i = 0; i < colorList.length; i++) {
         const color = colorList[i];
         if (!colors.has(color)) continue;
-        const name = MANA_SINKS[color];
-        const sink = tryGetCardByName(name);
-        if (!sink) continue;
-        const mv = manaValue(sink.manaCost);
-        if (mv > landCount && mv <= reach)
-            return [{ name, owner: "me", zone: "hand" }];
+        const names = MANA_SINKS[color];
+        for (let j = 0; j < names.length; j++) {
+            const sink = tryGetCardByName(names[j]);
+            if (!sink) continue;
+            const mv = manaValue(sink.manaCost);
+            if (mv > landCount && mv <= reach)
+                return [{ name: names[j], owner: "me", zone: "hand" }];
+        }
     }
     return [];
 }
