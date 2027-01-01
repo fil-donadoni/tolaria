@@ -5873,9 +5873,9 @@ export const OP_EXECUTORS: {
             // no-op (CR 101.3): nothing it names resolves, so it is ignored.
             if (op.controller && controllerId === undefined) return;
             // CR 603.7c + CR 608.2c — `bindCount`: the picked cards this move
-            // put into `to`. A card no longer in `from` is not moved (CR
-            // 400.7), one a replacement sent elsewhere did not arrive (CR
-            // 614.1), so neither counts. The validator pins `to` to a plain
+            // put into `to`. A card no longer in `from` is not moved, see
+            // CR 400.7; one a replacement sent elsewhere did not arrive, see
+            // CR 614.1; neither counts. The validator pins `to` to a plain
             // zone and `from` to one zone.
             const countedFrom =
                 op.bindCount !== undefined && op.from !== "hand-or-graveyard"
