@@ -9388,18 +9388,20 @@ function blockersOf(
  *    last useful window is before the declaration, as clause 5 already says
  *    of a haste grant, and the end step comes after it.
  *  - **A sorcery-speed cast opened** — in the mover's own sorcery window
- *    (CR 117.1a): after the resolution the mover may cast a card it already
- *    knew of and could not cast before, and that cast is legal only in a
- *    sorcery window (`castNeedsSorceryWindow`, the timing authority). The
- *    opponent's end step is no such window, so a deferral cannot take that
+ *    (CR 117.1a): after the resolution the mover may cast a card it could
+ *    not cast before, one it knew of or one it chose from its library, and
+ *    that cast is legal only in a sorcery window (`castNeedsSorceryWindow`,
+ *    the timing authority).
+ *    The opponent's end step is no such window, so a deferral cannot take that
  *    cast there; whether it comes back next turn depends on the permission
  *    (a flashback grant "until end of turn" does not), which this reading
  *    does not try to know — it only refuses to assume the same board. The
  *    shape: Snapcaster Mage granting flashback to a sorcery (CR 702.34a
  *    changes the zone and the cost, never the timing), held on every seed
- *    before this reading (issue #4217). A card the resolution DREW is not
- *    counted: the probe runs on the real, undeterminized root, so reading
- *    the mover's library would decide on hidden information.
+ *    before this reading (issue #4217). A card the resolution DREW, or took
+ *    off the top, is not counted: the mover does not know its library's
+ *    order, so that card is hidden information. One a search CHOSE is
+ *    (`chosenFromLibrary`): the mover knows what its library holds.
  *
  * KNOWN LIMIT, the mover's BLOCKING side: a flash body cast in the mover's
  * own main can block in the opponent's combat, and one cast at the end step
