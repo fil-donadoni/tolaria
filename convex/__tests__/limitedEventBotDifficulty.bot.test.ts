@@ -28,10 +28,15 @@ async function createEvent(
         },
         db: {
             get: async (id: string) => docs.get(id) ?? null,
-            // `syncEventMembers` reads the (empty) membership index.
+            // `syncEventMembers` reads the (empty) membership index, then
+            // counts the Seat on the (absent) activity row.
             query: () => ({
-                withIndex: () => ({ collect: async () => [] }),
+                withIndex: () => ({
+                    collect: async () => [],
+                    unique: async () => null,
+                }),
             }),
+            patch: async () => undefined,
             delete: async () => undefined,
             insert: async (table: string, doc: Record<string, unknown>) => {
                 const _id = `${table}-${docs.size}`;

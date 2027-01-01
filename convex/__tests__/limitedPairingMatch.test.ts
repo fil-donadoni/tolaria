@@ -74,6 +74,8 @@ function makeCtx(userId: string, seeds: Row[]): Stub {
         },
         db: {
             get: async (id: string) => docs.get(id) ?? null,
+            normalizeId: (table: string, id: string) =>
+                tableRows(table).some((d) => d._id === id) ? id : null,
             insert: async (table: string, doc: Row) => {
                 const id = `${table}-${++counter}`;
                 docs.set(id, { ...doc, _id: id, __table: table });

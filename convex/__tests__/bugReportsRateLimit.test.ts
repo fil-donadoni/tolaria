@@ -23,7 +23,9 @@ function makeCtx(userId: string, table: Row[]): MutationCtx {
             getUserIdentity: async () => ({ subject: `${userId}|session1` }),
         },
         db: {
-            insert: async (_t: string, doc: Record<string, unknown>) => {
+            insert: async (t: string, doc: Record<string, unknown>) => {
+                // Only reports are counted; the activity row is not one.
+                if (t !== "bugReports") return `${t}-1`;
                 const _id = `report-${++seq}`;
                 table.push({ ...doc, _id, _creationTime: Date.now() });
                 return _id;
@@ -46,6 +48,7 @@ function makeCtx(userId: string, table: Row[]): MutationCtx {
                     return {
                         collect: async () =>
                             table.filter((r) => preds.every((p) => p(r))),
+                        unique: async () => null,
                     };
                 },
             }),
