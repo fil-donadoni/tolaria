@@ -48,7 +48,7 @@ export default function VariantCPlates(p: LayoutProps) {
                     </Button>
                 </div>
             </div>
-            <div className="flex min-h-0 flex-1 flex-col overflow-auto p-2">
+            <div className="flex min-h-0 flex-1 flex-col overflow-auto p-1.5 sm:p-2">
                 <div className="my-auto flex w-full min-w-0 flex-col gap-8 short-viewport:gap-3 [&_.opening-hand-stage]:h-[min(26rem,50dvh)]! sm:px-4">
                     <ProtoHeading
                         {...p}

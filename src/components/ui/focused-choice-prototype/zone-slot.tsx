@@ -1,4 +1,6 @@
 // PROTOTYPE (issue #15260): an empty zone of the arrange strip, drawn as a place.
+import { SLOT_SPRING } from "~/lib/board-motion";
+
 export default function ZoneSlot({
     left,
     top,
@@ -22,6 +24,7 @@ export default function ZoneSlot({
             className={`pointer-events-none absolute flex items-center justify-center text-center type-secondary text-text-muted ${hidden > 0 ? "card-corner border-2 border-dashed border-border-strong bg-surface-base/60" : ""}`}
             style={{
                 left,
+                transition: `left ${SLOT_SPRING.cssDuration} ${SLOT_SPRING.cssEasing}`,
                 top,
                 width,
                 height,

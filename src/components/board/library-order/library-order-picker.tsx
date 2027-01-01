@@ -31,7 +31,7 @@ import {
     type PickCategory,
 } from "@convex/gre/categorizedPick";
 import { SLOT_SPRING } from "~/lib/board-motion";
-import { Hand, Layers, Skull, Swords } from "lucide-react";
+import { Hand, Skull, Swords } from "lucide-react";
 import { activateTileOnKey } from "~/lib/card-tile-keyboard";
 import { cardDefName } from "~/lib/restricted-mana";
 import { useMinimizedChoice } from "~/hooks/useMinimizedChoice";
@@ -44,6 +44,7 @@ import {
 } from "~/lib/reorder-strip-width";
 import OrderCard from "./order-card";
 import DeckMock from "./deck-mock";
+import LibraryLayersIcon from "./library-layers-icon";
 import { useProtoVariant } from "~/components/ui/focused-choice-prototype/proto-store";
 import ZoneSlot from "~/components/ui/focused-choice-prototype/zone-slot";
 import {
@@ -60,7 +61,7 @@ import {
     fanScale,
     largeTileWidthAt,
 } from "./constants";
-import { computeLayout, insertionIndex, type Zone } from "./layout";
+import { insertionIndex, stripLayout, type Zone } from "./layout";
 import { useEdgeAutoScroll } from "./useEdgeAutoScroll";
 import FocusedChoice from "~/components/ui/focused-choice";
 import { focusedChoiceHeading } from "~/lib/focused-choice";
@@ -73,7 +74,12 @@ type ZoneMeta = {
     hint: string;
     /** Where its cards go, as the Done button says it. */
     words: string;
-    icon: "library" | "hand" | "graveyard" | "battlefield";
+    icon:
+        | "library-top"
+        | "library-bottom"
+        | "hand"
+        | "graveyard"
+        | "battlefield";
 };
 
 function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
@@ -82,9 +88,7 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
             ? Hand
             : meta.icon === "graveyard"
               ? Skull
-              : meta.icon === "battlefield"
-                ? Swords
-                : Layers;
+              : Swords;
     return (
         <div
             className={`flex items-center gap-2 rounded-sm border px-2 py-1 ${
@@ -93,7 +97,13 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
                     : "border-border-subtle bg-surface-elevated/40 text-text-muted"
             }`}
         >
-            <Icon className="h-4 w-4" />
+            {meta.icon === "library-top" || meta.icon === "library-bottom" ? (
+                <LibraryLayersIcon
+                    layer={meta.icon === "library-top" ? "top" : "bottom"}
+                />
+            ) : (
+                <Icon className="h-4 w-4" />
+            )}
             <div className="leading-tight">
                 <p className="type-label font-bold whitespace-nowrap">
                     {meta.title}
@@ -109,13 +119,13 @@ function ZoneLabel({ meta, accent }: { meta: ZoneMeta; accent: boolean }) {
 const META_LIBRARY_TOP: ZoneMeta = {
     title: "Top of library",
     hint: "1 is drawn first",
-    icon: "library",
+    icon: "library-top",
     words: "on top",
 };
 const META_LIBRARY_BOTTOM: ZoneMeta = {
     title: "Bottom of library",
     hint: "leftmost ends up deepest",
-    icon: "library",
+    icon: "library-bottom",
     words: "on the bottom",
 };
 const META_HAND: ZoneMeta = {
@@ -132,7 +142,7 @@ const META_HAND: ZoneMeta = {
 const META_LIBRARY_TOP_KEEP: ZoneMeta = {
     title: "Top of library",
     hint: "cards you keep",
-    icon: "library",
+    icon: "library-top",
     words: "on top",
 };
 /** `keepTo: "battlefield"` chrome (issue #3249, Aang, at the Crossroads) — the
@@ -179,22 +189,25 @@ function largeStripCardWidth(
     viewportH: number
 ): number | null {
     if (libraryStripShrinksAt(viewportW) || viewportH <= 500) return null;
-    const widthOf = (second: number, w: number) =>
-        computeLayout(
-            second,
-            count - second,
-            zones.hasSecond,
-            zones.detached,
-            zones.detachRight,
-            w
-        ).stripW;
     return fitTileWidth({
-        stripWidthAt: (w) => Math.max(widthOf(0, w), widthOf(count, w)),
+        stripWidthAt: (w) =>
+            stripLayout(
+                count,
+                0,
+                count,
+                zones.hasSecond,
+                zones.detached,
+                zones.detachRight,
+                w
+            ).stripW,
         naturalTileW: largeTileWidthAt(viewportW, viewportH),
         minTileW: CARD_W,
         availableWidth: viewportW - 120,
     });
 }
+
+/** The library, the labels and the zone boxes move as the cards do. */
+const SLIDE = `left ${SLOT_SPRING.cssDuration} ${SLOT_SPRING.cssEasing}, width ${SLOT_SPRING.cssDuration} ${SLOT_SPRING.cssEasing}`;
 
 export type LookedAtCard = { instanceId: string; defId: string };
 
@@ -472,7 +485,8 @@ export default function LibraryOrderPicker({
                 ? naturalCardW
                 : fitTileWidth({
                       stripWidthAt: (w) =>
-                          computeLayout(
+                          stripLayout(
+                              count,
                               second.length,
                               top.length,
                               hasSecond,
@@ -485,6 +499,7 @@ export default function LibraryOrderPicker({
                       availableWidth: viewportW - FOCUSED_CHOICE_PHONE_CHROME_X,
                   }),
         [
+            count,
             second.length,
             top.length,
             hasSecond,
@@ -501,7 +516,8 @@ export default function LibraryOrderPicker({
     // ---- Live drop resolution (pure; recomputed each render while dragging) ----
     const view = useMemo(() => {
         if (!drag) {
-            const layout = computeLayout(
+            const layout = stripLayout(
+                count,
                 second.length,
                 top.length,
                 hasSecond,
@@ -530,7 +546,8 @@ export default function LibraryOrderPicker({
         const top0 = top.filter((id) => id !== drag.id);
         const second0 = second.filter((id) => id !== drag.id);
 
-        const hit = computeLayout(
+        const hit = stripLayout(
+            count,
             second0.length,
             top0.length,
             hasSecond,
@@ -572,8 +589,17 @@ export default function LibraryOrderPicker({
             destZone = "second";
         }
         const destArr = destZone === "second" ? second0 : top0;
+        const layout = stripLayout(
+            count,
+            second0.length + (destZone === "second" ? 1 : 0),
+            top0.length + (destZone === "top" ? 1 : 0),
+            hasSecond,
+            detached,
+            detachRight,
+            cardW
+        );
         const dropIndex = insertionIndex(
-            hit,
+            layout,
             destZone,
             destArr.length,
             drag.pointerX
@@ -587,14 +613,6 @@ export default function LibraryOrderPicker({
             drag.id
         );
 
-        const layout = computeLayout(
-            nextSecond.length,
-            nextTop.length,
-            hasSecond,
-            detached,
-            detachRight,
-            cardW
-        );
         const place = new Map<string, { x: number; z: number }>();
         nextSecond.forEach((id, i) =>
             place.set(id, { x: layout.center("second", i), z: 10 + i })
@@ -628,6 +646,7 @@ export default function LibraryOrderPicker({
         topCap,
         eligibleIds,
         categories,
+        count,
         cardW,
     ]);
 
@@ -638,7 +657,8 @@ export default function LibraryOrderPicker({
             dragEndedRef.current = false;
             const zone = top.includes(id) ? "top" : "second";
             const idx = (zone === "top" ? top : second).indexOf(id);
-            const layout = computeLayout(
+            const layout = stripLayout(
+                count,
                 second.length,
                 top.length,
                 hasSecond,
@@ -663,6 +683,7 @@ export default function LibraryOrderPicker({
             hasSecond,
             detached,
             detachRight,
+            count,
             cardW,
             localX,
             submitting,
@@ -930,6 +951,7 @@ export default function LibraryOrderPicker({
                                     <div
                                         className="absolute bottom-0"
                                         style={{
+                                            transition: SLIDE,
                                             left: view.layout.secondStart,
                                         }}
                                     >
@@ -942,6 +964,7 @@ export default function LibraryOrderPicker({
                                 <div
                                     className="absolute bottom-0"
                                     style={{
+                                        transition: SLIDE,
                                         left:
                                             view.layout.topStart +
                                             (detachRight
@@ -961,6 +984,7 @@ export default function LibraryOrderPicker({
                             <div
                                 className="absolute rounded-xl border-2 border-dashed border-secondary-accent/60 bg-secondary-accent/5"
                                 style={{
+                                    transition: SLIDE,
                                     left: view.layout.secondStart - 10,
                                     top: LIFT - 6,
                                     width: view.layout.secondSlotW + 20,
@@ -976,6 +1000,7 @@ export default function LibraryOrderPicker({
                             <div
                                 className="absolute rounded-xl border border-accent/60 bg-accent-soft/10"
                                 style={{
+                                    transition: SLIDE,
                                     left: view.layout.topStart - 10,
                                     top: LIFT - 6,
                                     width:
@@ -1024,6 +1049,7 @@ export default function LibraryOrderPicker({
                             <div
                                 className="absolute"
                                 style={{
+                                    transition: SLIDE,
                                     left: view.layout.libStart,
                                     top: LIFT,
                                     width: deckWidthFor(cardW),

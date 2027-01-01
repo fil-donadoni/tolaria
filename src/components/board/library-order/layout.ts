@@ -87,6 +87,41 @@ export function computeLayout(
     };
 }
 
+/** Room beside the strip: a detached zone's box, or the grown dragged card. */
+const EDGE_DETACHED = 12;
+const EDGE = 4;
+
+/** `computeLayout` inside a box as wide as the WIDEST split of `total` cards,
+ *  its content centred. The box never resizes while a card changes zone, so it
+ *  never jumps under the pointer nor overflows while its cards still travel
+ *  (issue #15260). */
+export function stripLayout(
+    total: number,
+    secondCount: number,
+    topCount: number,
+    hasSecond: boolean,
+    detached: boolean,
+    detachRight: boolean,
+    cardW: number
+): StripLayout {
+    const at = (second: number, top: number) =>
+        computeLayout(second, top, hasSecond, detached, detachRight, cardW);
+    const content = at(secondCount, topCount);
+    const stripW =
+        at(0, total).stripW +
+        2 * (detached || detachRight ? EDGE_DETACHED : EDGE);
+    const inset = (stripW - content.stripW) / 2;
+    return {
+        ...content,
+        libCenter: content.libCenter + inset,
+        libStart: content.libStart + inset,
+        topStart: content.topStart + inset,
+        secondStart: content.secondStart + inset,
+        stripW,
+        center: (zone, index) => content.center(zone, index) + inset,
+    };
+}
+
 /** Count how many resting slot centers sit left of the pointer → insertion index
  *  for a card dropped at `pointerX` into a zone of `count` cards. */
 export function insertionIndex(

@@ -11,6 +11,7 @@ import type {
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { PendingChoiceBufferContext } from "~/hooks/usePendingChoiceBuffer";
+import { reconcileHandOrder } from "~/lib/board-layout";
 import { handSizeAfterNextMulligan } from "~/lib/opening-hand";
 import {
     isZonePickConfirmEnabled,
@@ -73,9 +74,21 @@ export default function MulliganPrompt({
     const viewerMulls = viewerIdx >= 0 ? mulligan.mulligansTaken[viewerIdx] : 0;
     const opponentIdx = allPlayers.findIndex((p) => p.id !== viewerId);
     const opponent = allPlayers[opponentIdx];
-    const cards = (allPlayers[viewerIdx]?.hand ?? []).filter(
+    const serverCards = (allPlayers[viewerIdx]?.hand ?? []).filter(
         (c): c is CardInstance => c !== null
     );
+    // The player's own sorting of this hand; a new hand starts unsorted.
+    const [sorted, setSorted] = useState({
+        hand: viewerMulls,
+        order: NO_PICKS,
+    });
+    const byId = new Map(serverCards.map((c) => [c.id, c]));
+    const cards = reconcileHandOrder(
+        sorted.hand === viewerMulls ? sorted.order : NO_PICKS,
+        serverCards.map((c) => c.id)
+    ).map((id) => byId.get(id)!);
+    const sortHand = (order: string[]) =>
+        setSorted({ hand: viewerMulls, order });
 
     const head = pendingChoices[0];
     const bottomChoice =
@@ -146,6 +159,7 @@ export default function MulliganPrompt({
                             : cards.filter((c) => !lastPick.includes(c.id))
                     }
                     picked={picked}
+                    onSort={sortHand}
                     onToggle={(id) => {
                         if (picked.includes(id) || picked.length < max)
                             buffer.toggle(id);
@@ -157,7 +171,7 @@ export default function MulliganPrompt({
     const hand = (
         <>
             {status}
-            <OpeningHandCards cards={cards} />
+            <OpeningHandCards cards={cards} onSort={sortHand} />
         </>
     );
     if (isDeclarer) {
