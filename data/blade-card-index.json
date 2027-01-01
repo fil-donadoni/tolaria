@@ -334,6 +334,13 @@
             "needsSetup": false
         }
     ],
+    "Desperate Ritual": [
+        {
+            "label": "ritual chain: casts a ritual when two of them pay for the six-drop in hand (issue #14515)",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
     "Disenchant": [
         {
             "label": "cost-modifier pricing: Disenchant takes the Trinisphere taxing the bot's hand of one-drops, not the 2-MV artifact (issue #5363)",
@@ -448,6 +455,13 @@
         },
         {
             "label": "remade library: casts Doomsday when the pile wins this turn",
+            "tier": "must",
+            "needsSetup": false
+        }
+    ],
+    "Dust to Dust": [
+        {
+            "label": "removal: Dust to Dust exiles the opponent's two artifact creatures",
             "tier": "must",
             "needsSetup": false
         }
@@ -1617,6 +1631,18 @@
             "label": "lethal reach: the full report board blocks every attacker into an on-board Pyrite Spellbomb",
             "tier": "must",
             "needsSetup": true
+        }
+    ],
+    "Seething Song": [
+        {
+            "label": "ritual chain: casts a ritual when two of them pay for the six-drop in hand (issue #14515)",
+            "tier": "must",
+            "needsSetup": false
+        },
+        {
+            "label": "ritual: casts Seething Song when only its mana pays for the five-drop in hand (issue #14515)",
+            "tier": "must",
+            "needsSetup": false
         }
     ],
     "Seized from Slumber": [

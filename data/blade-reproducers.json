@@ -7317,6 +7317,44 @@
         "landCount": 0,
         "libraryCount": 20
     },
+    "removal: Dust to Dust exiles the opponent's two artifact creatures": {
+        "cards": [
+            {
+                "name": "Dust to Dust",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Plains",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            },
+            {
+                "name": "Juggernaut",
+                "owner": "opp",
+                "zone": "battlefield"
+            },
+            {
+                "name": "Su-Chi",
+                "owner": "opp",
+                "zone": "battlefield"
+            }
+        ],
+        "phase": "PRECOMBAT_MAIN",
+        "activePlayer": "me",
+        "priority": "me",
+        "turn": 6,
+        "landsPlayed": {
+            "me": 1
+        },
+        "landCount": 0,
+        "libraryCount": 20,
+        "life": {
+            "me": 10,
+            "opp": 20
+        }
+    },
     "removal: Shatter takes the tapped board wipe before it can untap": {
         "cards": [
             {
@@ -7738,6 +7776,59 @@
     },
     "return-cost mana float: a Lair's trigger with no spender resolves untouched (#12210)": null,
     "return-cost mana float: the land a Lair's trigger returns taps first to fund a two-drop (#12210)": null,
+    "ritual chain: casts a ritual when two of them pay for the six-drop in hand (issue #14515)": {
+        "cards": [
+            {
+                "name": "Desperate Ritual",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Seething Song",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Shivan Dragon",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20
+    },
+    "ritual: casts Seething Song when only its mana pays for the five-drop in hand (issue #14515)": {
+        "cards": [
+            {
+                "name": "Seething Song",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Fire Elemental",
+                "owner": "me",
+                "zone": "hand"
+            },
+            {
+                "name": "Mountain",
+                "owner": "me",
+                "zone": "battlefield",
+                "count": 3
+            }
+        ],
+        "phase": "POSTCOMBAT_MAIN",
+        "turn": 5,
+        "landCount": 0,
+        "libraryCount": 20
+    },
     "ritual: Pyretic Ritual makes the mana for the spell it enables": {
         "phase": "PRECOMBAT_MAIN",
         "turn": 4,
