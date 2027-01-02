@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
 import { getCardByName } from "../../../cards";
 import type { ScenarioCard } from "../../../debugScenarioSpec";
 import { dslLatentPiecesById } from "../../cardValue";
+import { creatureValueRaw } from "../../creatureBody";
 import { cardValue, handLatentLens } from "../../evaluate";
+import { getEffectivePT } from "../../layers";
 import { buildStateFromScenario } from "../../scenarioBuilder";
 import { buildBladeBaseState } from "../blade/baseState";
 import { SAC_SELF_COST } from "../opValuers";
@@ -17,9 +19,15 @@ const CARD = "Accursed Centaur";
 
 /** The Centaur in the holder's hand beside `board` (the holder's own
  *  battlefield creatures, two Swamps under them), read the way the hand term
- *  reads it: its ETB Ability's reading and its whole worth. */
-function centaurInHand(board: readonly string[]): {
+ *  reads it: its ETB Ability's reading, its undiscounted body and its whole
+ *  worth, the body at `creatureDiscount` when one is given (else the
+ *  committed vector's). */
+function centaurInHand(
+    board: readonly string[],
+    creatureDiscount?: number
+): {
     etb: number;
+    rawBody: number;
     worth: number;
 } {
     const base = buildBladeBaseState();
@@ -43,9 +51,18 @@ function centaurInHand(board: readonly string[]): {
         .find((p) => p.id === holderId)!
         .hand.find((c) => c.card.id === cardId)!;
     const lens = handLatentLens(state, holderId, card);
+    const pt = getEffectivePT(state, card);
     return {
         etb: dslLatentPiecesById(cardId, lens).dslAbilityValue ?? 0,
-        worth: cardValue(state, card, lens),
+        rawBody: creatureValueRaw(pt.power, pt.toughness, card.staticAbilities),
+        worth: cardValue(
+            state,
+            card,
+            lens,
+            undefined,
+            undefined,
+            creatureDiscount
+        ),
     };
 }
 
@@ -71,9 +88,14 @@ describe("ETB own-sacrifice priced off the board the card enters (CR 603.6a, CR 
         expect(centaurInHand(["Serra Angel"]).etb).toBe(newcomer);
     });
 
+    // Whether the lone Centaur's cast is a net loss hangs on the fitted
+    // `latentCreatureDiscount`: the newcomer's realised loss beats its
+    // discounted hand body only below a share a refit can cross. The body is
+    // read at a pinned share, and the net loss is asserted before the floor.
     it("a cast that costs more than it brings leaves the card worth nothing in hand, never less", () => {
-        const { etb, worth } = centaurInHand([]);
-        expect(etb).toBeLessThan(0);
+        const discount = 0.5;
+        const { etb, rawBody, worth } = centaurInHand([], discount);
+        expect(etb + discount * rawBody).toBeLessThan(0);
         expect(worth).toBe(0);
     });
 });
