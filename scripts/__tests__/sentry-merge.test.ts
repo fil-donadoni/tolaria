@@ -1,7 +1,7 @@
 // `bun run sentry:merge` (issue #15700): the Sentry MCP finds duplicate issues
 // and cannot merge them; this is the one write it lacks.
 import { describe, expect, it, vi } from "vitest";
-import { mergeSentryIssues, parseMergeArgs } from "../sentry-merge";
+import { mergeSentryIssues, parseMergeArgs, readToken } from "../sentry-merge";
 
 const TOKEN = "secret-token";
 
@@ -54,6 +54,19 @@ describe("parseMergeArgs", () => {
         expect(
             parseMergeArgs(["TOLARIA-1", "TOLARIA-2", "--force"])
         ).toHaveProperty("error");
+    });
+});
+
+describe("readToken", () => {
+    it("trims a token, and refuses a malformed one without quoting it", () => {
+        expect(readToken(` ${TOKEN}\n`)).toEqual({ token: TOKEN });
+        expect(readToken(undefined)).toHaveProperty("error");
+        // `fetch` quotes the whole header when a character is not allowed.
+        for (const bad of ["sec\nret", "secrèt", "sec ret"]) {
+            const r = readToken(bad);
+            expect(r).toHaveProperty("error");
+            expect(JSON.stringify(r)).not.toContain("sec");
+        }
     });
 });
 

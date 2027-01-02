@@ -208,7 +208,7 @@ gh workflow run release.yml --ref staging -f pick=<sha> -f dry_run=false   # shi
 2. If it sits directly on the released content, the release branch
    fast-forwards to it.
 3. Otherwise it is cherry-picked onto the release tip in a throwaway worktree,
-   and `check:ts` runs there: no gate saw the fix without the commits it
+   and the gate's product type check runs there: no gate saw the fix without the commits it
    landed on. No test runs.
 4. One `git push --atomic` moves both branches: the release branch to the
    pick, the base branch to a merge commit with an unchanged tree. That merge
@@ -216,9 +216,10 @@ gh workflow run release.yml --ref staging -f pick=<sha> -f dry_run=false   # shi
 5. The deploy wait and the checks of an ordinary release follow.
 
 It refuses, with nothing pushed, a commit that conflicts, does not compile
-alone, is already released or is not on the base. It cannot see a fix that
-needs derived data (`data/catalogue/*`) written by a later commit: release the
-whole base for a grammar or card change.
+alone, is already released or is not on the base. A regenerated file
+(`.gitattributes`, `merge=regenerated`) changed on both sides counts as a
+conflict. It cannot see a fix that needs derived data (`data/catalogue/*`)
+written by a later commit: release the whole base for a grammar or card change.
 
 ### The production build
 

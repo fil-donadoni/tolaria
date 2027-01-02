@@ -122,6 +122,20 @@ describe("releasePick", () => {
         expect([remote("prod"), remote("base")]).toEqual(before);
     });
 
+    it("refuses when both sides changed a regenerated file, whose merge driver would drop the pick's half", () => {
+        // `.gitattributes` `merge=regenerated`: the driver keeps one side and
+        // reports success, for a later step that a release never runs.
+        git("config", "merge.regenerated.driver", "true");
+        land(".gitattributes", "gen.txt merge=regenerated\n");
+        land("gen.txt", "g0\n");
+        git("push", "-q", "origin", "base:prod");
+        land("gen.txt", "unreleased\n");
+        const fix = land("gen.txt", "fix\n");
+        const before = [remote("prod"), remote("base")];
+        expect(() => pick(fix)).toThrow(/conflicts.*gen\.txt/);
+        expect([remote("prod"), remote("base")]).toEqual(before);
+    });
+
     it("refuses when the check on the picked tree fails, and pushes nothing", () => {
         land("a.txt", "unreleased\n");
         const fix = land("b.txt", "fixed\n");

@@ -39,6 +39,23 @@ export function parseMergeArgs(
     return { ids, dryRun: argv.includes("--dry-run") };
 }
 
+/** The token from the environment, or why not. A malformed one is refused here:
+ *  `fetch` would quote the whole header in its error. */
+export function readToken(
+    raw: string | undefined
+): { token: string } | { error: string } {
+    const token = raw?.trim() ?? "";
+    if (token === "")
+        return {
+            error: "SENTRY_AUTH_TOKEN is not set — add a Sentry token with the event:write scope to .env.local",
+        };
+    if (!/^[\x21-\x7e]+$/.test(token))
+        return {
+            error: "SENTRY_AUTH_TOKEN holds a space, a line break or a non-ASCII character",
+        };
+    return { token };
+}
+
 export interface MergeResult {
     /** The issue that survives; null on a dry run (Sentry chooses it). */
     parent: string | null;
@@ -126,17 +143,15 @@ async function main(): Promise<void> {
         );
         process.exit(2);
     }
-    const token = process.env.SENTRY_AUTH_TOKEN?.trim();
-    if (!token) {
-        console.error(
-            "sentry:merge: SENTRY_AUTH_TOKEN is not set — add a Sentry token with the event:write scope to .env.local"
-        );
+    const auth = readToken(process.env.SENTRY_AUTH_TOKEN);
+    if ("error" in auth) {
+        console.error(`sentry:merge: ${auth.error}`);
         process.exit(2);
     }
     try {
         const r = await mergeSentryIssues({
             ...args,
-            token,
+            token: auth.token,
             org: process.env.SENTRY_ORG,
         });
         console.log(

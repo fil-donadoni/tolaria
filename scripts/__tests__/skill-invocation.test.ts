@@ -33,6 +33,7 @@ const USER_INVOKED_ONLY = [
     "next-ticket",
     "profile-census",
     "retro",
+    "sentry",
     "triage",
 ];
 

@@ -35,8 +35,9 @@ import {
     ORIGIN_BASE,
     RELEASE_BRANCH,
 } from "./lib/branches";
+import { PRODUCT_TSCONFIGS } from "./lib/gate-plan";
 import { gh } from "./lib/gh";
-import { releasePick } from "./lib/release-pick";
+import { PickRefusal, releasePick } from "./lib/release-pick";
 import {
     readCommitStatuses,
     settleDeploy,
@@ -231,15 +232,18 @@ function git(args: string[], cwd: string): string {
 
 /**
  * The type check of a picked tree: no gate saw the fix without the commits it
- * landed on top of. Null = it compiles.
+ * landed on top of. The gate's own product projects: a test file may be red on
+ * the release branch already, and it does not ship. Null = it compiles.
  */
 function typecheckPick(dir: string): string | null {
-    for (const script of ["worktree:init", "check:ts"]) {
-        const r = spawnSync("bun", ["run", script], {
-            cwd: dir,
-            stdio: "inherit",
-        });
-        if (r.status !== 0) return `\`bun run ${script}\` failed on it`;
+    const steps = [
+        ["bun", "run", "worktree:init"],
+        ["bun", "run", "tsc", "-b", ...PRODUCT_TSCONFIGS],
+    ];
+    for (const [cmd, ...args] of steps) {
+        const r = spawnSync(cmd, args, { cwd: dir, stdio: "inherit" });
+        if (r.status !== 0)
+            return `\`${[cmd, ...args].join(" ")}\` failed on it`;
     }
     return null;
 }
@@ -311,7 +315,9 @@ async function main(): Promise<void> {
             });
         } catch (err) {
             console.error(
-                `release: nothing pushed — ${(err as Error).message}`
+                err instanceof PickRefusal
+                    ? `release: nothing pushed — ${err.message}`
+                    : `release: the pick failed, read both branches before a retry — ${(err as Error).message}`
             );
             process.exit(1);
         }

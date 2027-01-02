@@ -51,8 +51,9 @@ gh workflow run release.yml --ref staging -f pick=<merge sha> -f dry_run=true   
 gh workflow run release.yml --ref staging -f pick=<merge sha> -f dry_run=false  # ship it
 ```
 
-Take the run id from `gh run list --workflow release.yml --limit 1`, follow it
-with `gh run watch <id> --exit-status`, and read its log: the green tick of a
+Take the run id from `gh run list --workflow release.yml --json
+databaseId,createdAt,status`: the one created after your dispatch, which takes
+some seconds to appear (another session may be releasing too). Follow it with `gh run watch <id> --exit-status`, and read its log: the green tick of a
 dry run ships nothing. What a pick does:
 `docs/guides/land-and-release.md` § Releasing one fix alone.
 

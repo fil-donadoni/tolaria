@@ -40,7 +40,12 @@ function tryGit(
     args: string[],
     cwd: string
 ): { ok: boolean; out: string; err: string } {
-    const r = spawnSync("git", args, { encoding: "utf8", cwd });
+    const r = spawnSync("git", args, {
+        encoding: "utf8",
+        cwd,
+        // The messages read here are git's English ones.
+        env: { ...process.env, LC_ALL: "C" },
+    });
     return {
         ok: r.status === 0,
         out: (r.stdout ?? "").trim(),
@@ -54,16 +59,26 @@ function git(args: string[], cwd: string): string {
     return r.out;
 }
 
-/** Cherry-picks `sha` in `dir` (at the release tip); returns the new commit. */
+/**
+ * Cherry-picks `sha` in `dir` (at the release tip); returns the new commit.
+ *
+ * The `regenerated` merge driver (`.gitattributes`) is switched to one that
+ * always fails: the real one keeps one side, reports success and leaves the
+ * file to a regeneration step a release never runs, so the pick would ship
+ * without its half of that file. Failing makes it the conflict it is.
+ */
 function cherryPick(sha: string, dir: string, release: string): string {
-    const r = tryGit(["cherry-pick", "-x", sha], dir);
+    const r = tryGit(
+        ["-c", "merge.regenerated.driver=false", "cherry-pick", "-x", sha],
+        dir
+    );
     if (r.ok) return git(["rev-parse", "HEAD"], dir);
     const conflicts = git(["diff", "--name-only", "--diff-filter=U"], dir);
     if (conflicts !== "")
         throw new PickRefusal(
             `${sha.slice(0, 8)} conflicts with ${release} in ${conflicts.split("\n").join(", ")}: it needs commits that are not released yet`
         );
-    if (git(["status", "--porcelain"], dir) === "")
+    if (/is now empty/.test(`${r.out}\n${r.err}`))
         throw new PickRefusal(
             `the change of ${sha.slice(0, 8)} is already on ${release}`
         );
@@ -139,7 +154,11 @@ export function releasePick(o: PickOptions): string {
         return picked;
     } finally {
         tryGit(["worktree", "remove", "--force", dir], cwd);
-        rmSync(tmp, { recursive: true, force: true });
+        try {
+            rmSync(tmp, { recursive: true, force: true });
+        } catch {
+            log(`left behind: ${tmp}`);
+        }
         tryGit(["worktree", "prune"], cwd);
     }
 
@@ -151,6 +170,8 @@ export function releasePick(o: PickOptions): string {
         let refusal = "";
         for (let attempt = 1; attempt <= PUSH_ATTEMPTS; attempt++) {
             const now = tips();
+            // A push whose answer was lost may still have landed.
+            if (now.releaseTip === picked) return;
             const reconciled = git(
                 [
                     "commit-tree",

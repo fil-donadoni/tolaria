@@ -1,6 +1,6 @@
 ---
 name: sentry
-description: "Sentry, end to end. With an issue ID: find the cause, fix, release that fix alone, check production, resolve. Without: triage every open issue and merge duplicates."
+description: "With a Sentry issue ID: fix, release that fix alone, check production, resolve. Without: report open issues, merge duplicates."
 argument-hint: "[TOLARIA-XX | issue URL]"
 disable-model-invocation: true
 ---
