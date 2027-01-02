@@ -433,14 +433,15 @@ a wrong move is red), 329 of the 668 originals were red on the store alone
 ## The lessons read again (issue #15495)
 
 > **Dated:** 2027-01-02, Rome, at `9fd505b095`, catalogue `8301ad6409ec77e8`.
-> Readers: Opus 5.5 and Opus 5.6, effort high, on every board; Astra 6.2 and
-> 6.3 on the contested ones. Boards, answers and the outcome of each lesson are
+> Readers: Opus 5.5 and Opus 5.6, effort high, on every position; Astra 6.2 and
+> 6.3 on the contested ones. Positions, answers and the outcome of each lesson are
 > private (`rules/reread-15495/` in the Playbook repository).
 
 The `must` tier was reviewed entry by entry (issue #13714) after the lessons
-were written. So the 574 lessons in the store (the twenty rules here and the
-two of issue #13919) were read again against it, blind: the board and the
-legal moves, never the move the lesson marks. The decision rule was written
+were written. So the 574 lessons in the store (the admitted Parallel
+Scenarios of the twenty rules here and of the two of issue #13919) were read
+again against it, blind: the position and the legal moves, never the move the
+lesson marks. The decision rule was written
 before any answer was opened. A lesson stands with at most one reader of four
 against it; with three or four it is corrected or removed; two and two goes to
 the owner.
@@ -453,7 +454,7 @@ the owner.
 | 04 | 13 | 0 | 0 |
 | 05 | 16 | 11 | 0 |
 | 06 | 7 | 9 | 6 |
-| 07 | 5 | 24 | 0 |
+| 07 | 3 | 26 | 0 |
 | 08 | 17 | 14 | 1 |
 | 09 | 22 | 5 | 0 |
 | 10 | 9 | 20 | 0 |
@@ -469,35 +470,39 @@ the owner.
 | 20 | 0 | 27 | 0 |
 | floor 01, cashed in before it goes | 20 | 25 | 0 |
 | floor 02, strongest hasty legend | 33 | 1 | 1 |
-| **All 574** | **308** | **236** | **30** |
+| **All 574** | **306** | **238** | **30** |
 
 **What was wrong.**
 
-- **The main phase, 138 lessons.** With no attack to make, the board accepted a
+- **The main phase, 128 lessons.** With no attack to make, the position accepted a
   cast in the first main phase and marked passing wrong, which the second main
-  phase contradicts (ADR 0020, amendment). Those boards moved to the second
+  phase contradicts (ADR 0020, amendment). Those positions moved to the second
   main phase.
 - **A move marked right that nobody defends, 126 lessons** (42 of them also in
   the line above). The fit raises every right move alike, so each such mark
-  taught an error. The mark is gone, the board stays.
-- **An instant spent on the seat's own turn, 13 lessons.** Where waiting gives
-  nothing up, the board moved to the opponent's turn: beginning of combat when
-  an attack trigger has to be stopped, attackers declared otherwise. The owner
-  ruled it on a contested board; each lesson of that shape was then judged by
-  itself, and those where waiting does cost something stand.
-- **A board where every move loses, 1 lesson**: board corrected by the owner.
+  taught an error. The mark is gone, the position stays.
+- **An instant spent on the seat's own turn, 24 lessons.** Where waiting gives
+  nothing up, the position moved to the opponent's turn: beginning of combat when
+  an attack trigger has to be stopped, attackers declared otherwise, the end
+  step for a creature that stays home. An instant edict is one of these: it can
+  answer a second creature on the stack. The owner ruled it on a contested
+  position; each lesson of that shape was then judged by itself, and those where
+  waiting does cost something stand.
+- **A position that did not show the rule, 2 lessons**, both corrected on the
+  owner's word: one where every move lost, one that spent a double edict on a
+  lone creature not worth two.
 - **Removed, 30**: the 19 of the colour-denial rule, whose origin has no
   certain answer and left the tier, and 11 whose readers agree on a move that
   contradicts the rule taught.
 
-**How contested they were.** Of the 555 boards read, 533 had no reader against
-the lesson. Every corrected board was read again blind by both Opus.
+**How contested they were.** Of the 555 positions read, 533 had no reader against
+the lesson. Every changed position was read again blind by both Opus.
 
 **What this says about the December check.** One judge and a sample of 30 ruled
 by the owner found one lesson in doubt; a second reader and a comparison in
 both directions (is every move marked right defended by somebody?) changed or
-removed 266 of 574. An error of the board, like the wrong main phase, is one a
-judge shown that board has no reason to report.
+removed 268 of 574. An error of the position, like the wrong main phase, is one a
+judge shown that position has no reason to report.
 
 **The store.** A new file holds 544 lessons and the other 10,509 entries
 unchanged; the store of 2026-12-28 is untouched. Nine origins were renamed to
