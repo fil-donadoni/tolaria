@@ -13,6 +13,7 @@ import {
 import { projectPublicState } from "@convex/gameProjections";
 import type { GameState } from "@convex/gre/state";
 import type { Player } from "~/types/game";
+import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 
 const submitted: unknown[] = [];
 vi.mock("convex/react", () => ({
@@ -109,5 +110,23 @@ describe("ExileCostDialog — collect evidence mode (CR 701.59a)", () => {
             />
         );
         expect(screen.queryAllByTestId("card-image")).toHaveLength(0);
+    });
+    it("sizes each graveyard card to a fixed tile, never a stretched grid column (issue #15666)", () => {
+        // A grid column of a wide dialog grows past the 336px a 672w
+        // rendition fills at DPR 2 (the `cardsSoft` Floor reds).
+        const { choice, allPlayers } = projected([
+            ["Grizzly Bears", "bears"],
+            ["Lightning Bolt", "bolt"],
+        ]);
+        render(
+            <ExileCostDialog
+                choice={choice}
+                allPlayers={allPlayers}
+                gameId={"g" as never}
+                playerId="p1"
+            />
+        );
+        const tile = screen.getByRole("button", { name: /Grizzly Bears/ });
+        expect(tile.className).toContain(PILE_GRID_TILE_W);
     });
 });
