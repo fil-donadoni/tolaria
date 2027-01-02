@@ -60,7 +60,8 @@ type PrintedFace = Pick<
 
 /** The faces `def` can also be played as or become, which its own Oracle text
  *  leaves out: the back of a two-faced card (CR 712.1) and the spell inset in
- *  its text box (CR 716.2). A split card's text already holds both halves. */
+ *  its text box, an Adventure, an Omen or a prepare spell alike
+ *  (CR 716.2 / 721.2 / 723.2). A split card's text already holds both halves. */
 function otherFacesOf(
     def: CardDefinition
 ): { kind: string; face: PrintedFace }[] {

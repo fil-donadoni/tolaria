@@ -578,6 +578,9 @@ origin (`parallel.origin`, `registry:<label>`), carries the rule and the
 judge's reasoning, and enters the store through `playbook:export --store`,
 where it passes the [separability gate](playbook-export.md) like any entry.
 
+**A decklist is a whole decklist.** The judge is shown the library at what is
+left of the list, so a partial `deckKnowledge` needs a stated `libraryCount`.
+
 **The originals stay out.** Once the store holds a Parallel Scenario,
 `playbook:export` writes no `must`-tier entry and no entry of any source
 standing on a `must` position or a variant of one: every original is held
