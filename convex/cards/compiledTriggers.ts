@@ -2120,6 +2120,10 @@ export function boardConditionHolds(
             : parts.some(Boolean);
     }
     if (condition.kind !== "controls") return undefined;
+    // CR 614.12a — that player is chosen before the source enters, by a
+    // replacement this board has not applied: the count is not read here.
+    if ("player" in condition && condition.player === "chosen-player")
+        return undefined;
     return conditionHolds(condition, undefined as never, self, state, "");
 }
 
