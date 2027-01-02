@@ -30,6 +30,7 @@ import type {
     EffectRef,
     PermanentView,
     TargetRequirement,
+    TriggerCondition,
 } from "../../cards/types";
 import type { GameState } from "../state";
 import type { Feature } from "./featureBasis";
@@ -216,6 +217,13 @@ export interface LatentLens {
      *  keeps the context-free reading. Present only on a lens attached to a
      *  real board for a card in hand. */
     predicateHolds?(predicate: EffectPredicate): boolean | undefined;
+    /** Whether the CR 603.4 intervening-if of the held card's OWN enters
+     *  ability holds as it enters (CR 603.6a), on this board with the card on
+     *  its caster's battlefield (`ai/heldPredicate.ts`): `false` prices the
+     *  ability at nothing, `undefined` — a condition the board cannot answer
+     *  — keeps the context-free reading. Present only on a lens attached to
+     *  a real board for a card in hand. */
+    entryConditionHolds?(condition: TriggerCondition): boolean | undefined;
     /** True once `victimUnits` or `sweepUnits` has ANSWERED at least one slot off a REAL
      *  board — i.e. this script's board-affecting worth is MEASURED, not
      *  assumed from a representative victim.

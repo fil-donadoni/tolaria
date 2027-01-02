@@ -2098,6 +2098,32 @@ function conditionHolds(
 }
 
 /**
+ * CR 603.4 — a condition read off the board alone, for a reader that has a
+ * board but no firing event (the Bot pricing a held card's enters ability on
+ * the board its cast leaves behind, `ai/heldPredicate.ts`). Only a `controls`
+ * count (or an `all-of` / `any-of` of them) is answered, by the same
+ * `conditionHolds` the engine checks; every other member may read the event
+ * and is `undefined`.
+ */
+export function boardConditionHolds(
+    condition: TriggerCondition,
+    self: PermanentView,
+    state: TriggerStateView
+): boolean | undefined {
+    if (condition.kind === "all-of" || condition.kind === "any-of") {
+        const parts = condition.conditions.map((part) =>
+            boardConditionHolds(part, self, state)
+        );
+        if (parts.some((part) => part === undefined)) return undefined;
+        return condition.kind === "all-of"
+            ? parts.every(Boolean)
+            : parts.some(Boolean);
+    }
+    if (condition.kind !== "controls") return undefined;
+    return conditionHolds(condition, undefined as never, self, state, "");
+}
+
+/**
  * CR 603.4 — the players a `controls` count reads: the ability's controller
  * (CR 109.5), each of their opponents (CR 102.2), the player the source chose
  * as it entered (CR 614.12a), or every player for `any-player` and
