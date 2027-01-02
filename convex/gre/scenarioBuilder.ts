@@ -3884,6 +3884,12 @@ export function buildStateFromScenario(
             p2.library.push(makeInstance(name, p2.id, "library"));
         }
     }
+    // CR 701.23a — a seat whose library is exactly its named entries: the
+    // library a lowered whole-library search looks at, so no filler basic and
+    // no base-deck card may sit in it beside them. Cleared here, after the
+    // filler seeding and before the placement loop appends the entries.
+    if (spec.namedLibrary?.me) p1.library = [];
+    if (spec.namedLibrary?.opp) p2.library = [];
 
     // CR 400.2 (issue #3452, PRD #3397) — cards a seat HOLDS whose identity is
     // unknown. The hand is a hidden zone, so a position captured from one
@@ -12081,8 +12087,13 @@ function reportPlayerStateResidue(
     }
 }
 
-/** The looked-at window of the open top-N look choice, as lowered. */
-type LookedAtWindow = { owner: "me" | "opp"; cards: ScenarioCard[] };
+/** The looked-at window of the open top-N look choice, as lowered. `whole`:
+ *  the window is the searched library itself (CR 701.23a). */
+type LookedAtWindow = {
+    owner: "me" | "opp";
+    cards: ScenarioCard[];
+    whole?: true;
+};
 
 /**
  * CR 401.2 / 608.2 — the cards the queue head's CHOOSER is looking at through
@@ -12111,6 +12122,9 @@ function lowerLookedAtWindow(
     const head = state.pendingChoices?.[0];
     if (!head) return undefined;
     const ownerId = head.zoneOwnerId ?? head.playerId;
+    if (isWholeLibrarySearch(head)) {
+        return lowerSearchedLibrary(state, head, ownerId, mySeatId, dropped);
+    }
     const count = openPeekTopCount(head, ownerId, head.playerId);
     if (count === 0) return undefined;
     const owner = ownerId === mySeatId ? "me" : "opp";
@@ -12150,6 +12164,58 @@ function lowerLookedAtWindow(
             zone: "library",
             position: index + 1,
         })),
+    };
+}
+
+/** CR 701.23a / 701.23f — an open search whose chooser looks at the WHOLE
+ *  library: not narrowed to the top cards, which is a top-N window. */
+function isWholeLibrarySearch(head: PendingChoice): boolean {
+    return (
+        head.kind === "search-library" &&
+        head.zone === "library" &&
+        head.searchTopCount === undefined
+    );
+}
+
+/**
+ * CR 701.23a — the library an open whole-library search looks at, lowered as
+ * named library cards under `namedLibrary`, so the rebuild's resumed search
+ * looks at the same cards and at no filler beside them. The searcher looks at
+ * every card of it, so naming them gives the deciding seat nothing it does not
+ * already see.
+ *
+ * Its ORDER stays hidden (CR 401.2): the entries are written sorted by name,
+ * never in live library order, so two positions that differ only in order
+ * lower to the same spec. All or nothing, like the top-N window: a library
+ * holding a card whose identity this state does not carry is not lowered,
+ * and says so.
+ */
+function lowerSearchedLibrary(
+    state: GameState,
+    head: PendingChoice,
+    ownerId: string,
+    mySeatId: string,
+    dropped: string[]
+): LookedAtWindow | undefined {
+    const owner = ownerId === mySeatId ? "me" : "opp";
+    const library = state.players.find((p) => p.id === ownerId)?.library ?? [];
+    if (
+        library.some(
+            (card) =>
+                (card.card as { id?: string }).id === PLACEHOLDER_CARD_ID ||
+                hidesIdentity(card)
+        )
+    ) {
+        dropped.push(
+            `${owner}'s searched library: the open ${head.kind} choice looks at ${library.length} card(s), some of whose identity this state does not carry; not lowered`
+        );
+        return undefined;
+    }
+    const names = library.map((card) => entryIdentity(card).name).sort();
+    return {
+        owner,
+        whole: true,
+        cards: names.map((name) => ({ name, owner, zone: "library" })),
     };
 }
 
@@ -12724,6 +12790,7 @@ export function specFromState(
     // looks at the same cards; the rest of the library stays out (CR 401.2).
     const window = lowerLookedAtWindow(state, opts.mySeatId, dropped);
     if (window) cards.push(...window.cards);
+    if (window?.whole) spec.namedLibrary = { [window.owner]: true };
 
     const entries2 = [
         ["me", me],
@@ -12787,9 +12854,11 @@ export function specFromState(
         if (p.library.length > 0) {
             const seen = window?.owner === label ? window.cards.length : 0;
             dropped.push(
-                seen > 0
-                    ? `${label}'s library: ${p.library.length} card(s) — the top ${seen}, the open choice's looked-at window, lowered by name; the rest's contents/order are out of scope for a scenario spec`
-                    : `${label}'s library: ${p.library.length} card(s) — library contents/order are out of scope for a scenario spec`
+                window?.owner === label && window.whole
+                    ? `${label}'s library: ${p.library.length} card(s) — the open search looks at all of them, lowered by name; their order is out of scope for a scenario spec`
+                    : seen > 0
+                      ? `${label}'s library: ${p.library.length} card(s) — the top ${seen}, the open choice's looked-at window, lowered by name; the rest's contents/order are out of scope for a scenario spec`
+                      : `${label}'s library: ${p.library.length} card(s) — library contents/order are out of scope for a scenario spec`
             );
         }
         reportPlayerStateResidue(label, p, dropped, notCaptured);

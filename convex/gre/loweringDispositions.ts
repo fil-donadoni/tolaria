@@ -111,7 +111,7 @@ const OUT_OF_SCOPE_GAME_OVER: LoweringDisposition = {
 const LIBRARY: LoweringDisposition = {
     kind: "inexpressible",
     outOfScope:
-        "library contents and order are hidden information a Scenario Spec does not carry (ADR 0189); only an open look's window is lowered, by name",
+        "library contents and order are hidden information a Scenario Spec does not carry (ADR 0189); only an open look's window, or the whole library an open search looks at, is lowered, by name",
     judgedAnyway:
         "every position has a library, and the Bot decides without seeing its order: the loss is a `dropped` note, never a refusal",
 };

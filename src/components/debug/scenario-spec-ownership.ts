@@ -155,6 +155,9 @@ export const SCENARIO_SPEC_FIELD_OWNER = {
     spellCounterImmunityThisTurn: "preserved",
     nextSpellCounterImmunityThisTurn: "preserved",
     playerProtectionFromEverything: "preserved",
+    // CR 701.23a — the seats whose library is exactly their named entries,
+    // set by a captured open search; a flag over the form's library cards.
+    namedLibrary: "preserved",
     playerRestrictions: "preserved",
     maxHandSizeOverride: "preserved",
     // CR 117.3c / 733.1a — how a seat asked the engine to act for it: the
