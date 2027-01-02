@@ -951,31 +951,39 @@ export function collectTriggers(
     // triggers. A `timing: "leaves-battlefield"` delayed trigger fires when its
     // watched instance leaves the battlefield ("when THAT creature leaves the
     // battlefield this turn, …"); `"leaves-battlefield-indefinite"` is the same
-    // firing condition with no turn bound (earthbend N — "when it dies or is
-    // exiled, return it to the battlefield tapped"), so it matches HERE
-    // identically and diverges only at the CLEANUP purge (phases.ts). Either
-    // way the departure is ANY zone change off the battlefield —
-    // `PERMANENT_LEFT` is emitted for dies AND exile, including a
-    // `graveyardDestinationFor` graveyard → exile redirect, exactly once per
-    // departure. Match each pending watch against the
-    // PERMANENT_LEFT ids in this same event batch, push the matched triggers
-    // onto the stack (as delayed-trigger StackItems, resolved through the
-    // inline-body path), and remove the fired instances from the pending list
-    // so they can't fire twice. recentlyLeft is the set of ids that just left.
+    // watch with no turn bound (earthbend N — "when it dies or is
+    // exiled, return it to the battlefield tapped"), and diverges at the
+    // CLEANUP purge (phases.ts) and in its destinations. The this-turn watch
+    // fires on ANY zone change off the battlefield. The indefinite one fires
+    // only on a departure to the graveyard or to exile (CR 701.66a "dies or
+    // is put into exile"; a `graveyardDestinationFor` redirect reads as the
+    // exile it became); a bounce or a tuck fires nothing and ENDS the watch,
+    // since the land that comes back is a new object (CR 400.7). Match each
+    // pending watch against the PERMANENT_LEFT ids in this same event batch,
+    // push the matched triggers onto the stack (as delayed-trigger
+    // StackItems, resolved through the inline-body path), and remove the
+    // fired instances from the pending list so they can't fire twice.
     if (state.delayedTriggers?.length && firingLeft.size > 0) {
         const remaining: DelayedTriggerInstance[] = [];
         const tList = state.delayedTriggers;
         for (let j = 0; j < tList.length; j++) {
             const t = tList[j];
-            const fires =
+            const departed =
                 (t.timing === "leaves-battlefield" ||
                     t.timing === "leaves-battlefield-indefinite") &&
                 t.watchInstanceId !== undefined &&
                 firingLeft.has(t.watchInstanceId);
-            if (fires) {
-                out.push(buildDelayedTriggerStackItem(state, t));
-            } else {
+            if (!departed) {
                 remaining.push(t);
+                continue;
+            }
+            const toZone = recentlyLeft.get(t.watchInstanceId!);
+            if (
+                t.timing === "leaves-battlefield" ||
+                toZone === "graveyard" ||
+                toZone === "exile"
+            ) {
+                out.push(buildDelayedTriggerStackItem(state, t));
             }
         }
         state.delayedTriggers = remaining.length > 0 ? remaining : undefined;

@@ -10108,9 +10108,10 @@ export type DelayedTriggerTiming =
      *  ("When it dies or is exiled, return it to the battlefield tapped.") has
      *  no turn bound at all; the purge encodes the "this turn" CLAUSE of the
      *  Kjeldoran-Guard wording (CR 514.2), not a general rule about
-     *  leave-watches. Fires on ANY departure (`PERMANENT_LEFT` is emitted for
-     *  every zone change off the battlefield, including a
-     *  `graveyardDestinationFor` graveyard → exile redirect), exactly once. */
+     *  leave-watches. Fires only on a departure to the graveyard or to exile
+     *  (CR 701.66a "dies or is put into exile"; the destination after any
+     *  `graveyardDestinationFor` redirect), exactly once; a departure
+     *  anywhere else ends the watch unfired. */
     | "leaves-battlefield-indefinite"
     /** CR 603.7a / 603.7b — "Sacrifice it when you lose control of this
      *  creature" (Krovikan Vampire, Seraph). An INSTANCE-scoped (`watch`
