@@ -28,7 +28,7 @@ const reboundDraw: CardDefinition = {
     effects: [{ op: "draw", player: "controller", count: 2 }],
 };
 
-/** Past the evaluator's decking horizon (`deckingHorizon`, 12), so drawing
+/** Past the evaluator's decking horizon (`deckingHorizon`), so drawing
  *  two is not priced as decking oneself (issue #15598). */
 const LIBRARY_SIZE = 40;
 
