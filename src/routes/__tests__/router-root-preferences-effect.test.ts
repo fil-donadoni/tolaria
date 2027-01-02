@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import type { ReactElement, ReactNode } from "react";
 import { router } from "~/router";
 import PresenceEffect from "~/components/chrome/presence-effect";
+import NewVersionBanner from "~/components/ui/new-version-banner";
 import UserPreferencesEffect from "~/components/settings/user-preferences-effect";
 
 function containsElementType(node: ReactNode, type: unknown): boolean {
@@ -41,5 +42,14 @@ describe("router root mounts UserPreferencesEffect (issue #2595, PR #2620 review
         const rootComponent = router.routeTree.options
             .component as () => ReactElement;
         expect(containsElementType(rootComponent(), PresenceEffect)).toBe(true);
+    });
+
+    // Unmounted, a tab a release left behind is never told (issue #15646).
+    it("renders <NewVersionBanner /> there too", () => {
+        const rootComponent = router.routeTree.options
+            .component as () => ReactElement;
+        expect(containsElementType(rootComponent(), NewVersionBanner)).toBe(
+            true
+        );
     });
 });

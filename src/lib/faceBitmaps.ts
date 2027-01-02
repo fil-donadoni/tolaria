@@ -45,6 +45,7 @@ import type {
     FaceResampleReply,
     FaceResampleRequest,
 } from "./faceResample.worker";
+import { noteBuildFileFailure } from "./stale-build";
 
 /** Displays at or above this ratio draw the srcset path unchanged; below it
  *  the face is resampled to its slot. 1.5 splits 1x from every Retina ratio
@@ -175,6 +176,7 @@ function getMember(spawn: () => ResampleWorker): PoolMember {
             // The bug report's console ring reads it here.
             console.warn(failure);
             reportHandledError(new Error(failure), "face-worker");
+            void noteBuildFileFailure();
             dropMember(member);
         };
         pool.push(member);

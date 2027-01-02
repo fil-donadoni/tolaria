@@ -2,6 +2,8 @@
 // corpus (`./catalogueArtifact`) and the deck-builder search index
 // (`./searchIndex`) both arrive this way (issue #4861).
 
+import { noteBuildFileFailure } from "./stale-build";
+
 /**
  * How long one attempt may take before it becomes a REJECTION.
  *
@@ -19,11 +21,21 @@
 export const FETCH_TIMEOUT_MS = 60_000;
 
 /** The parsed body at `url`; rejects on a stall, a non-OK status or a body
- *  that is not JSON, naming `what` and the URL. */
+ *  that is not JSON, naming `what` and the URL. A failure may mean a release
+ *  took the file away, so it is noted (`./stale-build`, issue #15646). */
 export async function fetchJsonAsset(
     url: string,
     what: string
 ): Promise<unknown> {
+    try {
+        return await fetchJson(url, what);
+    } catch (cause: unknown) {
+        void noteBuildFileFailure();
+        throw cause;
+    }
+}
+
+async function fetchJson(url: string, what: string): Promise<unknown> {
     // An explicit controller rather than `AbortSignal.timeout`: the deadline
     // has to be an ordinary `setTimeout` so it is one thing a test can drive
     // and one thing every runtime this module loads in already has.

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { foldAccents } from "@convex/cards/textNormalize";
 import { getAllCardNames } from "@convex/cards/catalogue";
 import { toDashedUuid } from "./scryfallId";
+import { noteBuildFileFailure } from "./stale-build";
 
 /** A single rehydrated row from the Full Catalogue columnar arrays. */
 export interface FullCatalogueRow {
@@ -173,6 +174,8 @@ export function loadFullCatalogue(): Promise<FullCatalogueRow[]> {
 
     cataloguePromise.catch(() => {
         cataloguePromise = null;
+        // A hashed file of this build, like a shard (issue #15646).
+        void noteBuildFileFailure();
     });
 
     return cataloguePromise;
