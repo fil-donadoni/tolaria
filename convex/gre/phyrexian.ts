@@ -10,6 +10,7 @@
 // `announceCast` (`phyrexianLifePips`) in `game.ts`.
 //
 // Life cost per Phyrexian pip (CR 107.4f).
+import { ConvexError } from "convex/values";
 import type { Color, ManaCost } from "../cards/types";
 import { MANA_COLORS } from "./constants";
 
@@ -108,13 +109,15 @@ export function resolvePhyrexianActivationPayment(
     const options = phyrexianActivationLifePipOptions(cost, life);
     if (options.length === 0) {
         if (chosenLifePips !== undefined && chosenLifePips !== 0) {
-            throw new Error("This ability has no Phyrexian mana to pay");
+            throw new ConvexError("This ability has no Phyrexian mana to pay");
         }
         return { lifePips: 0, manaAdditions: {}, payLife: 0 };
     }
     const lifePips = chosenLifePips ?? options[options.length - 1];
     if (!options.includes(lifePips)) {
-        throw new Error("Not enough life to pay that Phyrexian mana with life");
+        throw new ConvexError(
+            "Not enough life to pay that Phyrexian mana with life"
+        );
     }
     return {
         lifePips,

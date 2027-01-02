@@ -1,7 +1,7 @@
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useGameContext } from "~/hooks/useGameContext";
-import { extractMutationErrorMessage } from "~/lib/mutation-error";
+import { usePendingChoiceBuffer } from "~/hooks/usePendingChoiceBuffer";
 import { trackGameIntent } from "~/lib/pending-intent-store";
 import { V4_ZONE_CTA_PLATE } from "~/lib/board-chrome-v4";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
@@ -33,6 +33,7 @@ export default function GraveyardActivateButton({
 }) {
     const { gameId, playerId } = useGameContext();
     const activateAbility = useMutation(api.game.activateAbility);
+    const { reportError } = usePendingChoiceBuffer();
 
     if (abilities.length === 0) return null;
 
@@ -53,15 +54,7 @@ export default function GraveyardActivateButton({
                                         cardInstanceId,
                                         abilityId: a.id,
                                     })
-                                ).catch((err) => {
-                                    // The button is only shown when
-                                    // `getGraveyardStackAbilities` judged the activation
-                                    // legal, so a rejection is an unexpected race
-                                    // (server is authoritative); log rather than crash.
-                                    console.error(
-                                        extractMutationErrorMessage(err)
-                                    );
-                                });
+                                ).catch(reportError);
                                 onCommitted?.();
                             }}
                             className={`rounded-b px-1 py-1 ${V4_ZONE_CTA_PLATE}`}

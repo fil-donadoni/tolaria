@@ -1,0 +1,85 @@
+// CR 602.2b — a targeted ability with no legal target can't be activated, so
+// the hand and graveyard listings do not offer it, as the battlefield menu does
+// not (issue #15678). Boards go through the real projection and the real view
+// reducer.
+import { describe, expect, it } from "vitest";
+import { projectPublicState } from "@convex/gameProjections";
+import { getCardByName } from "@convex/cards";
+import {
+    boseijuWhoEndures,
+    otawaraSoaringCity,
+} from "@convex/cards/sets/neo/colorless.cards";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+} from "@convex/cards/__tests__/setup.helper";
+import type { CardInstance, Player } from "~/types/game";
+import { buildTriggerStateView, getHandStackAbilities } from "~/lib/card-utils";
+
+/** The ids offered on `cardId` in hand, with lands enough to pay for them and
+ *  `theirs` on the opponent's battlefield. */
+function offered(cardId: string, land: string, theirs: string[]): string[] {
+    const on = (name: string, id: string, controllerId: string) =>
+        makeInstance(getCardByName(name).id, {
+            id,
+            controllerId,
+            ownerId: controllerId,
+        });
+    const state = makeState({
+        players: [
+            makePlayer("me", {
+                hand: [
+                    makeInstance(cardId, {
+                        id: "channeler",
+                        controllerId: "me",
+                        ownerId: "me",
+                        zone: "hand",
+                    }),
+                ],
+                battlefield: [0, 1, 2, 3].map((i) => on(land, `l${i}`, "me")),
+            }),
+            makePlayer("them", {
+                battlefield: theirs.map((n, i) => on(n, `t${i}`, "them")),
+            }),
+        ],
+        phase: "PRECOMBAT_MAIN",
+        activePlayerId: "me",
+        priorityPlayerId: "me",
+    });
+    const wire = projectPublicState(state, 1, "me") as unknown as {
+        players: Player[];
+    };
+    const card = wire.players[0].hand[0] as unknown as CardInstance;
+    return getHandStackAbilities(
+        card,
+        "PRECOMBAT_MAIN",
+        buildTriggerStateView(wire.players, "me")
+    ).map((a) => a.id);
+}
+
+describe("a channel ability in hand is offered only with a target (CR 602.2b)", () => {
+    it("Otawara: nothing but lands on the battlefield, not offered", () => {
+        expect(offered(otawaraSoaringCity().id, "Island", ["Island"])).toEqual(
+            []
+        );
+    });
+
+    it("Otawara: a creature on the battlefield, offered", () => {
+        expect(
+            offered(otawaraSoaringCity().id, "Island", ["Grizzly Bears"])
+        ).toEqual(["otawara-channel"]);
+    });
+
+    it("Boseiju: the opponent has only basic lands, not offered", () => {
+        expect(offered(boseijuWhoEndures().id, "Forest", ["Island"])).toEqual(
+            []
+        );
+    });
+
+    it("Boseiju: the opponent has a nonbasic land, offered", () => {
+        expect(
+            offered(boseijuWhoEndures().id, "Forest", ["Polluted Delta"])
+        ).toEqual(["boseiju-channel"]);
+    });
+});

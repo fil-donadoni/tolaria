@@ -490,7 +490,7 @@ export function shortcutOfferOnState(
     proposerId: string,
     steps: readonly ShortcutStep[]
 ): ShortcutProposal | undefined {
-    // A finished game: `assertGameNotOver` refuses with a plain `Error`.
+    // A finished game offers nothing.
     if (state.gameOver) return undefined;
     try {
         return certifiedProposal(state, proposerId, steps);
