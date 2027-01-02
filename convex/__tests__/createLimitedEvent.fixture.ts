@@ -26,8 +26,7 @@ export async function createEventDoc(
             ) => Promise<string>;
         }
     )._handler(ctx, args);
-    return tables.limitedEvents.find((row) => row._id === id) as Record<
-        string,
-        unknown
-    > & { packSlots: string[] };
+    return tables.limitedEvents.find(
+        (row) => row._id === id
+    ) as unknown as Record<string, unknown> & { packSlots: string[] };
 }
