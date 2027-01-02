@@ -1571,6 +1571,33 @@ describe("ramp: mana once, its amount read off the game", () => {
     });
 });
 
+describe("direct-damage: the excess of damage to a creature (CR 120.4a)", () => {
+    // A burn spell that hits creatures only, with and without the excess dealt to the creature's controller.
+    const burn = (
+        excessToController: boolean,
+        controller?: "you"
+    ): ExpandedCardDefinition => ({
+        ...card("Lightning Bolt"),
+        targetRequirement: { type: "Creature", count: 1, controller },
+        effects: [
+            {
+                op: "dealDamage",
+                amount: 5,
+                to: { target: 0 },
+                ...(excessToController ? { excessToController } : {}),
+            },
+        ],
+    });
+    const reaches = (def: ExpandedCardDefinition) =>
+        capabilitiesOf(def).meets.includes("direct-damage");
+
+    it("reaches an opponent through their creature, and only with the excess", () => {
+        expect(reaches(burn(true))).toBe(true);
+        expect(reaches(burn(false))).toBe(false);
+        expect(reaches(burn(true, "you"))).toBe(false);
+    });
+});
+
 describe("direct-damage: a trigger on an opponent dealt damage or losing life", () => {
     // Oath of Lim-Dûl's trigger on its controller's life loss, read under
     // other heads: the catalogue holds no "whenever an opponent loses life"
