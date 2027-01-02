@@ -206,8 +206,8 @@ describe("no-duration ability grants lower (CR 611.2a)", () => {
         const saga = named(state, SAGA);
         saga.grantedTriggeredAbilities = [
             {
-                sourceCardId: saga.card.id,
-                abilityId: MANA,
+                sourceCardId: getCardByName("Energy Flux").id,
+                abilityId: "energy-flux-upkeep",
                 seq: allocStaticTimestamp(state),
                 payload: { chosen: botId },
             },
@@ -220,6 +220,13 @@ describe("no-duration ability grants lower (CR 611.2a)", () => {
         );
         expect(outcome.ok).toBe(false);
         if (!outcome.ok) expect(outcome.kind).toBe("state-not-captured");
+    });
+
+    it("a grant naming a template its card does not hold refuses by name", () => {
+        const { state, botId } = sagaBoard();
+        const saga = named(state, SAGA);
+        saga.grantedActivatedAbilities![0].abilityId = "no-such-ability";
+        expect(uncaptured(state, botId)).toContain("grantedActivatedAbilities");
     });
 
     it("a grant whose template card the spec cannot name back refuses by name", () => {
