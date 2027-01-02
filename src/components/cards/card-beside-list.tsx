@@ -17,7 +17,7 @@ export default function CardBesideList({
         <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center gap-4 px-3 sm:flex-row sm:gap-8">
             {card && (
                 <div
-                    className={`relative aspect-[5/7] shrink-0 ${children ? "h-[min(22rem,26dvh)] sm:h-[min(22rem,50dvh)]" : "h-[min(26rem,50dvh)]"}`}
+                    className={`relative aspect-[5/7] shrink-0 ${children ? "h-[max(6.3rem,min(22rem,26dvh))] sm:h-[max(6.3rem,min(22rem,50dvh))]" : "h-[max(6.3rem,min(26rem,50dvh))]"}`}
                 >
                     <CardImage card={card} sizes="320px" />
                 </div>
