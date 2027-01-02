@@ -35,7 +35,10 @@ import {
     makeInstance,
     makePlayer,
     makeState,
+    pushSpell,
 } from "@convex/cards/__tests__/setup.helper";
+import { resolveTopOfStack } from "@convex/gre/state";
+import { applyPendingChoiceSubmit } from "@convex/gre/pendingChoiceSubmit";
 import { getCardByName, registerTokenDefinition } from "@convex/cards";
 import { metamorphosisFanatic } from "@convex/cards/sets/dsc/black.cards";
 import {
@@ -407,6 +410,47 @@ function stateWithBotLegendKeep(): GameState {
         priorityPlayerId: BOT,
     });
     checkStateBasedActions(state);
+    return state;
+}
+
+/** A pile spell (Fact or Fiction, ADR 0053) resolved by the engine itself,
+ *  with its top cards in the caster's library. The caster's OPPONENT divides,
+ *  the caster picks: `caster` = HUMAN leaves the bot the `divide-piles` split,
+ *  `caster` = BOT leaves it the `pick-pile` pick once the human has divided. */
+function stateWithPileSpell(caster: string): GameState {
+    const factOrFiction = getCardByName("Fact or Fiction");
+    const library = ["Ornithopter", "Craw Wurm", "Forest"].map((name, i) =>
+        makeInstance(getCardByName(name).id, {
+            id: `pile-${i}`,
+            controllerId: caster,
+            ownerId: caster,
+            zone: "library",
+        })
+    );
+    const state = makeState({
+        players: [
+            makePlayer(HUMAN, caster === HUMAN ? { library } : {}),
+            makePlayer(BOT, caster === BOT ? { library } : {}),
+        ],
+        activePlayerId: caster,
+        priorityPlayerId: caster,
+    });
+    pushSpell(state, factOrFiction.id, caster);
+    resolveTopOfStack(state);
+    return state;
+}
+
+/** The bot as CHOOSER: the human divided the best card off alone. */
+function stateWithBotPilePick(): GameState {
+    const state = stateWithPileSpell(BOT);
+    const divide = state.pendingChoices![0]!;
+    applyPendingChoiceSubmit(state, {
+        playerId: HUMAN,
+        stackItemId: divide.stackItemId,
+        step: divide.step,
+        choiceId: divide.choiceId,
+        cardInstanceIds: ["pile-1"],
+    });
     return state;
 }
 
@@ -814,6 +858,11 @@ const FIXTURES: Partial<Record<PendingChoiceKind, () => GameState>> = {
     // value of routing it is not a better answer but a search that can DESCEND
     // past the batch instead of leaf-scoring at it.
     "trigger-order": stateWithBotTriggerOrder,
+    // ADR 0053 (issue #15567) — both halves of a pile spell, raised by the
+    // engine's own Fact or Fiction resolution: the divider's split when the
+    // human casts it, the chooser's pick when the bot does.
+    "divide-piles": () => stateWithPileSpell(HUMAN),
+    "pick-pile": stateWithBotPilePick,
     "choose-hand-card": () =>
         stateWithBotChoice(
             {
