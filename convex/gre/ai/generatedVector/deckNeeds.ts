@@ -1196,9 +1196,10 @@ function heldSearchFilters(seat: PlayerState): EffectCardFilter[] {
         if (!def.types.includes("Land")) {
             out.push(...searchFiltersOf(siteScripts(def)));
         }
-        for (const ability of def.activatedAbilities ?? []) {
-            if (ability.activateFromHand) {
-                out.push(...searchFiltersOf(siteScripts(ability)));
+        const fromHand = def.activatedAbilities ?? [];
+        for (let i = 0; i < fromHand.length; i++) {
+            if (fromHand[i].activateFromHand) {
+                out.push(...searchFiltersOf(siteScripts(fromHand[i])));
             }
         }
     }
@@ -1207,9 +1208,10 @@ function heldSearchFilters(seat: PlayerState): EffectCardFilter[] {
         if (card.faceDown) continue;
         const def = tryGetDefinition(cardIdOf(card));
         if (!def) continue;
-        for (const ability of def.activatedAbilities ?? []) {
-            if (!ability.activateFromHand) {
-                out.push(...searchFiltersOf(siteScripts(ability)));
+        const onBoard = def.activatedAbilities ?? [];
+        for (let i = 0; i < onBoard.length; i++) {
+            if (!onBoard[i].activateFromHand) {
+                out.push(...searchFiltersOf(siteScripts(onBoard[i])));
             }
         }
     }
