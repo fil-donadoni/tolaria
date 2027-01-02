@@ -2,6 +2,7 @@
 // Moved out of `convex/game.ts` (issue #9001) so the auth-free
 // `confirmBlockersOnState` core (`owedInputDeclines.ts`) can charge the
 // pay-to-block bypass the same way the `confirmBlockers` mutation does.
+import { ConvexError } from "convex/values";
 import type { ManaCost } from "../cards/types";
 import {
     buildAutoTapSources,
@@ -58,7 +59,7 @@ export function chargeManaCostOrThrow(
         sources
     );
     if (plan === null) {
-        throw new Error(reason);
+        throw new ConvexError(reason);
     }
     // Execute the plan: tap the chosen sources and add their mana to the pool
     // (CR 605.1a), then pay the cost from the pool (CR 601.2g).

@@ -12005,7 +12005,7 @@ export function assertLegalAttackTarget(
 ): void {
     const pw = defenderBattlefield.find((c) => c.id === planeswalkerId);
     if (!pw || !isPlaneswalker(pw)) {
-        throw new Error(
+        throw new ConvexError(
             "Attack target must be a planeswalker the defending player controls"
         );
     }
@@ -12026,13 +12026,13 @@ function assertAttackerDeclarationOpen(
     assertExpectedInput(state, { playerId, expect: "priority" });
 
     if (state.phase !== "DECLARE_ATTACKERS") {
-        throw new Error("Not in DECLARE_ATTACKERS phase");
+        throw new ConvexError("Not in DECLARE_ATTACKERS phase");
     }
     if (playerId !== state.activePlayerId) {
-        throw new Error("Only the active player can declare attackers");
+        throw new ConvexError("Only the active player can declare attackers");
     }
     if (!state.combat || state.combat.confirmed) {
-        throw new Error("Attacker selection is not open");
+        throw new ConvexError("Attacker selection is not open");
     }
     return state.combat;
 }
@@ -12055,7 +12055,7 @@ function selectAttacker(
 ): void {
     const player = getPlayer(state, playerId);
     const card = player.battlefield.find((c) => c.id === cardInstanceId);
-    if (!card) throw new Error("Card not on battlefield");
+    if (!card) throw new ConvexError("Card not on battlefield");
     const defenderBattlefield = getPlayer(
         state,
         getOpponentId(state, playerId)
@@ -12074,7 +12074,7 @@ function selectAttacker(
         state
     );
     if (!validation.eligible) {
-        throw new Error(validation.reason);
+        throw new ConvexError(validation.reason);
     }
     // CR 508.1a — a battlefield-wide cap on how many creatures may be
     // declared as attackers each combat (Caverns of Despair at two,
@@ -12087,7 +12087,7 @@ function selectAttacker(
         attackerCap !== undefined &&
         combat.attackerIds.length >= attackerCap.max
     ) {
-        throw new Error(attackerCap.oracleText);
+        throw new ConvexError(attackerCap.oracleText);
     }
     combat.attackerIds.push(cardInstanceId);
     // CR 702.154a — a creature chosen to attack can't be tapped to enlist.
@@ -12114,14 +12114,14 @@ function deselectAttacker(
 ): void {
     const player = getPlayer(state, playerId);
     const card = player.battlefield.find((c) => c.id === cardInstanceId);
-    if (!card) throw new Error("Card not on battlefield");
+    if (!card) throw new ConvexError("Card not on battlefield");
     const idx = combat.attackerIds.indexOf(cardInstanceId);
     if (idx === -1) return;
     // CR 508.1d: can't deselect a creature required to attack.
     // `isRequiredAttacker` is the same call the wire projection's `mustAttack`
     // flag makes, so the client's guard and this refusal cannot disagree.
     if (isRequiredAttacker(card, state)) {
-        throw new Error(
+        throw new ConvexError(
             `${copyExceptName(card) ?? getDefinition(card.card.id as string).name} must attack this combat if able`
         );
     }
@@ -12218,7 +12218,7 @@ export const toggleAttacker = mutation({
         const card = player.battlefield.find(
             (c) => c.id === args.cardInstanceId
         );
-        if (!card) throw new Error("Card not on battlefield");
+        if (!card) throw new ConvexError("Card not on battlefield");
 
         const defenderBattlefield = getPlayer(
             state,
@@ -12235,7 +12235,7 @@ export const toggleAttacker = mutation({
             // PLAYER cannot be pointed at a planeswalker: the declaration
             // would obey one requirement fewer than attacking the player.
             if (pinnedAttackDefenderOf(card, state) !== undefined) {
-                throw new Error(pinnedAttackReason(card));
+                throw new ConvexError(pinnedAttackReason(card));
             }
         }
 
@@ -12460,7 +12460,7 @@ function applyExertToggle(
     // The SAME authority the bot enumerates and the client renders from,
     // so an id none of them offers cannot be smuggled in here.
     if (!exertableAttackerIds(state).includes(cardInstanceId)) {
-        throw new Error(
+        throw new ConvexError(
             "That creature is not a declared attacker you may exert"
         );
     }
@@ -12501,13 +12501,13 @@ export const toggleExert = mutation({
         });
 
         if (state.phase !== "DECLARE_ATTACKERS") {
-            throw new Error("Not in DECLARE_ATTACKERS phase");
+            throw new ConvexError("Not in DECLARE_ATTACKERS phase");
         }
         if (args.playerId !== state.activePlayerId) {
-            throw new Error("Only the active player can choose to exert");
+            throw new ConvexError("Only the active player can choose to exert");
         }
         if (!state.combat || state.combat.confirmed) {
-            throw new Error("Attacker selection is not open");
+            throw new ConvexError("Attacker selection is not open");
         }
         applyExertToggle(state, state.combat, args.cardInstanceId);
 
@@ -12577,34 +12577,36 @@ export const createBand = mutation({
         });
 
         if (state.phase !== "DECLARE_ATTACKERS") {
-            throw new Error("Not in DECLARE_ATTACKERS phase");
+            throw new ConvexError("Not in DECLARE_ATTACKERS phase");
         }
         if (args.playerId !== state.activePlayerId) {
-            throw new Error("Only the active player can form bands");
+            throw new ConvexError("Only the active player can form bands");
         }
         if (!state.combat || state.combat.confirmed) {
-            throw new Error("Attacker selection is not open");
+            throw new ConvexError("Attacker selection is not open");
         }
         if (args.memberIds.length < 2) {
-            throw new Error("A band needs at least two creatures");
+            throw new ConvexError("A band needs at least two creatures");
         }
         if (new Set(args.memberIds).size !== args.memberIds.length) {
-            throw new Error("A band cannot list the same creature twice");
+            throw new ConvexError("A band cannot list the same creature twice");
         }
 
         const player = getPlayer(state, args.playerId);
         const members = args.memberIds.map((id) => {
             if (!state.combat!.attackerIds.includes(id)) {
-                throw new Error("All band members must be declared attackers");
+                throw new ConvexError(
+                    "All band members must be declared attackers"
+                );
             }
             const card = player.battlefield.find((c) => c.id === id);
-            if (!card) throw new Error("Band member not on battlefield");
+            if (!card) throw new ConvexError("Band member not on battlefield");
             return card;
         });
 
         // CR 702.22c: 1+ creature with banding, at most 1 without.
         if (!isLegalBandComposition(members)) {
-            throw new Error(
+            throw new ConvexError(
                 "A band needs a creature with banding and at most one creature without"
             );
         }
@@ -12613,7 +12615,7 @@ export const createBand = mutation({
         const existing = state.combat.bands ?? [];
         for (const b of existing) {
             if (b.memberIds.some((id) => args.memberIds.includes(id))) {
-                throw new Error("A creature can only be in one band");
+                throw new ConvexError("A creature can only be in one band");
             }
         }
 
@@ -12656,13 +12658,13 @@ export const removeBand = mutation({
         });
 
         if (state.phase !== "DECLARE_ATTACKERS") {
-            throw new Error("Not in DECLARE_ATTACKERS phase");
+            throw new ConvexError("Not in DECLARE_ATTACKERS phase");
         }
         if (args.playerId !== state.activePlayerId) {
-            throw new Error("Only the active player can form bands");
+            throw new ConvexError("Only the active player can form bands");
         }
         if (!state.combat || state.combat.confirmed) {
-            throw new Error("Attacker selection is not open");
+            throw new ConvexError("Attacker selection is not open");
         }
 
         state.combat.bands = (state.combat.bands ?? []).filter(
@@ -12736,7 +12738,7 @@ export const autoTapForAttackTax = mutation({
 
         const pending = state.combat?.pendingAttackManaTax;
         if (!pending || pending.playerId !== args.playerId) {
-            throw new Error("No attack tax to pay");
+            throw new ConvexError("No attack tax to pay");
         }
 
         const player = getPlayer(state, args.playerId);
@@ -12818,14 +12820,14 @@ export const tapForAttackTax = mutation({
 
         const pending = state.combat?.pendingAttackManaTax;
         if (!pending || pending.playerId !== args.playerId) {
-            throw new Error("No attack tax to pay");
+            throw new ConvexError("No attack tax to pay");
         }
 
         const player = getPlayer(state, args.playerId);
         const card = player.battlefield.find(
             (c) => c.id === args.cardInstanceId
         );
-        if (!card) throw new Error("Card not on battlefield");
+        if (!card) throw new ConvexError("Card not on battlefield");
         // CR 508.1h/1j — the total cost is locked in, enlist's tap included, and
         // partial payments are not allowed: this creature is already spoken for.
         if (
@@ -12833,7 +12835,7 @@ export const tapForAttackTax = mutation({
                 (pair) => pair.enlistedId === args.cardInstanceId
             )
         ) {
-            throw new Error("That creature is tapping to enlist");
+            throw new ConvexError("That creature is tapping to enlist");
         }
 
         // CR 616.1 / 508.1i (ADR 0190) — a mana ability whose own cost owes a
@@ -12891,19 +12893,19 @@ export const untapForAttackTax = mutation({
 
         const pending = state.combat?.pendingAttackManaTax;
         if (!pending || pending.playerId !== args.playerId) {
-            throw new Error("No attack tax to pay");
+            throw new ConvexError("No attack tax to pay");
         }
 
         const idx = pending.tappedLandIds.indexOf(args.cardInstanceId);
         if (idx === -1) {
-            throw new Error("This land was not tapped during this tax");
+            throw new ConvexError("This land was not tapped during this tax");
         }
 
         const player = getPlayer(state, args.playerId);
         const card = player.battlefield.find(
             (c) => c.id === args.cardInstanceId
         );
-        if (!card) throw new Error("Cannot undo: source was sacrificed");
+        if (!card) throw new ConvexError("Cannot undo: source was sacrificed");
 
         untapSourceFromPayment(state, player, card);
         pending.tappedLandIds.splice(idx, 1);
@@ -12990,7 +12992,7 @@ export const selectBlocker = mutation({
             const card = player.battlefield.find(
                 (c) => c.id === args.cardInstanceId
             );
-            if (!card) throw new Error("Card not on battlefield");
+            if (!card) throw new ConvexError("Card not on battlefield");
             assertCanBlock(card);
             combat.pendingBlockerId = args.cardInstanceId;
         }
@@ -13019,15 +13021,15 @@ function assertBlockerDeclarationOpen(
     assertExpectedInput(state, { playerId, expect: "blockers" });
 
     if (state.phase !== "DECLARE_BLOCKERS") {
-        throw new Error("Not in DECLARE_BLOCKERS phase");
+        throw new ConvexError("Not in DECLARE_BLOCKERS phase");
     }
     if (!state.combat || state.combat.blockersConfirmed) {
-        throw new Error("Blocker selection is not open");
+        throw new ConvexError("Blocker selection is not open");
     }
     // Melee (CR 509.1 variant, #669) — under `blocksDeclaredByAttacker` the ATTACKING
     // (active) player declares blocks; otherwise the defending player does.
     if (playerId !== getBlockDeclarerId(state)) {
-        throw new Error(
+        throw new ConvexError(
             verb === "declare"
                 ? "You can't declare blockers right now"
                 : "You can't assign blockers right now"
@@ -13042,9 +13044,9 @@ function assertBlockerDeclarationOpen(
  *  because it has no pending-blocker step to have run it already. */
 function assertCanBlock(card: CardInstanceState): void {
     if (!card.types.includes("Creature")) {
-        throw new Error("Only creatures can block");
+        throw new ConvexError("Only creatures can block");
     }
-    if (card.isTapped) throw new Error("Tapped creatures cannot block");
+    if (card.isTapped) throw new ConvexError("Tapped creatures cannot block");
 }
 
 /** Assign ONE blocker to ONE attacker (CR 509.1a/1b): evasion eligibility, the
@@ -13058,7 +13060,7 @@ function applyBlockerAssignment(
     attackerId: string
 ): void {
     if (!combat.attackerIds.includes(attackerId)) {
-        throw new Error("Target is not an attacker");
+        throw new ConvexError("Target is not an attacker");
     }
 
     // Evasion checks (CR 509.1b): flying (CR 702.9) + landwalk (CR 702.14).
@@ -13079,7 +13081,7 @@ function applyBlockerAssignment(
             state
         );
         if (!check.eligible) {
-            throw new Error(check.reason);
+            throw new ConvexError(check.reason);
         }
     }
 
@@ -13098,11 +13100,11 @@ function applyBlockerAssignment(
             (id) => (combat.blockerAssignments[id] ?? []).length > 0
         ).length >= blockerCap.max
     ) {
-        throw new Error(blockerCap.oracleText);
+        throw new ConvexError(blockerCap.oracleText);
     }
     const maxAttackers = blocker ? getMaxBlockTargets(blocker) : 1;
     if (existing.length >= maxAttackers) {
-        throw new Error(
+        throw new ConvexError(
             `This creature can only block ${maxAttackers} attacker${maxAttackers > 1 ? "s" : ""}`
         );
     }
@@ -13151,7 +13153,7 @@ export const declareBlockers = mutation({
             const card = getPlayer(state, defenderId).battlefield.find(
                 (c) => c.id === blockerId
             );
-            if (!card) throw new Error("Card not on battlefield");
+            if (!card) throw new ConvexError("Card not on battlefield");
             assertCanBlock(card);
             applyBlockerAssignment(state, combat, blockerId, attackerId);
         }
@@ -13198,7 +13200,7 @@ export const assignBlockerTarget = mutation({
         );
 
         if (!combat.pendingBlockerId) {
-            throw new Error("No blocker selected");
+            throw new ConvexError("No blocker selected");
         }
 
         applyBlockerAssignment(
