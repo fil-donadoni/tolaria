@@ -26,6 +26,7 @@ import type {
 } from "./brain-request";
 import type { BrainPrime } from "./brain-residency";
 import { SUSPENDED_FACTOR } from "./consult-timeout";
+import { noteBuildFileFailure } from "../stale-build";
 import brainWorkerUrl from "virtual:brain-worker-url";
 import {
     receiveWorkerError,
@@ -160,6 +161,7 @@ export function openJudgeBrain(size: number): JudgeBrain {
             new Error(`Judge Worker failed: ${reason}`),
             "judge-worker"
         );
+        void noteBuildFileFailure();
         retire(slot);
         settleRunning(slot, { move: null, outcome: "worker-error" });
         pump();

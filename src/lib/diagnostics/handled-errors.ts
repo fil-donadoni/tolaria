@@ -14,6 +14,7 @@
 // production build, so a dev server never spends the event quota.
 
 import * as Sentry from "@sentry/react";
+import { noteBuildFileFailure } from "../stale-build";
 import { WORKER_ERROR, type WorkerErrorReport } from "./worker-errors";
 
 export const HANDLED_ERROR_FEATURE = "handled-error";
@@ -71,5 +72,8 @@ export function receiveWorkerError(message: unknown): boolean {
         {}) as Partial<WorkerErrorReport>;
     if (kind !== WORKER_ERROR) return false;
     reportHandledError(cause, String(source));
+    // It may be a chunk or a shard a release took away (issue #15646), which
+    // a Worker cannot tell: the check asks the server, at most once a while.
+    void noteBuildFileFailure();
     return true;
 }

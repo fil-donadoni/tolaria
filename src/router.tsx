@@ -20,6 +20,7 @@ import UserPreferencesEffect from "./components/settings/user-preferences-effect
 import PresenceEffect from "./components/chrome/presence-effect";
 import { parseUsersSearch } from "./lib/adminUsersSearch";
 import NotFoundPage from "./components/ui/not-found-page";
+import NewVersionBanner from "./components/ui/new-version-banner";
 import OfflineBanner from "./components/ui/offline-banner";
 import { isDeckPageView, type DeckPageView } from "./lib/deckViewPrefs";
 import { verdictsSearch } from "./lib/verdictsTab";
@@ -54,6 +55,7 @@ const rootRoute = createRootRoute({
                 route's own chrome hosts the trigger instead. */}
             <BugReportHost />
             <BugReportFloatingButton />
+            <NewVersionBanner />
             <OfflineBanner />
         </AuthGate>
     ),

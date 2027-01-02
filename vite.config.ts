@@ -10,6 +10,7 @@ import {
     brainWorkerChunk,
     workerSafePreloadDependencies,
 } from "./scripts/lib/vite-brain-worker-chunk";
+import { workerSafePreload } from "./scripts/lib/vite-worker-safe-preload";
 import {
     cardSetChunkName,
     setChunkName,
@@ -203,6 +204,9 @@ export default defineConfig({
         // already fetched, so a game against the Bot downloads them once.
         // `virtual:brain-worker-url` hands `brain-client.ts` its URL.
         brainWorkerChunk(),
+        // Issue #15646 — a chunk import that fails in that worker reports its
+        // own error: Vite's preload helper reads `window`.
+        workerSafePreload(),
         // Dev server only (issue #5597): the 1070 Set modules the catalogue
         // imports are served as ONE pre-bundled module instead of 1070
         // revalidated requests per graph — page and Brain worker alike. The
