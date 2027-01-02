@@ -156,6 +156,55 @@ describe("a forced block on a menace attacker (CR 509.1c / 702.111b)", () => {
         );
         expect(confirmed(state)).toEqual({ b: ["x"], c: ["x"] });
     });
+
+    // The declared-blocker cap is where the fold and the check that follows it
+    // could disagree: a partner brought in must not read as a wasted slot.
+    describe("under a declared-blocker cap of two", () => {
+        const caverns = () => creature("caverns", "p1", {}, CAVERNS_OF_DESPAIR);
+
+        it("confirms no blocks with three creatures bound to two attackers", () => {
+            const state = blocking(
+                [menace("m"), menace("n"), caverns()],
+                [mustBlock("a", "m"), mustBlock("c", "n"), mustBlock("d", "m")]
+            );
+            expect(confirmed(state)).toEqual({ a: ["m"], d: ["m"] });
+        });
+
+        it("confirms no blocks with one creature bound to both attackers", () => {
+            const both = creature("a", "p2", {
+                mustBlockAttackersThisTurn: ["m", "n"],
+                canBlockAdditional: 1,
+            });
+            const state = blocking(
+                [menace("m"), menace("n"), caverns()],
+                [both, creature("b", "p2")]
+            );
+            expect(Object.keys(confirmed(state)).sort()).toEqual(["a", "b"]);
+        });
+
+        it("keeps a voluntary block no requirement can use", () => {
+            const state = blocking(
+                [menace("m"), plain("n"), plain("x"), caverns()],
+                [
+                    mustBlock("a", "m"),
+                    mustBlock("e", "n"),
+                    creature("b", "p2"),
+                    creature("c", "p2"),
+                ],
+                { e: ["n"], b: ["x"] }
+            );
+            expect(confirmed(state)).toEqual({ e: ["n"], b: ["x"] });
+        });
+    });
+
+    it("leaves alone a declaration that already obeys all it can", () => {
+        const state = blocking(
+            [menace("m"), menace("n")],
+            [mustBlock("a", "m"), mustBlock("c", "n"), creature("b", "p2")],
+            { a: ["m"], b: ["m"] }
+        );
+        expect(confirmed(state)).toEqual({ a: ["m"], b: ["m"] });
+    });
 });
 
 describe("a forced block never owes a cost (CR 509.1c)", () => {
