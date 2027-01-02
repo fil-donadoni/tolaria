@@ -413,9 +413,6 @@ function stateWithBotLegendKeep(): GameState {
     return state;
 }
 
-/** One fixture per generator-covered choice kind. A kind added to
- *  `CHOICE_CANDIDATE_GENERATORS` with no entry here fails the sweep below —
- *  that is the point: the new kind must be proven to reach the search. */
 /** A pile spell (Fact or Fiction, ADR 0053) resolved by the engine itself,
  *  with its top cards in the caster's library. The caster's OPPONENT divides,
  *  the caster picks: `caster` = HUMAN leaves the bot the `divide-piles` split,
@@ -457,6 +454,9 @@ function stateWithBotPilePick(): GameState {
     return state;
 }
 
+/** One fixture per generator-covered choice kind. A kind added to
+ *  `CHOICE_CANDIDATE_GENERATORS` with no entry here fails the sweep below —
+ *  that is the point: the new kind must be proven to reach the search. */
 const FIXTURES: Partial<Record<PendingChoiceKind, () => GameState>> = {
     "may-pay": () => stateWithBotChoice({ kind: "may-pay", cost: {} }),
     // CR 733.2b — a proposed shortcut the bot answers: accept it, or name the
