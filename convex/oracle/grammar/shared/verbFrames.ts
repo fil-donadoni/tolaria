@@ -1853,7 +1853,23 @@ export type GateConditionIR =
       } & GraveyardKindIR)
     /** CR 102.2 + CR 608.2h — "<effect> for each opponent who <state>", with
      *  the one opponent of a two-player game. */
-    | { readonly kind: "opponent-who"; readonly state: OpponentStateIR }
+    | {
+          readonly kind: "opponent-who";
+          readonly state: PlayerStateIR;
+          /** "Each opponent who <state> <verb>": the clause narrows the
+           *  sentence's subject, so only that opponent's own actions are
+           *  gated. Absent on the trailing "<effect> for each opponent who". */
+          readonly subject?: true;
+      }
+    /** CR 608.2c — "Each player who <state> <verb>": the instruction every
+     *  player performs, each of them only when their own state holds as the
+     *  ability resolves. */
+    | { readonly kind: "player-who"; readonly state: PlayerStateIR }
+    /** CR 101.3 + CR 609.3 — "For each opponent who can't, <effect>", "Each
+     *  opponent who can't <verb>": the opponent could not carry out the
+     *  instruction just before (nothing was there to discard or sacrifice),
+     *  read from what that instruction picked. */
+    | { readonly kind: "could-not" }
     /**
      * CR 608.2c — "If that creature is a Bird, Frog, Otter, or Rat, <effect>",
      * "If it's legendary, it also gains …": the ONE object the sentences
@@ -2064,14 +2080,19 @@ export interface PlayerPaymentIR {
     readonly payment: UnlessPaymentIR;
 }
 
-/** What an opponent is counted for (CR 608.2h — read as the ability resolves):
- *  the size of their hand, a comparison with the controller's hand or
- *  creatures, or life lost this turn (CR 119.3). */
-export type OpponentStateIR =
+/** What a player of a group is counted for (CR 608.2h — read as the ability
+ *  resolves): the size of their hand, a comparison with the controller's hand
+ *  or creatures, life lost this turn (CR 119.3), a permanent they control
+ *  (CR 110.2 — "controls a <descriptor>", or one bearing the card's own name,
+ *  CR 201.2), or the poison counters they have (CR 122.1f). */
+export type PlayerStateIR =
     | { readonly kind: "hand-at-most"; readonly count: number }
     | { readonly kind: "more-cards-in-hand" }
     | { readonly kind: "fewer-creatures" }
-    | { readonly kind: "lost-life" };
+    | { readonly kind: "lost-life" }
+    | { readonly kind: "controls"; readonly condition: ConditionIR }
+    | { readonly kind: "controls-named-self" }
+    | { readonly kind: "poison-at-least"; readonly count: number };
 
 /** Every keyword spelling the vocabulary reads, longest first so "first
  *  strike" wins over a shorter prefix, as one regex alternation. */
