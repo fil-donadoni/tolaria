@@ -10,8 +10,8 @@
 // (`sendableErrorEvent`). Nothing caps the count: a defect that repeats is
 // still one Sentry issue, grouped by `source`.
 //
-// Production only: `main.tsx` calls `enableHandledErrorReports()` for a
-// production build, so a dev server never spends the event quota.
+// Production only: `main.tsx` calls `enableHandledErrorReports()` on the
+// production site, so no other build spends the event quota.
 
 import * as Sentry from "@sentry/react";
 import { noteBuildFileFailure } from "../stale-build";
@@ -22,7 +22,7 @@ export const HANDLED_ERROR_FEATURE = "handled-error";
 const reported = new WeakSet<object>();
 let enabled = false;
 
-/** Turn the reports on. Called once, at start-up, by a production build. */
+/** Turn the reports on. Called once, at start-up, on the production site. */
 export function enableHandledErrorReports(on = true): void {
     enabled = on;
 }
