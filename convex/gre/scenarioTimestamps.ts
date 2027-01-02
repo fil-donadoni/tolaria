@@ -51,6 +51,52 @@ type CardSlots = {
 
 type StampedRow = { seq?: number };
 
+type ActivatedGrantRow = NonNullable<
+    CardInstanceState["grantedActivatedAbilities"]
+>[number];
+type TriggeredGrantRow = NonNullable<
+    CardInstanceState["grantedTriggeredAbilities"]
+>[number];
+
+/** CR 611.2a — one ability grant a resolving ability WROTE on a permanent. */
+export type WrittenAbilityGrant =
+    | { kind: "activated"; row: ActivatedGrantRow & { seq: number } }
+    | { kind: "triggered"; row: TriggeredGrantRow & { seq: number } };
+
+/** True for a grant row a resolved effect wrote and nothing re-derives: no
+ *  `auraId` (a static source's grant, re-derived from the source) and no
+ *  `duration` (an until-end-of-turn grant, not carried). */
+export function isWrittenGrantRow(row: {
+    auraId?: string;
+    duration?: unknown;
+}): boolean {
+    return row.auraId === undefined && row.duration === undefined;
+}
+
+/** CR 611.2a / 613.7 — the stamped ability grants a resolved effect left on
+ *  `card`, activated and triggered in one list, oldest first: the order
+ *  `ScenarioCard.overlays.abilityGrants` lists them in. */
+export function writtenAbilityGrants(
+    card: CardInstanceState
+): WrittenAbilityGrant[] {
+    const out: WrittenAbilityGrant[] = [];
+    const activated = card.grantedActivatedAbilities ?? [];
+    for (let i = 0; i < activated.length; i++) {
+        const row = activated[i];
+        if (isWrittenGrantRow(row) && isStamped(row)) {
+            out.push({ kind: "activated", row });
+        }
+    }
+    const triggered = card.grantedTriggeredAbilities ?? [];
+    for (let i = 0; i < triggered.length; i++) {
+        const row = triggered[i];
+        if (isWrittenGrantRow(row) && isStamped(row)) {
+            out.push({ kind: "triggered", row });
+        }
+    }
+    return out.sort((a, b) => a.row.seq - b.row.seq);
+}
+
 function isStamped<T extends StampedRow>(row: T): row is T & { seq: number } {
     return row.seq !== undefined;
 }
@@ -196,7 +242,11 @@ function permanentSlots(state: GameState, card: CardInstanceState): CardSlots {
         ),
         counters: counterSlots(state, card),
         refs: ledgerSlots("control", card.controlChanges ?? []).concat(
-            ledgerSlots("abilityLosses", card.abilityLossHolds ?? [])
+            ledgerSlots("abilityLosses", card.abilityLossHolds ?? []),
+            ledgerSlots(
+                "abilityGrants",
+                writtenAbilityGrants(card).map((grant) => grant.row)
+            )
         ),
     };
 }

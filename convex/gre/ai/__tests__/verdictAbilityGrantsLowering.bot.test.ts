@@ -1,4 +1,4 @@
-// CR 611.2c — an ability a RESOLVING ability granted a permanent with no
+// CR 611.2a — an ability a RESOLVING ability granted a permanent with no
 // duration (Urza's Saga's chapter I and II, an entry grant rider) lasts as long
 // as the permanent does, and nothing on a rebuilt board grants it again. A
 // decision on such a board lowers the grant (`overlays.abilityGrants`) instead
@@ -71,7 +71,7 @@ function board(cards: ScenarioCard[]): { state: GameState; botId: string } {
 }
 
 /** The board with an Urza's Saga whose chapters I and II have resolved
- *  through the engine (CR 715.3c, 714.2b): the two grants on it. */
+ *  through the engine (CR 715.3c, 715.2b): the two grants on it. */
 function sagaBoard(): { state: GameState; botId: string } {
     const built = board([{ name: SAGA, owner: "me" }]);
     tickChapter(built.state);
@@ -111,7 +111,7 @@ function uncaptured(state: GameState, botId: string): string[] {
     );
 }
 
-describe("no-duration ability grants lower (CR 611.2c)", () => {
+describe("no-duration ability grants lower (CR 611.2a)", () => {
     it("a Saga whose chapters granted its mana and Construct abilities lowers both, and the delve cast it pays for lowers ok", () => {
         const { state, botId } = sagaBoard();
         const outcome = lowerDecision(

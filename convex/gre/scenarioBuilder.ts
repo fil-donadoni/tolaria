@@ -190,6 +190,7 @@ import {
     SCENARIO_CARD_CHOICE_VALUE_KEYS,
     type ScenarioCardChoices,
     type ScenarioCardOverlays,
+    type ScenarioAbilityGrant,
     type ScenarioCardTimestamps,
     type ScenarioColorSet,
     type ScenarioControlLedger,
@@ -311,9 +312,11 @@ import { resolveEntersWithCounters } from "../cards/entersWith";
 import { turnFaceDown, isFaceDownExile } from "./faceDown";
 import { startFirstTurn } from "./mulligan";
 import {
+    isWrittenGrantRow,
     lowerTimestampOrder,
     restampInSpecOrder,
     stampRankedSources,
+    writtenAbilityGrants,
 } from "./scenarioTimestamps";
 import { computeExpectedInput } from "./expectedInput";
 import { buildActivatedAbilityStackItem } from "./activationCommit";
@@ -923,7 +926,8 @@ function carriesOverlayRefs(
         (overlays.control !== undefined ||
             overlays.sourceTappedPT !== undefined ||
             overlays.enchantRestriction !== undefined ||
-            overlays.abilityLosses !== undefined)
+            overlays.abilityLosses !== undefined ||
+            overlays.abilityGrants !== undefined)
     );
 }
 
@@ -942,7 +946,10 @@ function carriesOverlayRefs(
  *  - `abilityLosses` — CR 613.1f: the holds, each stamped NOW (CR 613.7):
  *    above every static ability and keyword counter of the placed board, below
  *    every registry entry seeded after it, until `restampInSpecOrder` puts it
- *    where the spec ranks it. */
+ *    where the spec ranks it.
+ *  - `abilityGrants` — CR 611.2a: each grant back on its engine field, its
+ *    template's card by id, stamped NOW after the card's ability losses, as
+ *    `abilityLosses` is. */
 function seedOverlayRefs(
     state: GameState,
     pending: PendingOverlayLedgers[],
@@ -950,7 +957,7 @@ function seedOverlayRefs(
 ): void {
     if (pending.length === 0) return;
     let controlSeeded = false;
-    let lossSeeded = false;
+    let layer6Seeded = false;
     for (let i = 0; i < pending.length; i++) {
         const { card, overlays } = pending[i];
         const resolve = (ref: ScenarioZoneObjectRef, what: string) =>
@@ -978,7 +985,12 @@ function seedOverlayRefs(
                 allocStaticTimestamp(state),
                 { restamp: true }
             );
-            lossSeeded = true;
+            layer6Seeded = true;
+        }
+        const grants = overlays.abilityGrants ?? [];
+        for (let j = 0; j < grants.length; j++) {
+            seedAbilityGrant(state, card, grants[j]);
+            layer6Seeded = true;
         }
         const clause = overlays.enchantRestriction;
         if (clause) {
@@ -1000,7 +1012,59 @@ function seedOverlayRefs(
         }
     }
     if (controlSeeded) syncLayers2to5(state);
-    if (lossSeeded) syncLayer6(state);
+    if (layer6Seeded) syncLayer6(state);
+}
+
+/** CR 611.2a — one no-duration grant onto `card`, as the resolving grant wrote
+ *  it (`grantActivatedAbilityPermanent`, `applyEntryGrantRiders`). THROWS on a
+ *  template the named card does not hold: the rebuilt permanent would carry an
+ *  ability that resolves to nothing. */
+function seedAbilityGrant(
+    state: GameState,
+    card: CardInstanceState,
+    grant: ScenarioAbilityGrant
+): void {
+    const sourceCardId = combatDefId(grant.card);
+    if (!grantTemplateExists(sourceCardId, grant)) {
+        throw new Error(
+            `buildStateFromScenario: "${grant.card}" holds no ${grant.kind} grant template "${grant.abilityId}" (overlays.abilityGrants).`
+        );
+    }
+    const seq = allocStaticTimestamp(state);
+    if (grant.kind === "activated") {
+        card.grantedActivatedAbilities = (
+            card.grantedActivatedAbilities ?? []
+        ).concat([
+            {
+                sourceCardId,
+                abilityId: grant.abilityId,
+                ...(grant.origin ? { origin: grant.origin } : {}),
+                seq,
+            },
+        ]);
+    } else {
+        card.grantedTriggeredAbilities = (
+            card.grantedTriggeredAbilities ?? []
+        ).concat([{ sourceCardId, abilityId: grant.abilityId, seq }]);
+    }
+}
+
+/** Whether the card `sourceCardId` holds the template `grant` names, in the
+ *  list the engine resolves it from (`resolveGrantedActivatedAbility`,
+ *  `effectiveTriggeredAbilities`). */
+function grantTemplateExists(
+    sourceCardId: string,
+    grant: Pick<ScenarioAbilityGrant, "kind" | "abilityId" | "origin">
+): boolean {
+    const def = tryGetDefinition(sourceCardId);
+    if (!def) return false;
+    const list =
+        grant.kind === "triggered"
+            ? def.triggeredGrantTemplates
+            : grant.origin === "card-abilities"
+              ? def.activatedAbilities
+              : def.grantTemplates;
+    return (list ?? []).some((a) => a.id === grant.abilityId);
 }
 
 /** CR 613.1b / 108.3 (issue #12835) — one card's control ledger. THROWS when
@@ -1287,7 +1351,129 @@ function lowerOverlays(
     }
     if (card.cantBeRegeneratedThisTurn) out.cantBeRegeneratedThisTurn = true;
     if (card.damageLockThisTurn) out.damageLockThisTurn = true;
+    const grants = lowerAbilityGrants(card, label, dropped, notCaptured);
+    if (grants) out.abilityGrants = grants;
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 611.2a / 613.7 — the abilities a resolved effect granted `card` with no
+ *  duration, in timestamp order, each template's card by name. Nothing on the
+ *  rebuilt board grants them again, unlike a row with an `auraId`, which its
+ *  source re-derives. Two seq-less shapes are re-derived too, and skipped: a
+ *  full-text effect's retained-text row and a copy effect's own added
+ *  trigger (both rebuilt with the identity they belong to). A field the spec
+ *  cannot carry refuses by name, whole: a row that predates its layer
+ *  timestamp, a frozen `payload` (CR 611.2c), or a template whose card has no
+ *  name the spec places back by. */
+function lowerAbilityGrants(
+    card: CardInstanceState,
+    label: string,
+    dropped: string[],
+    notCaptured: UncapturedField[]
+): ScenarioAbilityGrant[] | undefined {
+    const refused = new Set<string>();
+    const refuse = (field: string, why: string): void => {
+        if (refused.has(field)) return;
+        refused.add(field);
+        dropped.push(`${label}: ${field} ${why}; not lowered`);
+        notCaptured.push({ where: label, field });
+    };
+    const fieldOf = (kind: "activated" | "triggered") =>
+        kind === "activated"
+            ? "grantedActivatedAbilities"
+            : "grantedTriggeredAbilities";
+    const unstamped = [
+        ...(card.grantedActivatedAbilities ?? []).map((row) => ({
+            kind: "activated" as const,
+            row,
+        })),
+        ...(card.grantedTriggeredAbilities ?? []).map((row) => ({
+            kind: "triggered" as const,
+            row,
+        })),
+    ].filter(
+        ({ row }) =>
+            isWrittenGrantRow(row) &&
+            row.seq === undefined &&
+            !isRederivedGrantRow(card, row)
+    );
+    for (let i = 0; i < unstamped.length; i++) {
+        refuse(
+            fieldOf(unstamped[i].kind),
+            "holds a no-duration grant that predates its layer timestamp (CR 613.7)"
+        );
+    }
+    const written = writtenAbilityGrants(card);
+    const rows: ScenarioAbilityGrant[] = [];
+    for (let i = 0; i < written.length; i++) {
+        const { kind, row } = written[i];
+        if (kind === "triggered" && row.payload !== undefined) {
+            refuse(
+                fieldOf(kind),
+                "holds a no-duration grant carrying a frozen payload (CR 611.2c)"
+            );
+            continue;
+        }
+        const origin =
+            kind === "activated" && row.origin === "card-abilities"
+                ? ("card-abilities" as const)
+                : undefined;
+        const name = grantCardName(row.sourceCardId);
+        if (
+            name === undefined ||
+            !grantTemplateExists(row.sourceCardId, {
+                kind,
+                abilityId: row.abilityId,
+                origin,
+            })
+        ) {
+            refuse(
+                fieldOf(kind),
+                "holds a no-duration grant whose template the spec cannot name back (CR 113.1a)"
+            );
+            continue;
+        }
+        rows.push({
+            kind,
+            card: name,
+            abilityId: row.abilityId,
+            ...(origin ? { origin } : {}),
+        });
+    }
+    if (refused.size > 0 || rows.length === 0) return undefined;
+    return rows;
+}
+
+/** The name the spec places `defId` back by, or `undefined` when none does. */
+function grantCardName(defId: string): string | undefined {
+    try {
+        const name = displayNameForDefId(
+            defId,
+            isSynthesizedTokenDefinitionId(defId)
+        );
+        return combatDefId(name) === defId ? name : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+/** A seq-less, source-less grant row the rebuild writes again with the
+ *  identity it belongs to: a full-text effect's retained-text row
+ *  (`fullText.ts`, CR 612.1) or a copy effect's own added trigger (CR 707.9b). */
+function isRederivedGrantRow(
+    card: CardInstanceState,
+    row: { sourceCardId: string; origin?: string }
+): boolean {
+    if (
+        card.fullTextAnchor !== undefined &&
+        row.origin === "card-abilities" &&
+        row.sourceCardId === card.fullTextAnchor.underlyingDefId
+    ) {
+        return true;
+    }
+    return (
+        card.copiedFrom !== undefined && row.sourceCardId === card.copiedFrom
+    );
 }
 
 /** CR 205.1a / 305.7 / 613.7 (issue #12830) — the subtype SETS a resolved
@@ -1352,6 +1538,12 @@ function lowerSubtypeSets(
     if (rows.length === 0) return undefined;
     return rows.sort((a, b) => a.seq - b.seq).map((r) => r.row);
 }
+
+/** The two card fields holding granted activated and triggered abilities. */
+const GRANT_KEYS = [
+    "grantedActivatedAbilities",
+    "grantedTriggeredAbilities",
+] as const;
 
 /** The card fields {@link lowerOverlayRefs} lowers (issue #12835). */
 const OVERLAY_REF_KEYS = [
@@ -7768,18 +7960,19 @@ function lowerAnimation(
  *  tail. Re-exported here, where its readers have always imported it. */
 export { CARD_STATE_ALLOWLIST };
 
-/** The three `key -> template` grant arrays (`grantedStaticAbilities`,
- *  `grantedActivatedAbilities`, `grantedTriggeredAbilities`) are allowlisted
- *  wholesale (rebuild behaviour — see `CARD_STATE_ALLOWLIST`'s comment) for
- *  the common CONTINUOUS case: `auraId`-sourced WITH the aura still on
- *  either battlefield, or no `duration`/`auraId` at all (a lord/anthem still
- *  on the battlefield). Two shapes AREN'T re-derived — the same source-keyed
- *  escape as `reportDanglingStripperResidue` one field over (CR 611.2,
- *  issue #2148 review finding on #2866): a `duration`-scoped entry — a
- *  ONE-SHOT resolved effect's "gains flying until end of turn" grant, which
- *  has no source permanent for `beginApplyingStaticEffects` to replay — and an
- *  `auraId`-scoped entry whose aura has since left BOTH battlefields, which
- *  leaves `beginApplyingStaticEffects` nothing to walk on reload either. */
+/** The two `key -> template` grant arrays (`grantedActivatedAbilities`,
+ *  `grantedTriggeredAbilities`) are allowlisted wholesale (see
+ *  `CARD_STATE_ALLOWLIST`'s comment). A row's shape says how it comes back:
+ *
+ *  - `auraId`-sourced, the source still on either battlefield: re-derived by
+ *    `beginApplyingStaticEffects` from that source (CR 611.3a);
+ *  - neither `auraId` nor `duration`: WRITTEN once by a resolving ability
+ *    (CR 611.2a), lowered into `overlays.abilityGrants` or refused by name by
+ *    `lowerAbilityGrants`;
+ *  - a `duration`-scoped row: a one-shot "gains … until end of turn" grant,
+ *    which the spec does not carry, reported here;
+ *  - an `auraId`-scoped row whose aura has left both battlefields, which
+ *    leaves nothing to re-derive it from, reported here. */
 function reportTemporaryGrantResidue(
     state: GameState,
     card: CardInstanceState,
@@ -7818,9 +8011,12 @@ function reportTemporaryGrantResidue(
     }
     // CR 611.2c — a granted triggered ability's frozen payload (a player
     // fixed when the grant was created) has no spec field: rebuilt without
-    // it, the ability would read an unbound key and fire on no step.
+    // it, the ability would read an unbound key and fire on no step. A
+    // no-duration grant's is refused by `lowerAbilityGrants`.
     const frozen = [
-        ...(card.grantedTriggeredAbilities ?? []),
+        ...(card.grantedTriggeredAbilities ?? []).filter(
+            (g) => !isWrittenGrantRow(g)
+        ),
         ...(card.entryGrantRiders ?? []),
     ].some((g) => g.payload !== undefined);
     if (frozen) {
@@ -8188,6 +8384,17 @@ function lowerCard(
             if (card[key] === undefined) continue;
             dropped.push(
                 `${label}: ${key} on a card in ${zone} — CR 400.7 ends it with the object that leaves the battlefield; not lowered`
+            );
+            notCaptured.push({ where: label, field: key });
+        }
+        // CR 611.2a — a grant on a card outside the battlefield (an exiled
+        // card that "gains" an ability) is written by the resolving effect and
+        // placed back by nothing.
+        for (let i = 0; i < GRANT_KEYS.length; i++) {
+            const key = GRANT_KEYS[i];
+            if (!card[key]?.length) continue;
+            dropped.push(
+                `${label}: ${key} on a card in ${zone} — the spec places ability grants on the battlefield only; not lowered`
             );
             notCaptured.push({ where: label, field: key });
         }
