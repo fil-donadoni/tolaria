@@ -147,6 +147,7 @@
         "seed:bot-findings": "bun scripts/seed-bot-findings.ts",
         "seed:preset:deploy": "bun scripts/seed-preset-deck.ts --all --deploy --if-changed",
         "seed:preset:prod": "bun scripts/seed-preset-deck.ts --all --prod",
+        "sentry:merge": "bun scripts/sentry-merge.ts",
         "selfplay": "SELFPLAY=1 vitest run src/lib/ai/selfplay/harness.bot.test.ts",
         "lowering-sweep": "LOWERING_SWEEP=1 vitest run src/lib/ai/selfplay/loweringSweep.bot.test.ts",
         "test": "bun scripts/gate.ts heavy 'bun run test:app && bun run test:bot && bun run test:blade'",

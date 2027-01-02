@@ -140,6 +140,13 @@ and a Sentry alert watches the new release.
 The Vercel build drops `tsc`, seeds presets only when they changed, and leaves
 `prints:sync` to a scheduled job.
 
+_Amended (issue #15700, owner decision 2027-01-02):_ a release may also ship
+ONE base commit alone (`release --pick <sha>`), for a production bug that
+should not carry the rest of the base. The commit is cherry-picked onto the
+release branch and type-checked there; the same atomic push gives the base a
+merge commit with an unchanged tree, so the release branch stays an ancestor
+of the base and the next release is a fast-forward. Still no suite.
+
 ### 5. What a session owes
 
 A session owes: the test written first and seen failing, a mutation run on each

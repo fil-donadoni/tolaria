@@ -32,6 +32,19 @@ describe("parseReleaseArgs", () => {
         });
     });
 
+    it("reads --pick with its commit, and refuses it without one or beside --deploy-only", () => {
+        expect(parseReleaseArgs(["--pick", "abc1234"])).toMatchObject({
+            pick: "abc1234",
+        });
+        expect(parseReleaseArgs(["--pick"])).toHaveProperty("error");
+        expect(parseReleaseArgs(["--pick", "--dry-run"])).toHaveProperty(
+            "error"
+        );
+        expect(
+            parseReleaseArgs(["--pick", "abc1234", "--deploy-only"])
+        ).toHaveProperty("error");
+    });
+
     it("refuses a flag the release no longer has, instead of pushing", () => {
         for (const old of ["--no-fix", "--gate-only", "--sha=abcdef1"])
             expect(parseReleaseArgs([old])).toHaveProperty("error");

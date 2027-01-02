@@ -32,6 +32,7 @@ gate relabels the PR `land-failed`; `queue:plan` makes it a repair pick.
 cd /Users/filippo/code/mtg/tolaria     # the primary checkout, on the release branch
 bun run release --dry-run              # what would move, nothing moves
 bun run release                        # main fast-forwards to the base tip, the deploy, one check
+bun run release --pick <sha>           # ship ONE base commit alone
 bun run release --deploy-only          # push nothing: settle the deploy of main's tip, check the app
 ```
 
@@ -191,6 +192,34 @@ A failure at step 3 or 4 does not roll back. It opens ONE issue titled
 `area:workflow`, Priority P0; a re-run on the same sha files no second one) and
 exits non-zero.
 
+### Releasing one fix alone
+
+`bun run release --pick <sha>`, or the workflow's `pick` input, ships one
+commit of the base branch without the rest (ADR 0191 §4 amendment, issue
+#15700). It is for a production bug that should not wait for, or carry,
+everything else on the base. `/sentry` uses it.
+
+```bash
+gh workflow run release.yml --ref staging -f pick=<sha> -f dry_run=true    # does it apply?
+gh workflow run release.yml --ref staging -f pick=<sha> -f dry_run=false   # ship it
+```
+
+1. `<sha>` is the commit as it landed on the base (the PR's merge commit).
+2. If it sits directly on the released content, the release branch
+   fast-forwards to it.
+3. Otherwise it is cherry-picked onto the release tip in a throwaway worktree,
+   and `check:ts` runs there: no gate saw the fix without the commits it
+   landed on. No test runs.
+4. One `git push --atomic` moves both branches: the release branch to the
+   pick, the base branch to a merge commit with an unchanged tree. That merge
+   is what keeps the next `release` a fast-forward.
+5. The deploy wait and the checks of an ordinary release follow.
+
+It refuses, with nothing pushed, a commit that conflicts, does not compile
+alone, is already released or is not on the base. It cannot see a fix that
+needs derived data (`data/catalogue/*`) written by a later commit: release the
+whole base for a grammar or card change.
+
 ### The production build
 
 The push of the release branch starts Vercel's build, whose `buildCommand`
@@ -283,7 +312,8 @@ releases; never deployed.
 ### <a id="g-release-branch"></a>Release branch
 
 The production branch — `branches.release`, `main` today. Moves only by a
-fast-forward from the base tip, only through `release`. The
+fast-forward from the base tip, or by one picked fix (`release --pick`), only
+through `release`. The
 primary checkout keeps it checked out.
 
 ### <a id="g-heavy-tier"></a>Heavy tier

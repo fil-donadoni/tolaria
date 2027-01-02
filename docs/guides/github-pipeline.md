@@ -767,7 +767,7 @@ depends on a health verdict.
 
 | Job       | When                                            | Runner                       | Runs                                                              |
 | --------- | ----------------------------------------------- | ---------------------------- | ----------------------------------------------------------------- |
-| `release` | dispatch (`dry_run`, default on; `deploy_only`) | GitHub-hosted `ubuntu-24.04` | `bun run release` (`--dry-run`, `--deploy-only`), under `release` |
+| `release` | dispatch (`dry_run`, default on; `deploy_only`; `pick`) | GitHub-hosted `ubuntu-24.04` | `bun run release` (`--dry-run`, `--deploy-only`, `--pick`), under `release` |
 
 **What it does.** `release` pushes `<base tip>:refs/heads/<release>` — a plain
 refspec, so git itself refuses a non-fast-forward; nothing passes `--force`.
@@ -780,6 +780,10 @@ failed is redeployed once through the Vercel Deploy Hook in the
 repository variable `PRODUCTION_URL`: HTTP 200 with the app's page. On an
 unchanged tree nothing is pushed, and the run takes a deploy status read plus
 that request.
+
+**One fix alone.** With `pick=<sha>` the run ships that base commit and nothing
+else, and pushes the base branch's reconciling merge with it ([Releasing one
+fix alone](land-and-release.md#releasing-one-fix-alone), issue #15700).
 
 **A red result does not roll back.** A failed deploy or a failed check opens
 ONE issue, `Release <sha8> failed its post-deploy check` (`bug`,
@@ -804,6 +808,7 @@ Settings → Variables.
 gh workflow run release.yml -f dry_run=true --ref staging    # say what would move
 gh workflow run release.yml -f dry_run=false --ref staging   # the release
 gh workflow run release.yml -f dry_run=false -f deploy_only=true --ref staging  # the deploy and check alone
+gh workflow run release.yml -f dry_run=false -f pick=<sha> --ref staging  # one fix alone
 ```
 
 Orders that hold:
