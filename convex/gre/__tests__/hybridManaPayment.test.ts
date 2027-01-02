@@ -129,7 +129,19 @@ describe("coverage owes hybrid pips (CR 202.1a / 601.2g)", () => {
     });
 
     it("names the hybrid pips in the shortfall message", () => {
-        expect(checkManaCost({}, cost)).toContain("{R/W}");
+        expect(checkManaCost({}, cost)).toBe("{1}{R/W}{R/W}");
+    });
+
+    it("names fixed generic mana the same from either encoding", () => {
+        expect(checkManaCost({}, { X: 2, U: 1 })).toBe("{2}{U}");
+        expect(checkManaCost({}, { generic: 2, U: 1 })).toBe("{2}{U}");
+        expect(checkManaCost({}, { X: 1, generic: 2, U: 1 })).toBe("{3}{U}");
+    });
+
+    it("names a variable {X} and the generic mana beside it", () => {
+        expect(checkManaCost({}, { X: "X", generic: 1, U: 2 })).toBe(
+            "{X}{1}{U}{U}"
+        );
     });
 });
 

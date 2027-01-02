@@ -639,6 +639,7 @@ import {
     removeContinuousEffect,
 } from "./continuousEffects";
 import { withGraveyardArrivalBatch } from "./graveyardOrder";
+import { printManaCost } from "../oracle/manaCost";
 export type {
     CastFromZone,
     Duration,
@@ -32404,29 +32405,17 @@ export function isManaCostCovered(
     return true;
 }
 
+/** The printed form of a cost, normalized or not. `normalizeManaCost` folds
+ *  each hybrid pip into a composite key (`"R/W"`) that `printManaCost` does not
+ *  know, so those pips are written here, after the rest (CR 107.4e). */
 function formatManaCost(cost: ManaCost): string {
-    const parts: string[] = [];
-    const generic = (cost.X as number | undefined) ?? 0;
-    if (generic > 0) parts.push(`${generic}`);
-    const colorList = MANA_COLORS;
-    for (let j = 0; j < colorList.length; j++) {
-        const color = colorList[j];
-        const n = (cost[color] as number | undefined) ?? 0;
-        for (let i = 0; i < n; i++) parts.push(`{${color}}`);
+    let printed = printManaCost(cost);
+    const pips = normalizedHybridPips(cost as Record<string, number>);
+    for (let i = 0; i < pips.length; i++) {
+        const [a, b] = pips[i];
+        printed += a === b ? `{${a}}` : `{${a}/${b}}`;
     }
-    // CR 202.1a (issue #1738) — a guild-hybrid pip renders as its own symbol
-    // (`{R/W}`); without this the pips silently vanished from every message
-    // built off this string. Canonical order (generic → colour → hybrid), not
-    // literal printed order — same print-order decision as the client's
-    // `manaCostToString` (`src/lib/card-utils.ts`, issue #1740): no catalogue
-    // card currently mixes a hybrid pip with a single-colour pip, so this
-    // canonical ordering has never diverged from a real printing.
-    const entries = normalizedHybridPips(cost as Record<string, number>);
-    for (let j = 0; j < entries.length; j++) {
-        const [a, b] = entries[j];
-        parts.push(a === b ? `{${a}}` : `{${a}/${b}}`);
-    }
-    return parts.join("") || "0";
+    return printed || "0";
 }
 
 // ─── May-pay cost union (CR 117.3a / 118.4 / 702.24, ADR 0042) ──────────────
