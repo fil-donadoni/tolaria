@@ -80,20 +80,24 @@ const TARGET = {
 } as const;
 
 describe("Lion's Eye Diamond — in response to a spell that replaces the hand (CR 602.5e / 106.4)", () => {
-    it("the blade position: offered, one move per color", () => {
+    it("the blade position: offered, for red alone", () => {
+        // The deck is known: every card the Wheel draws is a Hill Giant, and
+        // the untapped land is an Island, so only red completes a cast.
         const state = buildPositionFromSpec(
             wheelSpec(),
             undefined,
             WHEEL_LABEL
         );
-        const led = idOf(state, "Lion's Eye Diamond");
-        expect(standalone(state).map((m) => m.cardInstanceId)).toEqual([
-            led,
-            led,
-            led,
-            led,
-            led,
-        ]);
+        const moves = standalone(state);
+        expect(moves).toHaveLength(1);
+        // Index 3 of the five colors is red.
+        expect(moves[0]).toMatchObject({
+            cardInstanceId: idOf(state, "Lion's Eye Diamond"),
+            manaChoiceIndex: 3,
+        });
+        expect(describeMove(moves[0]!, state)).toBe(
+            "{R}{R}{R} from Lion's Eye Diamond"
+        );
         expect(onlyPassIsLegal(state, me(state).id)).toBe(false);
     });
 
