@@ -30003,7 +30003,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
         seeds: [1, 2, 3, 4, 5],
         tier: "must",
         expect: { moves: [{ kind: "cast-spell", card: "Teferi's Drake" }] },
-        note: "Phantom Monster (3/3 flying) can kill you on its next attack, because you are at 3 life. Teferi's Drake (3/2) is on the battlefield during your opponent's turn: it blocks and trades, or it keeps the Monster at bay. When it then phases out you play Wind Drake, which covers the uncovered turn. Wind Drake played first can only chump block (2 damage does not kill a 3/3), and the turn after you would be left with only Teferi's Drake, which in turn disappears. Passing means dying.",
+        note: "Phantom Monster (3/3 flying) can kill you on its next attack, because you are at 3 life. Teferi's Drake (3/2) is on the battlefield during your opponent's turn: it blocks and trades, or it keeps the Monster at bay. When it then phases out you play Wind Drake, which covers the uncovered turn. Wind Drake played first can only chump block (2 damage does not kill a 3/3): it throws a card away, and the Monster is still there a turn later for Teferi's Drake to trade with. Passing means dying.",
     },
     {
         label: "own-sacrifice creature pair: casts Accursed Centaur while Ball Lightning is about to be lost anyway",
