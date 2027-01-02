@@ -32,6 +32,8 @@ export const FITTED_EVAL_WEIGHTS = Object.freeze({
     costTaxLibraryWeight: 5.996399,
     deploymentDelayDecay: 0.652359,
     deploymentLoneDecay: 0.601573,
+    manaSetWeight: 12,
+    manaSetDecay: 0.65,
     latent: Object.freeze({
         damage: 23.69738,
         cardAdvantage: 32.002488,
