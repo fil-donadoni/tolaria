@@ -2,7 +2,7 @@
     "source": {
         "supplier": "owner",
         "format": "LE",
-        "note": "The Legacy metagame (8 archetypes, owner's lists, 2026-12-24): one list per archetype, supplied by the owner (issue #14387; one PRD per list, issues #14388-#14395). Card names normalised to Scryfall oracle names (the combined `Front // Back` for a multi-face card). Death and Taxes (Yorion) is 80 cards: its Yorion companion sits in the sideboard. The Elves slug is `legacy-elves`: `elves` is already the Premodern list's Preset Deck slug (presetDecks is keyed by slug)."
+        "note": "The Legacy metagame (owner's lists: 8 archetypes of 2026-12-24, and Jund Goblins of 2027-01-02, issue #15654): one list per archetype, supplied by the owner (issue #14387; one PRD per list, issues #14388-#14395). Card names normalised to Scryfall oracle names (the combined `Front // Back` for a multi-face card). Death and Taxes (Yorion) is 80 cards: its Yorion companion sits in the sideboard. The Elves slug is `legacy-elves`: `elves` is already the Premodern list's Preset Deck slug (presetDecks is keyed by slug). Jund Goblins' main is a legal 61."
     },
     "decks": [
         {
@@ -1103,6 +1103,163 @@
                     "name": "Magus of the Moon"
                 }
             ]
+        },
+        {
+            "slug": "jund-goblins",
+            "name": "Jund Goblins",
+            "main": [
+                {
+                    "count": 4,
+                    "name": "Aether Vial"
+                },
+                {
+                    "count": 2,
+                    "name": "Ancient Tomb"
+                },
+                {
+                    "count": 2,
+                    "name": "Arid Mesa"
+                },
+                {
+                    "count": 2,
+                    "name": "Badlands"
+                },
+                {
+                    "count": 3,
+                    "name": "Bloodstained Mire"
+                },
+                {
+                    "count": 1,
+                    "name": "Boggart Trawler // Boggart Bog"
+                },
+                {
+                    "count": 3,
+                    "name": "Broadside Bombardiers"
+                },
+                {
+                    "count": 4,
+                    "name": "Cavern of Souls"
+                },
+                {
+                    "count": 1,
+                    "name": "Gempalm Incinerator"
+                },
+                {
+                    "count": 4,
+                    "name": "Goblin Lackey"
+                },
+                {
+                    "count": 4,
+                    "name": "Goblin Matron"
+                },
+                {
+                    "count": 3,
+                    "name": "Goblin Ringleader"
+                },
+                {
+                    "count": 1,
+                    "name": "Grub, Storied Matriarch // Grub, Notorious Auntie"
+                },
+                {
+                    "count": 2,
+                    "name": "Howlsquad Heavy"
+                },
+                {
+                    "count": 1,
+                    "name": "Karakas"
+                },
+                {
+                    "count": 1,
+                    "name": "Masked Vandal"
+                },
+                {
+                    "count": 2,
+                    "name": "Mogg War Marshal"
+                },
+                {
+                    "count": 3,
+                    "name": "Mountain"
+                },
+                {
+                    "count": 2,
+                    "name": "Munitions Expert"
+                },
+                {
+                    "count": 2,
+                    "name": "Muxus, Goblin Grandee"
+                },
+                {
+                    "count": 1,
+                    "name": "Pashalik Mons"
+                },
+                {
+                    "count": 1,
+                    "name": "Raucous Theater"
+                },
+                {
+                    "count": 2,
+                    "name": "Rundvelt Hordemaster"
+                },
+                {
+                    "count": 2,
+                    "name": "Skirk Prospector"
+                },
+                {
+                    "count": 1,
+                    "name": "Sling-Gang Lieutenant"
+                },
+                {
+                    "count": 1,
+                    "name": "Taiga"
+                },
+                {
+                    "count": 1,
+                    "name": "Tarfire"
+                },
+                {
+                    "count": 4,
+                    "name": "Wasteland"
+                },
+                {
+                    "count": 1,
+                    "name": "Wooded Foothills"
+                }
+            ],
+            "sideboard": [
+                {
+                    "count": 2,
+                    "name": "Disruptor Flute"
+                },
+                {
+                    "count": 1,
+                    "name": "Fury"
+                },
+                {
+                    "count": 1,
+                    "name": "Goblin Settler"
+                },
+                {
+                    "count": 4,
+                    "name": "Leyline of the Void"
+                },
+                {
+                    "count": 1,
+                    "name": "Mindbreak Trap"
+                },
+                {
+                    "count": 2,
+                    "name": "Pyroblast"
+                },
+                {
+                    "count": 2,
+                    "name": "Pyrokinesis"
+                },
+                {
+                    "count": 2,
+                    "name": "Red Elemental Blast"
+                }
+            ],
+            "featuredCard": "Goblin Lackey"
         }
     ]
 }
