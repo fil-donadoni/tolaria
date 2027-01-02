@@ -1334,6 +1334,25 @@ function locateSuspendedLandSource(
     }
 }
 
+/** Whether the head choice is a land entry whose land is nowhere in `state`.
+ *  True only of a view that hides it: a played land waits in its source zone
+ *  (CR 614.12a), so an opponent's projection of a land played from hand names a
+ *  card it cannot show, and {@link finalizeLandEntry} could not complete it. */
+export function suspendedLandIsHidden(state: GameState): boolean {
+    const head = state.pendingChoices?.[0];
+    if (head?.kind !== "land-entry-tapped" || !head.landInstanceId) {
+        return false;
+    }
+    return (
+        !locateSuspendedLandSource(
+            state,
+            getPlayer(state, head.playerId),
+            head.landInstanceId,
+            head.landSourceZone
+        ) && !findPermanent(state, head.landInstanceId)
+    );
+}
+
 /** CR 614.12 / ADR 0051 — complete a suspended land-entry after the controller
  *  answers the pay-choice. `accept` pays the cost (caller/validator has already
  *  gated affordability) to skip the land's OWN tapped clause; declining taps

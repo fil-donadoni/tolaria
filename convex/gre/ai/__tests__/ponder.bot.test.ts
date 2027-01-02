@@ -20,6 +20,13 @@ import { seatPlayerId } from "../blade/matcher";
 import { bladeDeckKnowledge } from "../blade/runner";
 import { BLADE_SEQUENCES } from "../blade/sequences";
 import { startPonder } from "../ponder";
+import { applyPlayLand, applyPlayLandFromExile } from "../../playLand";
+import { getPlayer } from "../../state";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+} from "../../../cards/__tests__/setup.helper";
 import { projectedToGameState } from "../stateAdapter";
 import {
     continueKeptTree,
@@ -286,5 +293,58 @@ describe("the consult after a ponder", () => {
         // The next consult's tree has no ponder of its own.
         expect(at.keeper.kept!.ponder).toBeUndefined();
         expect(at.keeper.kept!.prefix).toBeUndefined();
+    });
+});
+
+// CR 614.12a — a "pay or enter tapped" land is still in the zone it is played
+// from while its player answers, so the choice can name a card the Bot's own
+// projection hides (issue #15697).
+describe("a human's land-entry choice", () => {
+    const STEAM_VENTS = "054f2276-2dd5-43da-bb26-c57c560861fe";
+
+    function ponderLandPlayedFrom(zone: "hand" | "exile", knownTo?: string[]) {
+        const land = makeInstance(STEAM_VENTS, {
+            id: "land",
+            zone,
+            controllerId: "p1",
+            ownerId: "p1",
+            ...(knownTo ? { knownTo } : {}),
+        });
+        const state = makeState({
+            players: [
+                makePlayer("p1", { [zone]: [land] }),
+                makePlayer("p2", {}),
+            ],
+        });
+        const human = getPlayer(state, "p1");
+        if (zone === "hand") applyPlayLand(state, human, "land");
+        else applyPlayLandFromExile(state, human, "land");
+        expect(state.pendingChoices?.[0]?.kind).toBe("land-entry-tapped");
+        return startPonder(
+            {
+                kind: "ponder",
+                state: projectPublicState(state, 1, "p2"),
+                botId: "p2",
+                reuse: { gameId: GAME, steps: [] },
+                seed: 3,
+            },
+            keeper()
+        );
+    }
+
+    it("is not pondered when the land is hidden from the Bot", () => {
+        expect(ponderLandPlayedFrom("hand")).toBeNull();
+    });
+
+    it.each([
+        ["a hand card the Bot was shown", "hand", ["p2"]],
+        ["a card in exile", "exile", undefined],
+    ] as const)("is pondered when the land is %s", (_name, zone, knownTo) => {
+        const session = ponderLandPlayedFrom(
+            zone,
+            knownTo ? [...knownTo] : undefined
+        );
+        expect(session).not.toBeNull();
+        expect(session!.slice(20)).toBe(20);
     });
 });
