@@ -2808,13 +2808,13 @@ export const MECHANISM_BOARDS: BladeScenario[] = [
         note: "Issue #11125, right-hand half: only the spell in hand changed, to the {G}{G} Keen-Eyed Curator. Now the second green is the only pick that casts it.",
     },
     {
-        // CR 603.6a + CR 603.3d — Eternal Witness, a hand-written card whose
+        // CR 603.6a — Eternal Witness, a hand-written card whose
         // own enters trigger is a Trigger Descriptor (ADR 0182): "return
-        // target card from your graveyard to your hand". With a Craw Wurm in
-        // the bot's graveyard the trigger has a card to return, and the 2/1
-        // plus the card back is worth the cast. With the graveyard empty the
-        // trigger finds no target and is removed (CR 603.3d): the bot holds
-        // the Witness for a turn the trigger can use (pass on every seed).
+        // target card from your graveyard to your hand". The fourth Forest
+        // casts the Llanowar Elves it returns in the same main phase, so the
+        // card back pays off this turn and casting beats holding. With a
+        // Craw Wurm to return and three Forests, the payoff came a turn later
+        // and the cast hung on how much a held creature is worth (issue #15590).
         label: "Eternal Witness's own enters trigger: casts it postcombat with a card to return",
         classification: { kind: "absolute" },
         spec: {
@@ -2824,9 +2824,9 @@ export const MECHANISM_BOARDS: BladeScenario[] = [
                     name: "Forest",
                     owner: "me",
                     zone: "battlefield",
-                    count: 3,
+                    count: 4,
                 },
-                { name: "Craw Wurm", owner: "me", zone: "graveyard" },
+                { name: "Llanowar Elves", owner: "me", zone: "graveyard" },
                 { name: "Grizzly Bears", owner: "opp", zone: "battlefield" },
             ],
             phase: "POSTCOMBAT_MAIN",
@@ -2849,7 +2849,7 @@ export const MECHANISM_BOARDS: BladeScenario[] = [
                 ),
             describe: "casts Eternal Witness",
         },
-        note: "Issue #9783. The Bot reads a trigger's head off the expanded ability, so a hand-written card that authors a Trigger Descriptor is read like a compiled one. Cast on 5/5 seeds (margin ~38); the same board with an empty graveyard passes. Proof of failure: Eternal Witness's head re-scoped off its own entry, the bot passes.",
+        note: "Issue #9783, board moved to four Forests and Llanowar Elves by issue #15590. Cast on 10/10 seeds at 200, 400 and 800 iterations, on the fit before and after PR #15572's derive. The board does not tell a read head from an unread one: with the head re-scoped off its own entry the Witness is a plain 2/1 and is cast too. The Craw Wurm board held the Witness once the refit raised latentCreatureDiscount to 0.89, and cast it when the head was broken.",
     },
     {
         // A land drop is not given up for a held action (issue #12452). The
