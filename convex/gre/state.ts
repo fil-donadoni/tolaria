@@ -10760,7 +10760,10 @@ export function exileWithAttachments(
          *  exile ("return the exiled card"), with no duration. A source that
          *  has already left the battlefield still exiles the card, but arms
          *  no return: whatever that card becomes when it comes back is a new
-         *  object, linked to nothing this exile did. Default `false`. */
+         *  object, linked to nothing this exile did. The test is "not on the
+         *  battlefield by id", so a source flickered back under the same id
+         *  reads as never having left, as the `untilEvent` guard does.
+         *  Default `false`. */
         linkedReturn?: boolean;
     }
 ): string | null {
