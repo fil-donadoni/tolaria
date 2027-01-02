@@ -1,5 +1,6 @@
 import { Password } from "@convex-dev/auth/providers/Password";
 import { convexAuth } from "@convex-dev/auth/server";
+import { withSignInRefusals } from "./authRefusal";
 import { ResendOTPPasswordReset } from "./resendOtpPasswordReset";
 import { v } from "convex/values";
 import type { GenericMutationCtx, GenericQueryCtx } from "convex/server";
@@ -53,7 +54,7 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
                 return out as { email: string; nickname: string };
             },
         }),
-    ],
+    ].map(withSignInRefusals),
 });
 
 export async function getCurrentUserId(ctx: AnyCtx): Promise<Id<"users">> {
