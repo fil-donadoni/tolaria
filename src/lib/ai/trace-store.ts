@@ -303,6 +303,9 @@ export type AiDecisionOutcome =
     | "unanswered"
     /** The chosen answer was submitted and the mutation rejected it. */
     | "submit-error"
+    /** The search chose a move, and by then the game had ended or moved on:
+     *  nothing was submitted. `seq` is the version it searched. */
+    | "stale-move"
     /** A step of the driver's own decision path THREW (issue #8999) — view
      *  building, deciding, realising, a runner that threw before returning
      *  its promise. Caught, never left to unmount the board, and escalated

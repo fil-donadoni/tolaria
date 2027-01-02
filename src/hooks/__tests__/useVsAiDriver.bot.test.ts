@@ -329,7 +329,9 @@ vi.mock("~/lib/ai/realise", async (importOriginal) => {
 });
 
 // The Brain client is the real one — `primeBrain` only WRAPPED, so the
-// Manifest the driver hands the worker is observable (issue #5617).
+// Manifest the driver hands the worker is observable (issue #5617), and
+// `consultBrain` so a test can hold a finished verdict while the game moves.
+let holdVerdict: Promise<void> | null = null;
 vi.mock("~/lib/ai/brain-client", async (importOriginal) => {
     const actual =
         await importOriginal<typeof import("~/lib/ai/brain-client")>();
@@ -338,6 +340,11 @@ vi.mock("~/lib/ai/brain-client", async (importOriginal) => {
         primeBrain: (...args: Parameters<typeof actual.primeBrain>) => {
             primedManifests.push([...args[0]]);
             actual.primeBrain(...args);
+        },
+        consultBrain: (...args: Parameters<typeof actual.consultBrain>) => {
+            const held = holdVerdict;
+            const verdict = actual.consultBrain(...args);
+            return held ? held.then(() => verdict) : verdict;
         },
     };
 });
@@ -1621,6 +1628,75 @@ describe("useVsAiDriver (issue #110)", () => {
         expect(consult).toMatchObject({ via: "inline", moveKind: "play-land" });
         // A healthy consult carries no failure text.
         expect(consult!.message).toBeUndefined();
+    });
+
+    // A search runs for seconds, and the game can end or move on under it
+    // (a concede, the server's own deadline): its move answers a position that
+    // is gone (issue #15697).
+    describe("a search that outlives its position", () => {
+        const withLand = (overrides: Record<string, unknown> = {}) =>
+            botState({
+                players: [
+                    {
+                        ...player(BOT),
+                        hand: [
+                            makeInstance(MOUNTAIN, {
+                                controllerId: BOT,
+                                ownerId: BOT,
+                                id: "land1",
+                                zone: "hand",
+                            }),
+                        ],
+                    },
+                    player(HUMAN),
+                ],
+                ...overrides,
+            });
+
+        /** Search `withLand()`, publish `next` before the verdict lands. */
+        async function searchThenPublish(next: unknown) {
+            let release = () => {};
+            holdVerdict = new Promise((resolve) => {
+                release = resolve;
+            });
+            try {
+                currentState = withLand();
+                const { rerender } = renderHook(() => useVsAiDriver(GAME, BOT));
+                await settleDriver();
+                expect(calls).toEqual([]);
+                currentState = next as typeof currentState;
+                rerender();
+            } finally {
+                holdVerdict = null;
+            }
+            release();
+            // In short steps: the next decision's timer is armed by the render
+            // the dropped one causes.
+            await stepTimers(DRIVER_SETTLE_MS);
+        }
+        const played = () => calls.filter((c) => c.ref === "playCard");
+
+        it("submits its move when the position still stands", async () => {
+            await searchThenPublish(withLand());
+            expect(played()).toHaveLength(1);
+        });
+
+        it("submits nothing once the game is over", async () => {
+            await searchThenPublish(withLand({ seq: 2, gameOver: true }));
+            expect(played()).toEqual([]);
+            expect(getAiDecisions().at(-1)).toMatchObject({
+                outcome: "stale-move",
+                seq: 1,
+            });
+        });
+
+        it("drops the old move and decides again on the new position", async () => {
+            await searchThenPublish(withLand({ seq: 2 }));
+            expect(played()).toHaveLength(1);
+            const outcomes = getAiDecisions().map((d) => [d.outcome, d.seq]);
+            expect(outcomes).toContainEqual(["stale-move", 1]);
+            expect(outcomes).toContainEqual(["move", 2]);
+        });
     });
 
     // CR 513.1: "The end step has no turn-based actions. Once it begins, the

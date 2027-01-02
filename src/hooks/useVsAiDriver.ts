@@ -765,6 +765,11 @@ export function useVsAiDriver(
     useEffect(() => {
         botStateRef.current = botState;
     }, [botState]);
+    // The latest tick, for a search that settles long after it was posted.
+    const tickRef = useRef<typeof tick>(undefined);
+    useEffect(() => {
+        tickRef.current = tick;
+    }, [tick]);
     const lastSignature = useRef<string | null>(null);
     const lastGameId = useRef<Id<"games"> | null>(null);
     // The player LEAVING the board while the Bot is owed — navigation, a game
@@ -1560,6 +1565,7 @@ export function useVsAiDriver(
                                 // Issue #3590 — keep the seat's decision history
                                 // for the next consult, so an optional loop is not
                                 // walked twice through the same position.
+                                const recalled = repetition.current;
                                 if (remembered) repetition.current = remembered;
                                 const consultMs =
                                     telemetryNow() - consultStartedAt;
@@ -1716,6 +1722,25 @@ export function useVsAiDriver(
                                             )
                                           : null);
                                 if (!chosen) return undefined;
+                                // The move answers the version it was searched
+                                // on. Once the game has ended or moved on, it
+                                // is dropped: the settle below re-runs the
+                                // decision on whatever the Bot owes now.
+                                const now = tickRef.current;
+                                if (now && now.seq !== at.seq) {
+                                    breakConsultPath(gameId);
+                                    // Never played, so never a repetition.
+                                    repetition.current = recalled;
+                                    note(
+                                        "stale-move",
+                                        {
+                                            expectedKind: view.owedInput!.kind,
+                                            moveKind: chosen.kind,
+                                        },
+                                        at
+                                    );
+                                    return undefined;
+                                }
                                 if (seatId === botId) {
                                     noteBotMove(gameId, botState, chosen);
                                 } else {
