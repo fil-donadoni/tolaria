@@ -701,6 +701,9 @@ export const icyPrison = defineCard(() => ({
                     op: "exileWithAttachments",
                     target: { target: 0 },
                     includeAttachments: true,
+                    // CR 607.2a — the printed return is linked, with no
+                    // duration: killed in response, the exile is for good.
+                    untilLeaves: false,
                 },
             ],
         },

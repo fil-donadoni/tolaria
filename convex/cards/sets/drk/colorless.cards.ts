@@ -549,6 +549,9 @@ export const safeHaven = defineCard(() => ({
                     op: "exileWithAttachments",
                     target: { target: 0 },
                     includeAttachments: true,
+                    // CR 607.2a — the upkeep return is a linked ability with
+                    // no duration: a land already gone still exiles, for good.
+                    untilLeaves: false,
                 },
             ],
         },

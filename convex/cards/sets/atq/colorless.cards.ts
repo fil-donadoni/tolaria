@@ -1969,6 +1969,10 @@ export const tawnossCoffin = defineCard(() => ({
                     includeAttachments: true,
                     // "Note the number and kind of counters" (CR 122.2).
                     noteCounters: true,
+                    // CR 603.7a — the return is a delayed trigger made on
+                    // resolution, not an "until" duration: a Coffin already
+                    // gone still exiles, and nothing ever returns the card.
+                    untilLeaves: false,
                 },
             ],
         },
