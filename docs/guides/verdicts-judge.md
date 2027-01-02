@@ -210,6 +210,8 @@ reading of at least 90%.
 The part that rebuilds each position and renders it as the deciding seat sees
 it. It runs inside the blade vitest config, because a `scripts/` entry cannot
 import the engine.
+A library is shown at the size it had in play, counted from the decklist the
+Verdict grants, and a card is printed with its back face or inset spell.
 
 ### <a id="g-model-seam"></a>Model seam
 

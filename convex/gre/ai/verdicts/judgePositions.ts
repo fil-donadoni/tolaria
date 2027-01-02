@@ -19,6 +19,7 @@
 import type { Move } from "../../moves";
 import { seatPlayerId } from "../blade/matcher";
 import { makeInterchangeableKeyer } from "../interchangeable";
+import { withCountedLibraries } from "../playbook/rebuiltLibrary";
 import { verdictDecisionClass } from "./coverage";
 import { resolveVerdictMoves } from "./evalPairs";
 import { agreesWithVerdict, isIndifferent } from "./grade";
@@ -169,7 +170,13 @@ export function judgePositionOf(
             verdictId: verdict.id,
             decisionClass,
             indifferent: isIndifferent(verdict),
-            board: renderJudgeBoard(state, seatId, deckKnowledge),
+            // The moves are resolved on the position as built; only the text
+            // reads the libraries at the size they had in play.
+            board: renderJudgeBoard(
+                withCountedLibraries(state, verdict, deckKnowledge),
+                seatId,
+                deckKnowledge
+            ),
             candidates: judgeCandidatesOf(
                 verdict,
                 resolved.moves,

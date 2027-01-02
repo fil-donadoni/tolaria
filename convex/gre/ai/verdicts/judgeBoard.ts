@@ -8,8 +8,9 @@
 // face-down permanent is the vanilla 2/2 it is to every viewer but its
 // controller. Power and toughness are read through the layers
 // (`getEffectivePT`) on the engine state, keyed by the projected card's id.
-// After the zones come the Oracle text of every card named and the decklists
-// the Verdict grants the seat (`deckKnowledge`).
+// After the zones come the Oracle text of every card named, each with the
+// other faces it can be played as or become, and the decklists the Verdict
+// grants the seat (`deckKnowledge`).
 //
 // Pure: a state and a seat in, text out.
 
@@ -43,7 +44,50 @@ import {
 /** The decklists a Verdict grants, by player id (seat already resolved). */
 export type JudgeDeckKnowledge = { playerId: string; cards: string[] }[];
 
-function typeLine(def: CardDefinition): string {
+/** What the Oracle block prints of a card, or of one face of it. */
+type PrintedFace = Pick<
+    CardDefinition,
+    | "name"
+    | "manaCost"
+    | "supertypes"
+    | "types"
+    | "subtypes"
+    | "power"
+    | "toughness"
+    | "loyalty"
+    | "oracleText"
+>;
+
+/** The faces `def` can also be played as or become, which its own Oracle text
+ *  leaves out: the back of a two-faced card (CR 712.1) and the spell inset in
+ *  its text box (CR 716.2). A split card's text already holds both halves. */
+function otherFacesOf(
+    def: CardDefinition
+): { kind: string; face: PrintedFace }[] {
+    const out: { kind: string; face: PrintedFace }[] = [];
+    if (def.backFace) out.push({ kind: "back face", face: def.backFace });
+    if (def.insetSpell) {
+        out.push({
+            kind: `${def.insetSpell.kind} spell`,
+            face: def.insetSpell,
+        });
+    }
+    return out;
+}
+
+function faceText(face: PrintedFace): string {
+    const cost = printManaCost(face.manaCost);
+    const pt =
+        face.power !== undefined && face.toughness !== undefined
+            ? ` ${face.power}/${face.toughness}`
+            : face.loyalty !== undefined
+              ? ` loyalty ${face.loyalty}`
+              : "";
+    const text = (face.oracleText ?? "").trim();
+    return `${face.name}${cost ? ` ${cost}` : ""} — ${typeLine(face)}${pt}${text ? `: ${text.replace(/\n+/g, " / ")}` : ""}`;
+}
+
+function typeLine(def: PrintedFace): string {
     const head = [...(def.supertypes ?? []), ...def.types].join(" ");
     const subs = def.subtypes?.length ? ` — ${def.subtypes.join(" ")}` : "";
     return `${head}${subs}`;
@@ -73,17 +117,14 @@ class NamedCards {
 
     oracleBlock(): string[] {
         const names = [...this.byName.keys()].sort();
-        return names.map((name) => {
+        return names.flatMap((name) => {
             const def = this.byName.get(name)!;
-            const cost = printManaCost(def.manaCost);
-            const pt =
-                def.power !== undefined && def.toughness !== undefined
-                    ? ` ${def.power}/${def.toughness}`
-                    : def.loyalty !== undefined
-                      ? ` loyalty ${def.loyalty}`
-                      : "";
-            const text = (def.oracleText ?? "").trim();
-            return `- ${name}${cost ? ` ${cost}` : ""} — ${typeLine(def)}${pt}${text ? `: ${text.replace(/\n+/g, " / ")}` : ""}`;
+            return [
+                `- ${faceText(def)}`,
+                ...otherFacesOf(def).map(
+                    ({ kind, face }) => `  - ${kind}: ${faceText(face)}`
+                ),
+            ];
         });
     }
 }

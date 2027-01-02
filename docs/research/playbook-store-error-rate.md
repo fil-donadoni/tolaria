@@ -67,11 +67,15 @@ What the figure does not say:
 
 ## What the readers found in the question itself
 
-Two facts of the board a judge is shown were false, in every position. Neither
-changes the result; both are drafts in `docs/findings/`.
+Three facts of the board a judge was shown were false. The first two were
+corrected after this reading (judge text `judge-11`); the third is a draft in
+`docs/findings/`. The readings above were made on the old text.
 
-- The library count is a constant, not the count in play.
-- A card with two faces shows the text of its front only.
+- The library count was a constant, not the count in play. Rendered again, 4 of
+  the 294 positions have a library of 2 cards or fewer where the readers saw 53.
+- A card with two faces, or with a second spell printed on it, showed the text
+  of its front only: 105 of the 294 positions name one.
+- Some printed costs leave out the generic mana.
 
 ## The store now
 
