@@ -15,6 +15,7 @@ import { cardValue, evaluateBreakdown } from "../../evaluate";
 import { latentGraveyardValue } from "../graveyardReach";
 import { DEFAULT_EVAL_WEIGHTS, type EvalWeights } from "../evalWeights";
 import { getDefinition } from "../../../cards/index";
+import type { CardInstanceState, GameState } from "../../state";
 
 // Registry seam (ADR 0114): the hand-written module is retired.
 const grizzlyBears = () =>
@@ -135,15 +136,31 @@ describe("the creature discounts follow the vector (issue #5012)", () => {
     });
 
     it("a permission covers a HAND cast alone: an exiled creature keeps the sorcery-speed discount", () => {
+        // The two discounts are pinned apart here: the fitted vector orders
+        // them as the refit finds, and an equal or flipped pair would make
+        // the permission invisible to a comparison against the committed one.
+        const creature = 0.7;
+        const flash = 0.9;
+        const priced = (state: GameState, card: CardInstanceState) =>
+            cardValue(
+                state,
+                card,
+                undefined,
+                DEFAULT_EVAL_WEIGHTS.latent,
+                undefined,
+                creature,
+                flash
+            );
         const state = heldBears(true);
         const inHand = state.players[0].hand[0];
         const exiled = { ...inHand, zone: "exile" as const };
-        expect(cardValue(state, exiled)).toBeCloseTo(
-            cardValue(heldBears(false), exiled),
+        expect(priced(state, exiled)).toBeCloseTo(
+            priced(heldBears(false), exiled),
             5
         );
-        expect(cardValue(state, inHand)).toBeGreaterThan(
-            cardValue(heldBears(false), inHand)
+        expect(priced(state, inHand)).toBeCloseTo(
+            (priced(heldBears(false), inHand) * flash) / creature,
+            5
         );
     });
 
