@@ -44,11 +44,13 @@ describe("Sentry tunnel (issue #10414)", () => {
         const tunnel = rewrites.findIndex(
             (r) => r.source === SENTRY_TUNNEL_PATH
         );
-        const catchAll = rewrites.findIndex((r) => r.source === "/(.*)");
+        const catchAll = rewrites.findIndex(
+            (r) => r.destination === "/index.html"
+        );
         expect(tunnel).toBeGreaterThanOrEqual(0);
         expect(rewrites[tunnel].destination).toBe(
             sentryEnvelopeEndpoint(SENTRY_DSN)
         );
-        expect(catchAll === -1 || tunnel < catchAll).toBe(true);
+        expect(tunnel).toBeLessThan(catchAll);
     });
 });

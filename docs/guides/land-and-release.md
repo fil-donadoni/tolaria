@@ -215,6 +215,12 @@ The push of the release branch starts Vercel's build, whose `buildCommand`
    an Admin edit to a canonical slug): `bun run seed:preset:prod` sweeps by
    hand.
 
+A tab open across the release still runs the old build, whose hashed files are
+gone. A missing `/assets/` file answers 404 (the SPA rewrite skips that
+folder), and the app then compares the entry script the server serves with its
+own: another build shows a notice with a Reload button
+(`src/lib/stale-build.ts`, issue #15646). The page never reloads by itself.
+
 `prints:sync` is no longer part of the build: the
 [`prints-sync`](github-pipeline.md#prints-sync) workflow runs it.
 

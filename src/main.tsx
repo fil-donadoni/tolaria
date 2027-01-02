@@ -17,6 +17,7 @@ import {
     enableHandledErrorReports,
     reportHandledError,
 } from "~/lib/diagnostics/handled-errors";
+import { watchPreloadErrors } from "~/lib/stale-build";
 import { sampleStorageFacts } from "~/lib/diagnostics/environment";
 import {
     sendableTransaction,
@@ -38,6 +39,8 @@ import {
 installConsoleRing();
 installNetworkRing(import.meta.env.VITE_CONVEX_URL);
 void sampleStorageFacts();
+// A chunk a release took away: the player is told to reload (issue #15646).
+watchPreloadErrors();
 
 Sentry.init({
     dsn: SENTRY_DSN,

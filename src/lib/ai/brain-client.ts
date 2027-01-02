@@ -42,6 +42,7 @@ import type {
     BrainRequest,
     BrainResponse,
 } from "./brain-request";
+import { noteBuildFileFailure } from "../stale-build";
 import { recordAiDecision } from "./trace-store";
 import {
     isBrainCalibration,
@@ -361,6 +362,8 @@ function createBrainChannel(): BrainChannel {
             new Error(`Brain Worker failed: ${reason}`),
             "brain-worker"
         );
+        // The worker script itself may be what a release took away.
+        void noteBuildFileFailure();
 
         const dead = worker;
         worker = null;
