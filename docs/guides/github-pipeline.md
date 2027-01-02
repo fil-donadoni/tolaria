@@ -777,9 +777,12 @@ production build](land-and-release.md#the-production-build)): `failure` /
 `error`, or no terminal state in 30 minutes, fails the run. A build that
 failed is redeployed once through the Vercel Deploy Hook in the
 `VERCEL_DEPLOY_HOOK_URL` repository secret. Last, ONE request goes to the
-repository variable `PRODUCTION_URL`: HTTP 200 with the app's page. On an
-unchanged tree nothing is pushed, and the run takes a deploy status read plus
-that request.
+repository variable `PRODUCTION_URL`: HTTP 200 with the app's page. Then one public `decks:list` query goes to the
+production Convex deployment in the repository variable
+`PRODUCTION_CONVEX_URL`: an error, a timeout or an empty list is red (a
+dropped answer is retried twice first; issue #15504). On an unchanged tree
+nothing is pushed, and the run takes a deploy status read plus those two
+requests.
 
 **One fix alone.** With `pick=<sha>` the run ships that base commit and nothing
 else, and pushes the base branch's reconciling merge with it ([Releasing one
@@ -801,8 +804,8 @@ contract, and the owner creates it once.
 Create it once (Settings → Environments) with the owner as a required
 reviewer, so a dispatch waits for an approval. The push uses
 `STAGING_PUSH_TOKEN` (the secret the derived-state commit uses), whose
-identity must be the release branch's bypass; set `PRODUCTION_URL` under
-Settings → Variables.
+identity must be the release branch's bypass; set `PRODUCTION_URL` and
+`PRODUCTION_CONVEX_URL` under Settings → Variables.
 
 ```bash
 gh workflow run release.yml -f dry_run=true --ref staging    # say what would move

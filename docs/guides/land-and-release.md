@@ -169,7 +169,7 @@ harmless, since the session cap counts OPEN claimed issues only.
 ## Releasing the base branch to production
 
 `bun run release` — the `release` workflow's dispatch, or by hand with
-`PRODUCTION_URL` set (ADR 0191 §4, issue #12434). Vercel deploys the
+`PRODUCTION_URL` and `PRODUCTION_CONVEX_URL` set (ADR 0191 §4, issue #12434). Vercel deploys the
 [release branch](#g-release-branch) and only it, so this is the production
 deploy. It runs no suite, no repair rounds and no health proof.
 
@@ -184,10 +184,15 @@ deploy. It runs no suite, no repair rounds and no health proof.
    run naming the deploy URL. A build that already failed is redeployed once
    through the Deploy Hook in `VERCEL_DEPLOY_HOOK_URL` (never printed).
 4. Makes ONE request to `PRODUCTION_URL`: it must answer HTTP 200 with the
-   app's page (`id="root"`). Then `release: complete — production serves
-<sha> and the app answers`.
+   app's page (`id="root"`).
+5. Calls the public, unauthenticated `decks:list` on the production Convex
+   deployment named by `PRODUCTION_CONVEX_URL` (issue #15504; one query, no
+   write, no subscription). An error, a 30-second timeout or an empty list is
+   red; a dropped or slow answer is retried twice, 5 s apart, before it
+   counts. `--deploy-only` runs it too. Then `release: complete — production
+   serves <sha>, the app answers and the lobby loads`.
 
-A failure at step 3 or 4 does not roll back. It opens ONE issue titled
+A failure at step 3, 4 or 5 does not roll back. It opens ONE issue titled
 `Release <sha8> failed its post-deploy check` (`bug`, `ready-for-agent`,
 `area:workflow`, Priority P0; a re-run on the same sha files no second one) and
 exits non-zero.

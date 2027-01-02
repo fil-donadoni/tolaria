@@ -11,7 +11,9 @@
 //      (scripts/lib/vercel-deploy.ts), redeploying through the Deploy Hook
 //      when the last build failed;
 //   3. make ONE request to production (`PRODUCTION_URL`) and read that the
-//      app's page answers.
+//      app's page answers, then call the public `decks:list` on the
+//      production Convex deployment (`PRODUCTION_CONVEX_URL`): a list, not
+//      an error, a timeout or an empty answer (retried twice first).
 //
 // A red result never rolls back. A failure after the push opens ONE issue
 // naming the release sha and exits non-zero; a re-run on the same
@@ -136,6 +138,90 @@ export async function checkAppAnswers(
     } catch (cause) {
         return `the request to production failed: ${cause instanceof Error ? cause.message : String(cause)}`;
     }
+}
+
+/** `PRODUCTION_CONVEX_URL` (the production deployment origin), or why not. */
+export function convexUrl(
+    raw: string | undefined
+): { url: string } | { error: string } {
+    if (raw === undefined || raw.trim() === "")
+        return {
+            error: "PRODUCTION_CONVEX_URL is not set — name the production Convex deployment (repository variable PRODUCTION_CONVEX_URL)",
+        };
+    try {
+        const u = new URL(raw.trim());
+        if (u.protocol !== "https:" && u.protocol !== "http:")
+            return { error: "PRODUCTION_CONVEX_URL is not an http(s) URL" };
+        return { url: u.origin };
+    } catch {
+        return { error: "PRODUCTION_CONVEX_URL is not a URL" };
+    }
+}
+
+/**
+ * The lobby check, pure of IO: the status and body of ONE `decks:list` query
+ * (Convex HTTP API). Null = a non-empty list came back.
+ */
+export function lobbyAnswerRefusal(res: {
+    status: number;
+    body: string;
+}): string | null {
+    let parsed: { status?: string; value?: unknown; errorMessage?: string };
+    try {
+        parsed = JSON.parse(res.body);
+    } catch {
+        return res.status !== 200
+            ? `production decks:list answered HTTP ${res.status}`
+            : "production decks:list answered a body that is not JSON";
+    }
+    if (res.status !== 200 || parsed.status === "error")
+        return `production decks:list failed (HTTP ${res.status}): ${parsed.errorMessage ?? "no message"}`;
+    if (!Array.isArray(parsed.value) || parsed.value.length === 0)
+        return "production decks:list returned an empty list";
+    return null;
+}
+
+/** Retries of the lobby query: one dropped answer is not a red release. */
+export const LOBBY_CHECK_RETRIES = 2;
+export const LOBBY_CHECK_RETRY_DELAY_MS = 5_000;
+
+/**
+ * Calls the public `decks:list` on production; null = the lobby loads, else
+ * why not. A failed attempt is retried, and only the last refusal counts.
+ */
+export async function checkLobbyLoads(
+    url: string,
+    doFetch: typeof fetch = fetch,
+    opts: { retries: number; delayMs: number } = {
+        retries: LOBBY_CHECK_RETRIES,
+        delayMs: LOBBY_CHECK_RETRY_DELAY_MS,
+    }
+): Promise<string | null> {
+    let refusal: string | null = null;
+    for (let attempt = 0; attempt <= opts.retries; attempt++) {
+        if (attempt > 0 && opts.delayMs > 0)
+            await new Promise((r) => setTimeout(r, opts.delayMs));
+        try {
+            const res = await doFetch(`${url}/api/query`, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({
+                    path: "decks:list",
+                    args: {},
+                    format: "json",
+                }),
+                signal: AbortSignal.timeout(APP_CHECK_TIMEOUT_MS),
+            });
+            refusal = lobbyAnswerRefusal({
+                status: res.status,
+                body: await res.text(),
+            });
+        } catch (cause) {
+            refusal = `the decks:list request to production failed: ${cause instanceof Error ? cause.message : String(cause)}`;
+        }
+        if (refusal === null) return null;
+    }
+    return refusal;
 }
 
 /**
@@ -289,6 +375,12 @@ async function main(): Promise<void> {
         process.exit(2);
     }
 
+    const convex = convexUrl(process.env.PRODUCTION_CONVEX_URL);
+    if ("error" in convex && !args.dryRun) {
+        console.error(`release: ${convex.error}`);
+        process.exit(2);
+    }
+
     git(["fetch", "origin", BASE_BRANCH, RELEASE_BRANCH, "-q"], cwd);
     const releaseTip = git(["rev-parse", `origin/${RELEASE_BRANCH}`], cwd);
     const baseTip = git(["rev-parse", ORIGIN_BASE], cwd);
@@ -349,8 +441,11 @@ async function main(): Promise<void> {
     if ("error" in target) process.exit(2);
     const answerFailure = await checkAppAnswers(target.url);
     if (answerFailure !== null) fail(sha, answerFailure);
+    if ("error" in convex) process.exit(2);
+    const lobbyFailure = await checkLobbyLoads(convex.url);
+    if (lobbyFailure !== null) fail(sha, lobbyFailure);
     console.log(
-        `release: complete — production serves ${sha.slice(0, 8)} and the app answers`
+        `release: complete — production serves ${sha.slice(0, 8)}, the app answers and the lobby loads`
     );
 }
 
