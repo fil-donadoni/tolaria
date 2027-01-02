@@ -197,6 +197,15 @@ describe("a forced block on a menace attacker (CR 509.1c / 702.111b)", () => {
         });
     });
 
+    it("blocks the other attacker it is bound to when the menace one is out of reach", () => {
+        const both = creature("a", "p2", {
+            mustBlockAttackersThisTurn: ["m", "n"],
+        });
+        expect(confirmed(blocking([menace("m"), plain("n")], [both]))).toEqual({
+            a: ["n"],
+        });
+    });
+
     it("leaves alone a declaration that already obeys all it can", () => {
         const state = blocking(
             [menace("m"), menace("n")],
