@@ -204,6 +204,7 @@ import {
     generatedCorrection,
     type GeneratedCorrection,
 } from "./ai/generatedVector/correction";
+import { boardConditionalManaShortfall } from "./ai/generatedVector/deckNeeds";
 import { isLandDropOpen } from "./ai/asEntersDiscard";
 import { exileGrantLapsesAtCleanup } from "./phases";
 import { activatedDamageReach } from "./ai/activatedDamageReach";
@@ -693,6 +694,12 @@ export type EvalTerms = {
      *  reachable payoff, which is every ordinary one. See
      *  `graveyardReachTerm` and `ai/graveyardReach.ts`. */
     graveyardReach: number;
+    /** The mana this player's board-conditional mana sources are still short
+     *  of (an Urza land before the other two are in play), each unit taken
+     *  at `manaSetDecay` per zone move its missing pieces are away, a held
+     *  search shortening a library piece by one. Exactly zero on a board with
+     *  no such source. See `boardConditionalManaShortfall`. */
+    manaSet: number;
     /** ADR 0186, Decision 1 (issue #10862) — what the generated vector's
      *  columns counted on this player's side are worth under the weight table
      *  the evaluation was handed (`EvalWeights.generatedWeights`). Exactly
@@ -2900,6 +2907,9 @@ function playerTerms(
         energy: energyTerm(player, weights),
         graveyard: graveyardEngineTerm(player, weights),
         graveyardReach: graveyardReachTerm(state, player, weights),
+        manaSet:
+            weights.manaSetWeight *
+            boardConditionalManaShortfall(player, weights.manaSetDecay),
         generated,
     };
 
@@ -3063,6 +3073,7 @@ function sumTerms(t: EvalTerms): number {
         t.energy +
         t.graveyard +
         t.graveyardReach +
+        t.manaSet +
         t.generated
     );
 }
@@ -4349,6 +4360,7 @@ export function evaluateBreakdown(
         energy: 0,
         graveyard: 0,
         graveyardReach: 0,
+        manaSet: 0,
         generated: 0,
     };
     if (!me || !opp) {

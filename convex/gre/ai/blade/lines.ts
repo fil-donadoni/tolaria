@@ -28,6 +28,23 @@ const AMULET_TITAN_DECK: string[] = [
     ...Array<string>(3).fill("Malevolent Rumble"),
 ];
 
+/** The Bot's own decklist in the two Tron Lines, every card the spec gives
+ *  "me" in any zone, for the same reason as the Amulet Titan deck: without
+ *  it the Bot's library is placeholders and no tutor finds an Urza land. */
+const TRON_DECK: string[] = [
+    "Urza's Power Plant",
+    "Ugin's Labyrinth",
+    "Forest",
+    "Expedition Map",
+    "Sylvan Scrying",
+    ...Array<string>(2).fill("Urza's Tower"),
+    ...Array<string>(4).fill("Urza's Mine"),
+    ...Array<string>(4).fill("Devourer of Destiny"),
+    ...Array<string>(4).fill("Ugin, Eye of the Storms"),
+    ...Array<string>(4).fill("Nexus of Becoming"),
+    ...Array<string>(4).fill("Karn, the Great Creator"),
+];
+
 export const BLADE_LINES: BladeLine[] = [
     {
         label: "line: hold the pump through the upkeep, answer the Shock with it, then let the stack resolve",
@@ -357,6 +374,7 @@ export const BLADE_LINES: BladeLine[] = [
         },
 
         bot: "me",
+        deckKnowledge: [{ seat: "me", cards: TRON_DECK }],
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
         tier: "must",
@@ -461,6 +479,7 @@ export const BLADE_LINES: BladeLine[] = [
         },
 
         bot: "me",
+        deckKnowledge: [{ seat: "me", cards: TRON_DECK }],
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
         tier: "must",

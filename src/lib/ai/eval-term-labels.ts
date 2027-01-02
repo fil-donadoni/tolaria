@@ -215,6 +215,14 @@ export const EVAL_TERM_LABELS: Record<keyof EvalTerms, EvalTermLabel> = {
         gain: "gains a card it can bring back",
         loss: "loses a card it can bring back",
     },
+    manaSet: {
+        short: "Ms",
+        name: "Mana set (what board-conditional mana sources are still short of)",
+        // Half a shortfall unit one zone move from the set.
+        floor: (W.manaSetWeight * W.manaSetDecay) / 2,
+        gain: "moves closer to a mana set",
+        loss: "moves away from a mana set",
+    },
     generated: {
         short: "Gv",
         name: "Generated vector (what the fitted table prices on the generated columns)",
