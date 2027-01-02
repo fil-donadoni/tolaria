@@ -11,6 +11,7 @@ import {
     emitPermanentTapped,
     processPendingActionTriggers,
     removePermanentTo,
+    moveCard,
 } from "../../../../gre/state";
 import { finalizeCleanup } from "../../../../gre/phases";
 import type {
@@ -278,6 +279,17 @@ function earthbend(landId: string, landOwnerId = "p1"): GameState {
     return state;
 }
 
+/** Puts a responding spell on top of the stack, above the waiting trigger. */
+function pushResponse(state: GameState): StackItem {
+    const item: StackItem = {
+        ...makeInstance(forest.id, { id: "response", controllerId: "p2" }),
+        zone: "stack",
+        castById: "p2",
+    };
+    state.stack.push(item);
+    return item;
+}
+
 /** Fires whatever leave-watches the last departure matched and drains them. */
 function drainDelayedTriggers(state: GameState): void {
     processPendingActionTriggers(state);
@@ -453,6 +465,69 @@ describe("Badgermole Cub — earthbend return clause (CR 603.7a indefinite leave
         resolveTopOfStack(state);
         expect(p1.battlefield.some((c) => c.id === "goneLand")).toBe(false);
         expect(p1.hand.some((c) => c.id === "goneLand")).toBe(true);
+    });
+
+    // CR 603.7c / 400.7e — the second zone change, driven through `moveCard`
+    // while a responding item sits on top of the trigger (the Tormod's Crypt
+    // shape: the response resolves above the waiting return trigger).
+    it("dies, then exiled from the graveyard in response: the land stays in exile (CR 603.7c)", () => {
+        const state = earthbend("cryptLand");
+        removePermanentTo(state, "cryptLand", "graveyard");
+        processPendingActionTriggers(state);
+        expect(state.stack.some((s) => s.delayedTriggerId !== undefined)).toBe(
+            true
+        );
+        const response = pushResponse(state);
+        moveCard(state.players[0], "cryptLand", "graveyard", "exile", state);
+        state.stack.splice(state.stack.indexOf(response), 1);
+        resolveTopOfStack(state);
+        const p1 = state.players[0];
+        expect(p1.battlefield.some((c) => c.id === "cryptLand")).toBe(false);
+        expect(p1.exile.some((c) => c.id === "cryptLand")).toBe(true);
+    });
+
+    it("exiled, then put into the graveyard in response: the land stays in the graveyard (CR 603.7c)", () => {
+        const state = earthbend("exileThenGy");
+        removePermanentTo(state, "exileThenGy", "exile");
+        processPendingActionTriggers(state);
+        const response = pushResponse(state);
+        moveCard(state.players[0], "exileThenGy", "exile", "graveyard", state);
+        state.stack.splice(state.stack.indexOf(response), 1);
+        resolveTopOfStack(state);
+        const p1 = state.players[0];
+        expect(p1.battlefield.some((c) => c.id === "exileThenGy")).toBe(false);
+        expect(p1.graveyard.some((c) => c.id === "exileThenGy")).toBe(true);
+    });
+
+    // CR 701.66a — "when that land dies or is put into exile": a bounce or a
+    // tuck is neither, so nothing triggers, and the watch is over (CR 400.7 —
+    // the land that comes back from elsewhere is a new object).
+    it.each(["hand", "library"] as const)(
+        "bounced to %s: no return trigger, and the watch ends",
+        (zone) => {
+            const state = earthbend(`bounced-${zone}`);
+            removePermanentTo(state, `bounced-${zone}`, zone);
+            processPendingActionTriggers(state);
+            expect(
+                state.stack.some((s) => s.delayedTriggerId !== undefined)
+            ).toBe(false);
+            expect(
+                state.delayedTriggers?.some(
+                    (t) => t.timing === "leaves-battlefield-indefinite"
+                ) ?? false
+            ).toBe(false);
+        }
+    );
+
+    it("bounced to hand, then discarded: the land stays in the graveyard", () => {
+        const state = earthbend("discardLand");
+        removePermanentTo(state, "discardLand", "hand");
+        processPendingActionTriggers(state);
+        moveCard(state.players[0], "discardLand", "hand", "graveyard", state);
+        drainDelayedTriggers(state);
+        const p1 = state.players[0];
+        expect(p1.battlefield.some((c) => c.id === "discardLand")).toBe(false);
+        expect(p1.graveyard.some((c) => c.id === "discardLand")).toBe(true);
     });
 
     it("wire format: the returned plain tapped land survives projectPublicState", () => {
