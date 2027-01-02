@@ -9292,8 +9292,9 @@ export function abilitySourceReentered(
 
 /** CR 400.7 / 603.7c (issue #3249) — the delayed-trigger twin of
  *  `clearExileLinksToEnteringSource`, called from the same three entry
- *  funnels, and from the two funnels a card LEAVES EXILE through for any other
- *  zone (`moveCard`, `removeFromZone`): a captured exiled card that is played,
+ *  funnels, from the two funnels a card LEAVES EXILE through for any other
+ *  zone (`moveCard`, `removeFromZone`), and from `noteGraveyardDeparture` for
+ *  a card leaving a graveyard: a captured exiled card that is played,
  *  or that leaves and is exiled again, is not "still exiled". A delayed triggered ability's `capture` freezes an INSTANCE ID at
  *  scheduling ("transform Aang at the beginning of the next upkeep",
  *  "sacrifice it at the beginning of the next end step"), and the engine never

@@ -43,9 +43,11 @@ import { defineCard } from "../../types";
 // scheduling time as the DelayedTriggerInstance's `controller`
 // (`item.castById` when the ETB trigger resolved), NOT re-derived from the
 // land's owner or from whoever controls it at fire time). Exactly one
-// `moveZone` Op can find the card, the other is a CR 608.2b no-op — as is
-// the whole body if the land has since moved on (regenerated, or scooped
-// out of the graveyard). The land comes back as a NEW object (CR 400.7): a
+// `moveZone` Op can find the card, the other is a CR 608.2b no-op. A land
+// bounced or tucked fires nothing (the watch ends); a land that changes zone
+// again before the trigger resolves is a new object the body no longer finds
+// (CR 603.7c — the graveyard and exile departures scrub the capture,
+// `dropDelayedCapturesOfNewObject`). The land comes back as a NEW object (CR 400.7): a
 // plain land, no +1/+1 counters, no haste, no animation —
 // `resetBattlefieldTransientState` (`gre/state.ts`) reverts the indefinite
 // animation and strips the granted keyword at the shared reanimation-entry
@@ -53,11 +55,8 @@ import { defineCard } from "../../types";
 //
 // CR 701.66b ("An ability that triggers whenever a player earthbends
 // triggers when the delayed triggered ability described in rule 701.66a is
-// created") is N/A: Badgermole Cub is the ONLY card in the catalogue that
-// reaches "earthbend" (grep confirms no other card cites the keyword), so no
-// "whenever a player earthbends" trigger exists to fire — there is nothing
-// for 701.66b to wire up yet. Recorded here so the next TLA earthbend card
-// inherits the answer instead of re-deriving it.
+// created") is N/A: no card in the catalogue triggers "whenever a player
+// earthbends", so there is nothing for 701.66b to wire up yet.
 //
 // The mana-doubling clause ("Whenever you tap a creature for mana, add an
 // additional {G}") reuses the pre-existing Wild-Growth-style triggered-mana-
