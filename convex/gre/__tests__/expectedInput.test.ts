@@ -3,13 +3,16 @@
 // projection. Gating against `expectedInput` is a separate slice (#799) and is
 // not exercised here.
 
+import { ConvexError } from "convex/values";
 import { describe, expect, it } from "vitest";
 import {
+    assertExpectedInput,
     computeExpectedInput,
     computeOwedPlayerIds,
     refreshExpectedInput,
     assertExpectedInputCoherent,
 } from "../expectedInput";
+import { assertGameNotOver } from "../activation";
 import { makeState } from "../../cards/__tests__/setup.helper";
 import { projectPublicState } from "../../gameProjections";
 import type { GameState, PendingChoice } from "../state";
@@ -356,6 +359,39 @@ describe("refreshExpectedInput — engine maintains the field", () => {
         state.gameOver = { winnerId: "p1", loserId: "p2", reason: "concede" };
         refreshExpectedInput(state);
         expect(state.expectedInput).toBeUndefined();
+    });
+});
+
+// Production redacts a plain `Error` to "Server Error"; only a `ConvexError`
+// reaches the player, and the failure report, with its text.
+describe("an action on a finished game is refused with its reason (issue #15677)", () => {
+    const over = () =>
+        makeState({
+            gameOver: { winnerId: "p2", loserId: "p1", reason: "concede" },
+        });
+    const refusalOf = (act: () => void): unknown => {
+        try {
+            act();
+        } catch (error) {
+            return error;
+        }
+        return undefined;
+    };
+
+    it.each([
+        ["assertGameNotOver", () => assertGameNotOver(over())],
+        [
+            "assertExpectedInput",
+            () =>
+                assertExpectedInput(over(), {
+                    playerId: "p1",
+                    expect: "priority",
+                }),
+        ],
+    ])("%s", (_name, act) => {
+        const error = refusalOf(act);
+        expect(error).toBeInstanceOf(ConvexError);
+        expect((error as ConvexError<string>).data).toBe("Game is over");
     });
 });
 

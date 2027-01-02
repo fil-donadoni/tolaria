@@ -105,6 +105,20 @@ describe("passPriorityOnState (CR 117.3d / 117.4)", () => {
 
         expect(state).toEqual(before);
     });
+
+    it("reports a pass on a finished game as a no-op, state untouched (issue #15677)", () => {
+        const state = makeState({
+            priorityPlayerId: "p1",
+            gameOver: { winnerId: "p2", loserId: "p1", reason: "concede" },
+        });
+        const before = structuredClone(state);
+
+        expect(passPriorityOnState(state, "p1")).toEqual({
+            changed: false,
+            reason: "game-over",
+        });
+        expect(state).toEqual(before);
+    });
 });
 
 describe("confirmBlockersOnState (CR 509.1 / 509.2)", () => {

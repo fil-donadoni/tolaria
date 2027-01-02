@@ -1761,7 +1761,7 @@ export function useVsAiDriver(
     //     `brain-client.ts`'s `worker.onerror` resolves every in-flight consult
     //     with exactly that, so one transient Worker error hit this path;
     //   * `passPriority` (`convex/game.ts`) deliberately returns WITHOUT saving
-    //     when the caller does not hold priority — reachable at rung 4 in the
+    //     when the game is over or the caller does not hold priority — reachable at rung 4 in the
     //     CR 510.1c combat-damage sub-flow, where `priority` conflates a window
     //     the pass does not own.
     //

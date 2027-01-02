@@ -299,7 +299,7 @@ export function assertExpectedInput(
 ): void {
     // CR 104.2a — a finished game accepts no further actions.
     if (state.gameOver) {
-        throw new Error("Game is over");
+        throw new ConvexError("Game is over");
     }
 
     const current = computeExpectedInput(state);
