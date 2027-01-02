@@ -1732,7 +1732,6 @@ export function hasBattlefieldTargetCandidate(
         owner: requirement.owner,
         subtypeFilter: shorthandArray(requirement.subtypeFilter),
         typeOrSubtypeFilter: requirement.typeOrSubtypeFilter,
-        excludeSupertypes: shorthandArray(requirement.excludeSupertypes),
     };
     // CR 602.2b (issue #1951 review round 3, MINOR 8) — a `count >= 2`
     // ability (Sorrow's Path / General Jarkeld's swap-blockers, Garruk
@@ -1748,6 +1747,7 @@ export function hasBattlefieldTargetCandidate(
     // range, e.g. Fire Covenant/Meteor Shower with X = 0) needs no candidate
     // at all — CR 601.2d, there is nothing to divide.
     if (required <= 0) return true;
+    const excludedSupertypes = shorthandArray(requirement.excludeSupertypes);
     let matchCount = 0;
     for (const player of stateView.players) {
         for (const permanent of player.battlefield) {
@@ -1777,6 +1777,15 @@ export function hasBattlefieldTargetCandidate(
                     permanent as unknown as CardInstanceState,
                     values
                 ) !== null
+            ) {
+                continue;
+            }
+            // The row carries its LIVE supertypes resolved, not the ledgers the
+            // registry's check reads, so the answer is read off the row.
+            if (
+                excludedSupertypes?.some((t) =>
+                    permanent.supertypes?.includes(t)
+                )
             ) {
                 continue;
             }
