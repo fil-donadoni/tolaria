@@ -738,6 +738,8 @@ function abilityScriptOpValue(
          *  arguments a hand-built factory call was given; absent on an
          *  activated ability. */
         head?: TriggeredAbility["head"];
+        /** CR 603.4 — the descriptor's intervening-if, as data. */
+        headCondition?: TriggeredAbility["headCondition"];
         factoryHead?: TriggeredAbility["factoryHead"];
         targetRequirement?: TargetRequirement;
         additionalTargetRequirements?: readonly TargetRequirement[];
@@ -910,6 +912,15 @@ function abilityScriptOpValue(
         // a loss on exactly the boards that animate it. A printed creature's
         // triggers keep weight 1 (out of scope, issue #5151 — a creature's
         // recurrence is a follow-up).
+        // CR 603.4 / 603.6a — an enters ability's intervening-if is checked
+        // as the permanent enters: a held card reads it on the board its cast
+        // leaves behind, and one that cannot trigger there is worth nothing.
+        if (
+            selection === "etb" &&
+            ability.headCondition !== undefined &&
+            ctx.latent.entryConditionHolds?.(ability.headCondition) === false
+        )
+            continue;
         const recurs =
             selection === "standing" ||
             (selection === "realized" && !def.types.includes("Creature"));

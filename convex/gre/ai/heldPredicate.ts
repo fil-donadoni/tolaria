@@ -18,6 +18,10 @@
 // condition is not discounted blindly (see `UNDECIDABLE_GATE_WEIGHT`,
 // `ai/cardScriptValue.ts`).
 
+import {
+    boardConditionHolds,
+    type TriggerCondition,
+} from "../../cards/compiledTriggers";
 import { matchesPermanentFilter } from "../../cards/filters";
 import { isPermanentTypeLine } from "../../cards/modalDfc";
 import type {
@@ -61,6 +65,26 @@ export function heldPredicateReader(
         const right = operand(board, casterId, predicate.right);
         if (right === undefined) return undefined;
         return compare(left, predicate.op, right);
+    };
+}
+
+/** A reader of CR 603.4 intervening-if conditions on `card`'s own enters
+ *  abilities, held in `casterId`'s hand, on `state`. The condition is checked
+ *  as the permanent enters (CR 603.6a), so it is read on the board with the
+ *  card on its caster's battlefield, the card itself the ability's source.
+ *  `undefined` for a condition the board does not answer
+ *  (`boardConditionHolds`) and for a card that never enters. */
+export function heldEntryConditionReader(
+    state: GameState,
+    casterId: string,
+    card: CardInstanceState,
+    def: CardDefinition
+): (condition: TriggerCondition) => boolean | undefined {
+    let entered: ReturnType<typeof withCardEntered> | undefined;
+    return (condition) => {
+        if (!isPermanentTypeLine(def.types)) return undefined;
+        entered ??= withCardEntered(state, casterId, card);
+        return boardConditionHolds(condition, entered.perm, entered.state);
     };
 }
 
