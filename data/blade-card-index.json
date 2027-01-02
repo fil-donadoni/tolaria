@@ -512,7 +512,6 @@
         {
             "label": "symmetric bounce: keeps Sunken Hope that replays Cloudblazer every turn and destroys the drain",
             "tier": "must",
-            "knownFailure": true,
             "needsSetup": false
         },
         {
