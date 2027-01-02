@@ -1654,8 +1654,9 @@ const NON_PERMANENT_TARGET_TYPES = new Set([
  *  - a requirement in a non-battlefield zone (graveyard), or whose type names a
  *    player / spell / any card, is not judged;
  *  - only `type`, `subtypeFilter`, `excludeSupertypes`, `controller`,
- *    `controlledSinceTurnStart` and the self-exclusion are applied — the finer filters (power/toughness,
- *    colour, protection, shroud, intrinsic per-card filters) are the server's,
+ *    `controlledSinceTurnStart` and the self-exclusion are applied — the finer
+ *    filters (power/toughness, colour, protection, shroud, intrinsic per-card
+ *    filters) are the server's,
  *    whose `getLegalTargets` / `selectTarget` remain the single authority.
  * So a "no candidates" answer is reliable; a "has candidates" answer only means
  * the ability is worth offering.

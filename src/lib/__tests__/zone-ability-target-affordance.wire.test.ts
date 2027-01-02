@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { projectPublicState } from "@convex/gameProjections";
 import { getCardByName } from "@convex/cards";
+import { withTemporaryDefinition } from "@convex/cards/registry";
 import {
     boseijuWhoEndures,
     otawaraSoaringCity,
@@ -15,7 +16,11 @@ import {
     makeState,
 } from "@convex/cards/__tests__/setup.helper";
 import type { CardInstance, Player } from "~/types/game";
-import { buildTriggerStateView, getHandStackAbilities } from "~/lib/card-utils";
+import {
+    buildTriggerStateView,
+    getGraveyardStackAbilities,
+    getHandStackAbilities,
+} from "~/lib/card-utils";
 
 /** The ids offered on `cardId` in hand, with lands enough to pay for them and
  *  `theirs` on the opponent's battlefield. */
@@ -81,5 +86,68 @@ describe("a channel ability in hand is offered only with a target (CR 602.2b)", 
         expect(
             offered(boseijuWhoEndures().id, "Forest", ["Polluted Delta"])
         ).toEqual(["boseiju-channel"]);
+    });
+});
+
+describe("a graveyard ability is offered only with a target (CR 602.2b)", () => {
+    // No printed card targets a permanent from the graveyard yet.
+    const recurring = {
+        ...getCardByName("Grizzly Bears"),
+        id: "graveyard-targeter",
+        activatedAbilities: [
+            {
+                id: "destroy",
+                oracleText: "{0}: Destroy target artifact.",
+                cost: {},
+                useStack: true,
+                activateFromGraveyard: true,
+                targetRequirement: { type: "Artifact" as const, count: 1 },
+                effects: [{ op: "destroy" as const, target: { target: 0 } }],
+            },
+        ],
+    };
+
+    const offeredFromGraveyard = (theirs: string[]) =>
+        withTemporaryDefinition(recurring, () => {
+            const state = makeState({
+                players: [
+                    makePlayer("me", {
+                        graveyard: [
+                            makeInstance(recurring.id, {
+                                id: "source",
+                                controllerId: "me",
+                                zone: "graveyard",
+                            }),
+                        ],
+                    }),
+                    makePlayer("them", {
+                        battlefield: theirs.map((n, i) =>
+                            makeInstance(getCardByName(n).id, {
+                                id: `t${i}`,
+                                controllerId: "them",
+                            })
+                        ),
+                    }),
+                ],
+                phase: "PRECOMBAT_MAIN",
+                activePlayerId: "me",
+                priorityPlayerId: "me",
+            });
+            const wire = projectPublicState(state, 1, "me") as unknown as {
+                players: Player[];
+            };
+            return getGraveyardStackAbilities(
+                wire.players[0].graveyard[0],
+                "PRECOMBAT_MAIN",
+                buildTriggerStateView(wire.players, "me")
+            ).map((a) => a.id);
+        });
+
+    it("only a creature on the battlefield, not offered", () => {
+        expect(offeredFromGraveyard(["Grizzly Bears"])).toEqual([]);
+    });
+
+    it("an artifact on the battlefield, offered", () => {
+        expect(offeredFromGraveyard(["Black Lotus"])).toEqual(["destroy"]);
     });
 });
