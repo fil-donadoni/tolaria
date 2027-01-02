@@ -23,14 +23,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         issue: 15575,
     },
     {
-        label: "line: Tron over two turns — Expedition Map for Urza's Tower now, Sylvan Scrying for Urza's Mine next turn",
-        issue: 15190,
-    },
-    {
-        label: "line: Tron, the Tower destroyed between the turns — Sylvan Scrying re-reads the library for the last Urza's Tower",
-        issue: 15190,
-    },
-    {
         label: "discriminating pair: casts Phyrexian Dreadnought WITH an out (Stifle)",
         issue: 15498,
     },

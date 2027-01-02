@@ -1150,3 +1150,239 @@ function searchesOfDefinition(def: CardDefinition): boolean {
         (ability) => searchFiltersOf(siteScripts(ability)).length > 0
     );
 }
+
+// ---------------------------------------------------------------------------
+// The Evaluation's reading: a board-conditional mana source's shortfall
+// ---------------------------------------------------------------------------
+
+/** Per (requirer, the seat's own cards): the slots of its mana ability, the
+ *  minimal set `manaAmountSlots` cuts. The seat's cards rarely change inside
+ *  one search, so the key hits. */
+const shortfallSlotCache = new Map<string, Slot[] | "none" | "unread">();
+const SHORTFALL_CACHE_LIMIT = 512;
+
+function shortfallSlots(
+    requirerId: string,
+    ability: ActivatedAbility,
+    abilityIndex: number,
+    own: readonly string[]
+): Slot[] | "none" | "unread" {
+    const counts = new Map<string, number>();
+    for (let i = 0; i < own.length; i++) bump(counts, own[i]);
+    const ids = [...counts.keys()].sort();
+    let key = `${requirerId}#${abilityIndex}`;
+    for (let i = 0; i < ids.length; i++) {
+        key += `\u0000${ids[i]}*${counts.get(ids[i])}`;
+    }
+    const hit = shortfallSlotCache.get(key);
+    if (hit) return hit;
+    const slots = manaAmountSlots(requirerId, ability, own, definitionsOf(own));
+    if (shortfallSlotCache.size >= SHORTFALL_CACHE_LIMIT) {
+        shortfallSlotCache.clear();
+    }
+    shortfallSlotCache.set(key, slots);
+    return slots;
+}
+
+/** The search filters `seat` holds: on a nonland card in its hand, an
+ *  ability activated from its hand, an ability of a permanent it controls.
+ *  Whether it can pay for them now is not asked: this is what the seat can
+ *  STILL fetch, on this turn or a later one. */
+function heldSearchFilters(seat: PlayerState): EffectCardFilter[] {
+    const out: EffectCardFilter[] = [];
+    for (let h = 0; h < seat.hand.length; h++) {
+        const def = tryGetDefinition(cardIdOf(seat.hand[h]));
+        if (!def) continue;
+        if (!def.types.includes("Land")) {
+            out.push(...searchFiltersOf(siteScripts(def)));
+        }
+        for (const ability of def.activatedAbilities ?? []) {
+            if (ability.activateFromHand) {
+                out.push(...searchFiltersOf(siteScripts(ability)));
+            }
+        }
+    }
+    for (let b = 0; b < seat.battlefield.length; b++) {
+        const card = seat.battlefield[b];
+        if (card.faceDown) continue;
+        const def = tryGetDefinition(cardIdOf(card));
+        if (!def) continue;
+        for (const ability of def.activatedAbilities ?? []) {
+            if (!ability.activateFromHand) {
+                out.push(...searchFiltersOf(siteScripts(ability)));
+            }
+        }
+    }
+    return out;
+}
+
+/** Per card id: whether a mana ability of the card reads a `manaAmount`
+ *  closure. Definitions do not change, so the answer is kept. */
+const readsBoardForMana = new Map<string, boolean>();
+
+/**
+ * The mana `seat`'s board-conditional mana sources are still short of, each
+ * unit discounted by `decay` per zone move between the missing pieces and the
+ * battlefield — the Evaluation's reading of "one tutor away from the set"
+ * (ADR 0186, Decision 3: a multi-turn intention is carried by the value of
+ * the positions on the way).
+ *
+ * A source is a permanent on `seat`'s battlefield with a `manaAmount` mana
+ * ability that yields less than its full `manaProduced` on this board. Its
+ * missing pieces are the minimal set `manaAmountSlots` cuts from the seat's
+ * own cards (battlefield, hand, library: every zone a piece can still come
+ * from), and each copy is filled from the cheapest zone, each copy used
+ * once: on the battlefield 0, in hand 1 (played), in the library 2 (drawn,
+ * then played) — or 1 when a search the seat holds finds it, each search
+ * used once, since the search is what the draw would have been. A source
+ * whose pieces no copy can supply adds nothing.
+ *
+ * The library is read as the multiset it holds, never its order: the seat
+ * knows its own decklist, and what is left of it is that list minus what it
+ * has seen. A card whose definition cannot be read (a hidden placeholder)
+ * supplies nothing.
+ */
+export function boardConditionalManaShortfall(
+    seat: PlayerState,
+    decay: number
+): number {
+    let sources: { card: CardInstanceState; def: CardDefinition }[] | null =
+        null;
+    for (let b = 0; b < seat.battlefield.length; b++) {
+        const card = seat.battlefield[b];
+        if (card.faceDown) continue;
+        const id = cardIdOf(card);
+        let reads = readsBoardForMana.get(id);
+        if (reads === undefined) {
+            reads = !!tryGetDefinition(id)?.activatedAbilities?.some(
+                (a) => a.manaAmount
+            );
+            readsBoardForMana.set(id, reads);
+        }
+        if (!reads) continue;
+        (sources ??= []).push({ card, def: tryGetDefinition(id)! });
+    }
+    if (!sources) return 0;
+
+    const onBoard = new Map<string, number>();
+    const inHand = new Map<string, number>();
+    const inLibrary = new Map<string, number>();
+    const own: string[] = [];
+    const count = (
+        zone: readonly CardInstanceState[],
+        into: Map<string, number>
+    ) => {
+        for (let i = 0; i < zone.length; i++) {
+            const card = zone[i];
+            if (card.faceDown) continue;
+            const id = cardIdOf(card);
+            if (!id || !tryGetDefinition(id)) continue;
+            bump(into, id);
+            own.push(id);
+        }
+    };
+    count(seat.battlefield, onBoard);
+    count(seat.hand, inHand);
+    count(seat.library, inLibrary);
+    let filters: EffectCardFilter[] | null = null;
+
+    let total = 0;
+    for (let s = 0; s < sources.length; s++) {
+        const { card, def } = sources[s];
+        const sourceId = cardIdOf(card);
+        const abilities = def.activatedAbilities ?? [];
+        for (let a = 0; a < abilities.length; a++) {
+            const ability = abilities[a];
+            if (!ability.manaAmount) continue;
+            const full = manaTotal(ability.manaProduced);
+            let now: number;
+            try {
+                now = manaTotal(
+                    ability.manaAmount(card as never, seat.battlefield as never)
+                );
+            } catch {
+                continue;
+            }
+            if (now >= full) continue;
+            const slots = shortfallSlots(sourceId, ability, a, own);
+            if (slots === "none" || slots === "unread") continue;
+            const steps = shortfallSteps(
+                slots,
+                sourceId,
+                onBoard,
+                inHand,
+                inLibrary,
+                seat.library.length,
+                (filters ??= heldSearchFilters(seat))
+            );
+            if (steps === null) continue;
+            total += (full - now) * Math.pow(decay, steps);
+        }
+    }
+    return total;
+}
+
+/** The steps the missing pieces of `slots` are away, the source's own copy
+ *  on the battlefield taken out first; null when a slot cannot be filled.
+ *
+ *  A piece in hand is one step (it is played). A piece in the library is one
+ *  step when a search the seat holds finds it (searched, then played), else
+ *  one plus the draws its first copy is expected to take — `(n + 1) / (k +
+ *  1)` with `k` copies left among the library's `n` cards — so the last copy
+ *  of a piece is further off than one of four. Searches go to the library
+ *  pieces that would take the most draws, each search used once. */
+function shortfallSteps(
+    slots: readonly Slot[],
+    sourceId: string,
+    onBoard: ReadonlyMap<string, number>,
+    inHand: ReadonlyMap<string, number>,
+    inLibrary: ReadonlyMap<string, number>,
+    librarySize: number,
+    filters: readonly EffectCardFilter[]
+): number | null {
+    const board = new Map(onBoard);
+    board.set(sourceId, (board.get(sourceId) ?? 0) - 1);
+    const hand = new Map(inHand);
+    const library = new Map(inLibrary);
+    const take = (zone: Map<string, number>, id: string): boolean => {
+        const n = zone.get(id) ?? 0;
+        if (n <= 0) return false;
+        zone.set(id, n - 1);
+        return true;
+    };
+    let steps = 0;
+    const drawn: { id: string; draws: number }[] = [];
+    for (let s = 0; s < slots.length; s++) {
+        const slot = slots[s];
+        for (let n = 0; n < slot.copies; n++) {
+            if (slot.accepts.some((id) => take(board, id))) continue;
+            if (slot.accepts.some((id) => take(hand, id))) {
+                steps += 1;
+                continue;
+            }
+            let left = 0;
+            for (let a = 0; a < slot.accepts.length; a++) {
+                left += library.get(slot.accepts[a]) ?? 0;
+            }
+            const id = slot.accepts.find((x) => (library.get(x) ?? 0) > 0);
+            if (id === undefined) return null;
+            take(library, id);
+            drawn.push({ id, draws: (librarySize + 1) / (left + 1) });
+        }
+    }
+    drawn.sort((a, b) => b.draws - a.draws);
+    const searchUsed = filters.map(() => false);
+    for (let d = 0; d < drawn.length; d++) {
+        const def = tryGetDefinition(drawn[d].id);
+        const k = def
+            ? filters.findIndex(
+                  (filter, i) =>
+                      !searchUsed[i] &&
+                      definitionMatchesFilter(def, filter, "hand")
+              )
+            : -1;
+        if (k >= 0) searchUsed[k] = true;
+        steps += k >= 0 ? 1 : 1 + drawn[d].draws;
+    }
+    return steps;
+}

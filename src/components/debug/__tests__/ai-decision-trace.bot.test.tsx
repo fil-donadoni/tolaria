@@ -49,6 +49,7 @@ const ZERO_TERMS: EvalTerms = {
     energy: 0,
     graveyard: 0,
     graveyardReach: 0,
+    manaSet: 0,
     generated: 0,
 };
 

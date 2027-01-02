@@ -127,6 +127,7 @@ const EVAL_TERM_PRESENCE: Record<keyof EvalTerms, true> = {
     energy: true,
     graveyard: true,
     graveyardReach: true,
+    manaSet: true,
     generated: true,
 };
 
@@ -217,6 +218,11 @@ const FITTABLE_TERM_WEIGHTS = [
     // Issue #11473 — the lone wait's decay: the share a card keeps per turn
     // its base needs to cast it on its own.
     "deploymentLoneDecay",
+    // A board-conditional mana source's shortfall: its unit, and the share it
+    // keeps per zone move its missing pieces are away. Appended, so the
+    // robustness audit's per-key jitter signs keep their keys.
+    "manaSetWeight",
+    "manaSetDecay",
 ] as const;
 
 export type FittableTermWeight = (typeof FITTABLE_TERM_WEIGHTS)[number];
