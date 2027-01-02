@@ -209,7 +209,7 @@ function mergeReach(a: GraveyardReach, b: GraveyardReach): GraveyardReach {
 }
 
 /** The card types a graveyard target requirement restricts its target to, or
- *  `undefined` when it names anything broader ("card", "any"): CR 115.1 —
+ *  `undefined` when it names anything broader ("card", "any"): CR 115.1a —
  *  "target artifact card in your graveyard" can name an artifact card and
  *  nothing else. */
 function requirementCardTypes(

@@ -438,7 +438,7 @@ describe("graveyard reach — recursion a held cascade spell finds (issue #12018
 });
 
 describe("graveyard reach — a typed recursion reaches only its type (issue #15599)", () => {
-    // CR 115.1 — "return target artifact card from your graveyard" can name
+    // CR 115.1a — "return target artifact card from your graveyard" names
     // an artifact card and nothing else, so a creature card beside it is as
     // dead as with no recursion at all.
     it("a typed regrowth credits no card of another type", () => {
