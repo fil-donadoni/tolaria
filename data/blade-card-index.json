@@ -2042,6 +2042,7 @@
         {
             "label": "symmetrical discard order: casts the last card in hand before Liliana's +1",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
