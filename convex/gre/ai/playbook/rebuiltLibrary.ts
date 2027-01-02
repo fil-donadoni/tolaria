@@ -68,6 +68,59 @@ export function withRebuiltLibraries(
     };
 }
 
+/** `state`, built from `position`, with each library at the size it had in play
+ *  for a seat whose decklist is in `decklists`: what is left of the list. For a
+ *  READER of the board (the Judge's text), so the cards keep their instances
+ *  and only filler is taken out or added, in the middle of the pile: a card the
+ *  position places, or an open look at either end, keeps its depth. Unchanged
+ *  where the position states the size (`libraryCount`), for a library it names
+ *  whole (`namedLibrary`, which holds no filler), and for a seat with no list.
+ *  Pure. */
+export function withCountedLibraries(
+    state: GameState,
+    position: { spec: ScenarioSpec; setup?: BladeSetupStep[] },
+    decklists: readonly { playerId: string; cards: readonly string[] }[]
+): GameState {
+    if (position.spec.libraryCount !== undefined) return state;
+    const filler = fillerIds(position);
+    return {
+        ...state,
+        players: state.players.map((p) => {
+            const list = decklists.find((d) => d.playerId === p.id);
+            if (!list) return p;
+            const count = cardsLeftOf(state, p, list.cards.length);
+            return { ...p, library: resizedLibrary(p.library, filler, count) };
+        }),
+    };
+}
+
+/** `library` brought to `count` cards by its filler alone, the deepest first. */
+function resizedLibrary(
+    library: readonly CardInstanceState[],
+    filler: ReadonlySet<string> | undefined,
+    count: number
+): CardInstanceState[] {
+    const depth = (i: number) => Math.min(i, library.length - 1 - i);
+    const fillerIndexes = library
+        .map((_, i) => i)
+        .filter((i) => !filler || filler.has(library[i].id))
+        .sort((a, b) => depth(b) - depth(a));
+    const missing = count - library.length;
+    if (missing <= 0) {
+        const cut = new Set(fillerIndexes.slice(0, -missing));
+        return library.filter((_, i) => !cut.has(i));
+    }
+    const out = library.slice();
+    if (fillerIndexes.length === 0) return out;
+    const [middle] = fillerIndexes;
+    const added = Array.from({ length: missing }, (_, i) => ({
+        ...library[middle],
+        id: `${library[middle].id}+${i + 1}`,
+    }));
+    out.splice(middle, 0, ...added);
+    return out;
+}
+
 /** The instance ids of the builder's filler: it seeds the libraries before
  *  anything the spec places, so an empty board at the same `libraryCount`
  *  allocates the same ones. Undefined when nothing else can be in a library. */
