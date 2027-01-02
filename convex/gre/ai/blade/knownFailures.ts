@@ -75,10 +75,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         issue: 15498,
     },
     {
-        label: "does not attack into a blocker while the opponent's revealed hand holds the trick and its mana is up",
-        issue: 15498,
-    },
-    {
         label: "Fastbond pair: the fourth land casts nothing, keeps it for next turn's free drop",
         issue: 15498,
     },
@@ -253,10 +249,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     },
     {
         label: "all eggs in one basket: turns four Hill Giants into Phyrexian Dreadnought before a known Sweltering Suns",
-        issue: 15498,
-    },
-    {
-        label: "symmetric bounce: keeps Sunken Hope that replays Cloudblazer every turn and destroys the drain",
         issue: 15498,
     },
     {
