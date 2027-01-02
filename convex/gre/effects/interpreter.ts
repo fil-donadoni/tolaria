@@ -4414,7 +4414,8 @@ function dealDamageSourcedFrom(
                 target,
                 amount,
                 op.unpreventable,
-                op.unredirectable
+                op.unredirectable,
+                op.excessToController
             );
         }
         return;
@@ -4425,7 +4426,8 @@ function dealDamageSourcedFrom(
             target,
             amount,
             op.unpreventable,
-            op.unredirectable
+            op.unredirectable,
+            op.excessToController
         );
         return;
     }
@@ -4443,7 +4445,14 @@ function dealDamageSourcedFrom(
     // spell for one we could not resolve would silently mis-attribute the
     // damage. Those stay a no-op, as they were before issue #1565.
     if (isSourceSelfRef(op.source)) {
-        ctx.dealDamage(target, amount, op.unpreventable, op.unredirectable);
+        ctx.dealDamage(
+            target,
+            amount,
+            op.unpreventable,
+            op.unredirectable,
+            undefined,
+            op.excessToController
+        );
     }
 }
 
@@ -4698,7 +4707,9 @@ export const OP_EXECUTORS: {
                 recipient,
                 amount,
                 op.unpreventable,
-                op.unredirectable
+                op.unredirectable,
+                undefined,
+                op.excessToController
             );
         }
         if (op.bindDamagedPlayer && tallyBefore) {

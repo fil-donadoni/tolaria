@@ -5284,7 +5284,17 @@ const OP_SCHEMAS: OpSchemaTable = {
             // CR 120.3 — the player actually dealt the damage (post-
             // prevention, post-redirection); uncaptured when none was.
             bindDamagedPlayer: bindingDeclaration("player"),
+            // CR 120.4a — damage beyond lethal goes to the permanent's
+            // controller instead.
+            excessToController: isBoolean,
         },
+        check: (entry) =>
+            entry.excessToController !== undefined &&
+            typeof entry.to === "object" &&
+            entry.to !== null &&
+            !("target" in entry.to || "ref" in entry.to)
+                ? ["`excessToController` needs an object recipient"]
+                : [],
     },
     // CR 120.3 — simultaneous no-target mass damage. At least one half
     // (`creatures` / `players`) must name a recipient set, else the Op is inert.

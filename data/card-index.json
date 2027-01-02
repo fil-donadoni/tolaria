@@ -46967,6 +46967,16 @@
         "source": "compiled"
     },
     {
+        "name": "Flame Spill",
+        "scryfallId": "b3090004-d7dd-47bc-92e5-977be4fd9ae5",
+        "oracleId": "de6ebf55-f1df-4c3c-bba5-8655b7daf488",
+        "firstSet": "iko",
+        "firstPrintId": "b3090004-d7dd-47bc-92e5-977be4fd9ae5",
+        "firstPrintSet": "iko",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Flame Spirit",
         "scryfallId": "add2b82a-9aa5-4d5c-a1c2-e313541f12c8",
         "oracleId": "123bfa86-4265-448f-97cd-2c0614212862",
@@ -51087,6 +51097,16 @@
         "firstSet": "hob",
         "firstPrintId": "7c5c6f1c-35cf-4172-b5a1-b73222b0723b",
         "firstPrintSet": "hob",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Gandalf's Sanction",
+        "scryfallId": "8ebf2a25-9bee-4146-af83-f22aab6db2a8",
+        "oracleId": "6696d2e4-28ee-4ba7-8710-c1b735745270",
+        "firstSet": "ltr",
+        "firstPrintId": "8ebf2a25-9bee-4146-af83-f22aab6db2a8",
+        "firstPrintSet": "ltr",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -96732,6 +96752,16 @@
         "source": "compiled"
     },
     {
+        "name": "Pigment Storm",
+        "scryfallId": "d285a7a1-bb7e-4a78-a49f-c2add62b829a",
+        "oracleId": "89abdf4c-ba9d-4602-ae50-cf79c68ea08d",
+        "firstSet": "stx",
+        "firstPrintId": "d285a7a1-bb7e-4a78-a49f-c2add62b829a",
+        "firstPrintSet": "stx",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Pigment Wrangler // Striking Palette",
         "scryfallId": "c2faf4cf-c4b6-4721-ac06-0e045dd9704a",
         "oracleId": "c008d60a-ee06-4411-b8e7-c2df13616105",
@@ -102515,6 +102545,16 @@
         "firstPrintId": "d03a5efb-fde9-4bba-be80-d073eba2ad8d",
         "firstPrintSet": "xln",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Ram Through",
+        "scryfallId": "ac0b24e7-14e7-45ee-b5d8-bdb8674b669c",
+        "oracleId": "4b1befff-48fa-47a3-832e-bdaf43495c02",
+        "firstSet": "iko",
+        "firstPrintId": "ac0b24e7-14e7-45ee-b5d8-bdb8674b669c",
+        "firstPrintSet": "iko",
+        "rarity": "common",
         "source": "compiled"
     },
     {

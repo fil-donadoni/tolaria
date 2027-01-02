@@ -5668,7 +5668,11 @@ export interface SpellContext {
          *  remainder of an event a recipient-keyed redirection shield moved
          *  part of. Never set by a card; the damage sinks pass it to
          *  themselves when they deal a remainder. */
-        replacementsSpent?: boolean
+        replacementsSpent?: boolean,
+        /** CR 120.4a — damage beyond lethal is dealt to the recipient
+         *  permanent's controller instead, as one event with the rest
+         *  (`gre/excessDamage.ts`). No effect on a player recipient. */
+        excessToController?: boolean
     ) => void;
     /** CR 615.12 / 614.9 (issue #2231) — flags a permanent so that damage which
      *  would be dealt TO it this turn can't be prevented and can't be dealt
@@ -5711,7 +5715,10 @@ export interface SpellContext {
         target: TargetSelection,
         amount: number,
         unpreventable?: boolean,
-        unredirectable?: boolean
+        unredirectable?: boolean,
+        /** CR 120.4a — see `dealDamage`. Deathtouch and lifelink are read off
+         *  the named permanent. */
+        excessToController?: boolean
     ) => void;
     /** Generic Fight primitive (CR 701.14-style mutual damage). The resolving
      *  ability's source permanent (`sourceInstanceId`) and `target` each deal
@@ -20512,6 +20519,16 @@ export type EffectOp =
            *  creature or planeswalker recipient, or prevented damage), so an
            *  Op reading it skips (CR 608.2b). */
           bindDamagedPlayer?: string;
+          /** CR 120.4a — "Excess damage is dealt to that creature's controller
+           *  instead": of `amount`, the permanent is dealt lethal damage
+           *  (damage already marked on it counts; 1 is lethal from a deathtouch
+           *  source) and its controller the rest, as one damage event of one
+           *  source. The division comes before replacement and prevention
+           *  effects (CR 120.4b), which then apply to each part. A condition on
+           *  the clause ("If the creature you control has trample, …") is an
+           *  `if` around the Op, not part of this field. Only for an object
+           *  recipient: a player has no excess. */
+          excessToController?: boolean;
       }
     /** CR 120.3 / 120.2 — deal `amount` damage SIMULTANEOUSLY to every
      *  creature and/or player in a declared set, with no target ("deals N

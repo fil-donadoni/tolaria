@@ -1408,6 +1408,15 @@ export type EffectSentenceIR =
            * creature: aimed at a player it is ordinary damage.
            */
           readonly creatureDamageLock?: true;
+          /**
+           * CR 120.4a — the rider "Excess damage is dealt to that creature's
+           * controller instead.", folded onto the preceding damage to one
+           * target creature by `assembleSentences` from the
+           * `excess-to-controller` marker. `"dealer-tramples"` is the same
+           * rider behind "If the creature you control has trample,": the
+           * division happens only while the dealer has the keyword.
+           */
+          readonly excessToController?: "always" | "dealer-tramples";
       }
     | {
           /**
@@ -3447,6 +3456,16 @@ export type SentenceIR =
      * names no damage, so it is refused.
      */
     | { readonly role: "creature-damage-lock" }
+    /**
+     * CR 120.4a — "Excess damage is dealt to that creature's controller
+     * instead.", alone or behind "If the creature you control has trample,":
+     * the rider of the damage sentence before it, folded onto that
+     * `deal-damage` by `assembleSentences`. Alone it names no damage.
+     */
+    | {
+          readonly role: "excess-to-controller";
+          readonly when: "always" | "dealer-tramples";
+      }
     /**
      * CR 107.1c / CR 705.2 — the three sentences of a coin-flip series
      * (`coinFlipSeries.ts`): each names an antecedent only the next one
@@ -5583,6 +5602,29 @@ export function assembleSentences(
             effects[effects.length - 1] = {
                 ...previous,
                 creatureDamageLock: true as const,
+            };
+            continue;
+        }
+        if (sentence.role === "excess-to-controller") {
+            const previous = effects[effects.length - 1];
+            if (
+                previous === undefined ||
+                previous.kind !== "deal-damage" ||
+                !takesExcessRider(previous, sentence.when) ||
+                window !== null ||
+                awaitingColorChoice ||
+                restrictions.length > 0 ||
+                revealUntil !== null ||
+                piles !== null ||
+                coinFlip.length > 0
+            )
+                return {
+                    ok: false,
+                    reason: "an excess damage rider follows no damage to one target creature it could divide",
+                };
+            effects[effects.length - 1] = {
+                ...previous,
+                excessToController: sentence.when,
             };
             continue;
         }
@@ -10344,6 +10386,35 @@ const GRANT_FLASHBACK = /^(.+) gains flashback until end of turn$/;
  */
 const CREATURE_DAMAGE_LOCK =
     /^If (.+) would deal damage to a creature, that damage can't be prevented or dealt instead to another permanent or player$/;
+/**
+ * CR 120.4a — the excess damage rider, whole, with or without its condition.
+ * "That creature" is the one dealt the damage; "the creature you control" is
+ * the dealer of a bite, so the condition needs one (`takesExcessRider`).
+ */
+const EXCESS_TO_CONTROLLER =
+    /^(?:Excess|(If the creature you control has trample), excess) damage is dealt to that creature(?:'|’)s controller instead$/;
+/** Whether an excess rider can divide this damage: dealt to a creature target
+ *  alone, where "that creature" has one reading. A bite names two creatures,
+ *  so its rider must be the one that tells them apart. */
+function takesExcessRider(
+    damage: Extract<EffectSentenceIR, { kind: "deal-damage" }>,
+    when: "always" | "dealer-tramples"
+): boolean {
+    if (
+        damage.excessToController !== undefined ||
+        damage.creatureDamageLock === true ||
+        damage.toDealer === true ||
+        damage.to.kind !== "target" ||
+        damage.to.requirement.type !== "Creature"
+    )
+        return false;
+    const { dealer } = damage;
+    return when === "always"
+        ? dealer === undefined && damage.sourceIsActedOn === undefined
+        : dealer?.kind === "target" &&
+              dealer.requirement.controller === "you" &&
+              damage.to.requirement.controller === "opponent";
+}
 /** CR 702.34a — the pricing sentence, in both of its printed spellings. */
 const FLASHBACK_COST_IS_MANA_COST =
     /^The flashback cost is equal to (?:its|that card's) mana cost$/;
@@ -11156,6 +11227,17 @@ const readSentence: Rule<SentenceIR> = subGrammar(
                 );
             return ok({ role: "creature-damage-lock" as const });
         }
+
+        // CR 120.4a — the excess damage rider.
+        const excess = span.match(EXCESS_TO_CONTROLLER);
+        if (excess !== null)
+            return ok({
+                role: "excess-to-controller" as const,
+                when:
+                    excess[1] === undefined
+                        ? ("always" as const)
+                        : ("dealer-tramples" as const),
+            });
 
         // CR 107.3f (issue #4529) — a variable payment in its two sentences
         // (the roles' own doc comment). "You may pay {X}" is the whole first

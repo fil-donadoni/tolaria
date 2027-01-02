@@ -53,7 +53,10 @@ function aimsOnlyAtObjects(
 }
 
 function opRemovesAnnouncedTarget(op: EffectOp): boolean {
-    if (op.op === "dealDamage") return namesAnnouncedTarget(op.to);
+    // Excess damage dealt to the creature's controller (CR 120.4a) is damage to
+    // a player, as "any target" is: not a trade of permanents.
+    if (op.op === "dealDamage")
+        return op.excessToController !== true && namesAnnouncedTarget(op.to);
     if (op.op === "destroy") return namesAnnouncedTarget(op.target);
     return false;
 }

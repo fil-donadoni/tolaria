@@ -13331,6 +13331,36 @@ function sameMembers(a: readonly string[], b: readonly string[]): boolean {
     return left.size === right.size && [...left].every((x) => right.has(x));
 }
 
+/** CR 120.4a — damage divided on a creature: what is lethal stays on it, the
+ *  rest is dealt to its controller. The filler is big enough to survive a
+ *  printed amount, so most scripts assert that nothing overflows. */
+function assertExcessToController(
+    pre: GameState,
+    permId: string,
+    amount: number
+): Assertion | null {
+    const perm = battlefieldPermanent(pre, permId);
+    if (!perm) return null;
+    const room = Math.max(0, (perm.toughness ?? 0) - (perm.damageMarked ?? 0));
+    const kept = Math.min(amount, room);
+    const lifeBefore = findPlayer(pre, perm.controllerId).life;
+    const life = lifeBefore - (amount - kept);
+    return {
+        label: `dealDamage ${amount} leaves ${kept} on permanent ${permId}, the rest to its controller`,
+        check: (post) => {
+            const after = battlefieldPermanent(post, permId);
+            const marked = after?.damageMarked ?? 0;
+            const lifeAfter = findPlayer(post, perm.controllerId).life;
+            return {
+                ok:
+                    lifeAfter === life &&
+                    (after === undefined ? kept === room : marked === kept),
+                detail: `marked ${marked}, expected ${kept}; life ${lifeAfter}, expected ${life}`,
+            };
+        },
+    };
+}
+
 const OP_ASSERTORS: AssertorTable = {
     returnExiledForSource: (_op, scenario) => heldBundleAssertion(scenario),
     forEach: (rawOp, scenario, pre) =>
@@ -13448,6 +13478,8 @@ const OP_ASSERTORS: AssertorTable = {
         if ("attackTargetOf" in op.to) return null;
         const permId = subjectPermanentId(scenario, op.to);
         if (permId === undefined) return null;
+        if (op.excessToController)
+            return assertExcessToController(pre, permId, amount);
         return {
             label: `dealDamage ${amount} marks permanent ${permId}`,
             check: (post) => {

@@ -13,6 +13,8 @@
 //   no player;
 // - an opponent named outright, each opponent, or each player (a walk of the
 //   players); the controller of a permanent it targets among an opponent's;
+// - the controller dealt the excess of damage to a creature (CR 120.4a), aimed
+//   at an opponent's;
 // - by the card's own scripts, a token's it makes, or an ability it grants
 //   (`effectSitesOf`, as `removal` reads them);
 // - the player of the event a trigger fires on, when its head lets that be
@@ -334,7 +336,11 @@ function opReach(
             if (namesEach(to) || namesEach(to.player)) {
                 return walked.get(op) ?? "none";
             }
-            return recipientReach(site, op, to, holder);
+            const reach = recipientReach(site, op, to, holder);
+            // CR 120.4a — the excess is dealt to the creature's controller.
+            return reach === "none" && f.excessToController === true
+                ? playerReach(site, op, { controllerOf: to }, holder)
+                : reach;
         }
         case "loseLife":
             if (namesEach(f.player)) return walked.get(op) ?? "none";
