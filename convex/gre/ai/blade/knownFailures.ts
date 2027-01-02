@@ -328,10 +328,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         issue: 15498,
     },
     {
-        label: "surveil: keeps Teferi on top when the Island makes it castable next turn",
-        issue: 15498,
-    },
-    {
         label: "tutor choice: Tinker finds the Triskelion that wins now, not the Darksteel Colossus",
         issue: 15498,
     },
