@@ -17,6 +17,7 @@ import type { CardInstanceState, GameState } from "../state";
 const BEARS = "ce2d603a-3231-4a8c-bf39-1617586ea870";
 const HIPPARION = "5969875a-f647-4daf-b76c-d1514d45c312";
 const ORCISH_CONSCRIPTS = "e71394f8-3038-4cad-adea-a704f004777f";
+const CAVERNS_OF_DESPAIR = "209f7479-b3a0-4c27-9602-78babb8d2e99";
 const DUELING_GROUNDS = "52760183-bee0-4ce0-96c0-074b88f78980";
 
 function creature(
@@ -138,6 +139,22 @@ describe("a forced block on a menace attacker (CR 509.1c / 702.111b)", () => {
             { b: ["x"] }
         );
         expect(confirmed(state)).toEqual({ b: ["x"] });
+    });
+
+    it("frees no cap slot for a creature that has no partner", () => {
+        const caverns = creature("caverns", "p1", {}, CAVERNS_OF_DESPAIR);
+        const flyer = creature("m", "p1", {
+            isAttacking: true,
+            staticAbilities: ["menace", "flying"],
+        });
+        const reacher = mustBlock("a", "m");
+        reacher.staticAbilities = ["reach"];
+        const state = blocking(
+            [flyer, plain("x"), caverns],
+            [reacher, creature("b", "p2"), creature("c", "p2")],
+            { b: ["x"], c: ["x"] }
+        );
+        expect(confirmed(state)).toEqual({ b: ["x"], c: ["x"] });
     });
 });
 
