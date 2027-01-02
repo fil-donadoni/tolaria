@@ -314,3 +314,123 @@ describe("last-window-deferral — its floors (issue #4757 review)", () => {
         expect(pick(root2, [IMP, PASS], state).kind).toBe("cast-spell");
     });
 });
+
+describe("last-window-deferral — a tutor whose pick opens a sorcery-speed cast (CR 117.1a)", () => {
+    // The premise "acting now and at the opponent's end step reach the same
+    // board" fails when the resolution puts a card of the mover's OWN choice
+    // where only this sorcery window lets it be cast. A blind draw opens the
+    // same cast by luck of the library's order, which the mover does not know.
+    const PACT = getCardByName("Summoner's Pact").id; // {0} instant, tutors a green creature
+    const TITAN = getCardByName("Primeval Titan").id; // {4}{G}{G} creature
+
+    function tutorState(forests: number): GameState {
+        const titan = makeInstance(TITAN, {
+            id: "titan",
+            zone: "library",
+            ownerId: "p1",
+            controllerId: "p1",
+        });
+        return makeState({
+            phase: "PRECOMBAT_MAIN",
+            activePlayerId: "p1",
+            priorityPlayerId: "p1",
+            players: [
+                makePlayer("p1", {
+                    hand: [card(PACT, "pact", "hand")],
+                    battlefield: Array.from({ length: forests }, (_, i) =>
+                        card(FOREST, `for${i}`, "battlefield")
+                    ),
+                    library: [...library(), titan],
+                }),
+                makePlayer("p2", { library: library() }),
+            ],
+        });
+    }
+    const PACT_CAST = cast("pact");
+    const tied = () =>
+        rootOf([
+            { move: PACT_CAST, meanReward: 0.6635, meanMargin: 330 },
+            { move: PASS, meanReward: 0.6631, meanMargin: 327 },
+        ]);
+
+    it("NO-HOLD: the tutored creature can be cast this turn, so the tutor is cast now", () => {
+        expect(pick(tied(), [PACT_CAST, PASS], tutorState(6)).kind).toBe(
+            "cast-spell"
+        );
+    });
+
+    it("HOLD: one mana short of the tutored creature, the tutor waits", () => {
+        expect(pick(tied(), [PACT_CAST, PASS], tutorState(5))).toEqual({
+            kind: "pass",
+            mechanism: "last-window-deferral",
+        });
+    });
+
+    it("HOLD: the tutored creature is castable, but the tutor's upkeep cost cannot be paid (CR 104.3e)", () => {
+        // Three Forests: Grizzly Bears can be cast now, the Pact's {2}{G}{G}
+        // at the next upkeep cannot, and losing the game opens no cast.
+        const state = tutorState(3);
+        const inLibrary = (cardId: string, id: string) =>
+            makeInstance(cardId, {
+                id,
+                zone: "library",
+                ownerId: "p1",
+                controllerId: "p1",
+            });
+        state.players[0].library = [
+            inLibrary(FOREST, "libfor"),
+            inLibrary(ISLAND, "libisl"),
+            inLibrary(GRIZZLY_BEARS, "bears"),
+        ];
+        expect(pick(tied(), [PACT_CAST, PASS], state)).toEqual({
+            kind: "pass",
+            mechanism: "last-window-deferral",
+        });
+    });
+
+    /** A {G} instant with `effects`, cast with the Titan on top of the
+     *  library: the resolution opens the Titan's cast by the library's order. */
+    function topCardHold(effects: CardDefinition["effects"]) {
+        const def: CardDefinition = {
+            id: "issue-15112:top-card",
+            name: "Issue 15112 top card",
+            rarity: "common",
+            manaCost: { G: 1 },
+            types: ["Instant"],
+            effects,
+        };
+        return withTemporaryDefinition(def, () => {
+            const state = tutorState(7);
+            const me = state.players[0];
+            me.hand = [card(def.id, "top", "hand")];
+            const titan = me.library.pop()!;
+            me.library.unshift(titan);
+            const act = cast("top");
+            const root = rootOf([
+                { move: act, meanReward: 0.6635, meanMargin: 330 },
+                { move: PASS, meanReward: 0.6631, meanMargin: 327 },
+            ]);
+            return pick(root, [act, PASS], state);
+        });
+    }
+
+    it("HOLD: a draw instant that happens to draw a castable creature still waits (CR 121.1)", () => {
+        expect(
+            topCardHold([{ op: "draw", player: "controller", count: 1 }])
+        ).toEqual({ kind: "pass", mechanism: "last-window-deferral" });
+    });
+
+    it("HOLD: an instant that puts the top card into hand, with no draw, still waits", () => {
+        expect(
+            topCardHold([
+                {
+                    op: "digMatchingToHand",
+                    player: "controller",
+                    look: 1,
+                    filter: {},
+                    destination: "graveyard",
+                },
+            ])
+        ).toEqual({ kind: "pass", mechanism: "last-window-deferral" });
+    });
+});
