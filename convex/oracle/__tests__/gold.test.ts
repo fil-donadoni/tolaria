@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { enteredTrigger } from "../../cards/abilities/triggers/enteredTrigger";
+import { catalogueDefinitions } from "../../cards";
 import { getAllCards } from "../../cards/catalogue";
 import { expandDefinition } from "../../cards/registry";
 import { compileCard } from "../compile";
@@ -24,7 +25,12 @@ import {
     roundTripCard,
     runGoldHarness,
 } from "../gold";
-import type { CardDefinition, ExpandedCardDefinition } from "../../cards/types";
+import type {
+    CardDefinition,
+    ExpandedCardDefinition,
+    ManaCost,
+} from "../../cards/types";
+import { manaValue } from "../../gre/constants";
 import { readManaCost } from "../manaCost";
 
 /** The committed set of incomparable card names (issue #6648), kept sorted
@@ -358,28 +364,80 @@ describe("the comparison reads a factory-built trigger's head", () => {
     });
 });
 
+/** Every `manaCost` in the catalogue, at any depth: the card, its other faces,
+ *  and the tokens and granted objects its abilities describe. */
+function catalogueManaCosts(): { owner: string; cost: ManaCost }[] {
+    const out: { owner: string; cost: ManaCost }[] = [];
+    const walk = (owner: string, value: unknown): void => {
+        if (value === null || typeof value !== "object") return;
+        for (const [key, inner] of Object.entries(value)) {
+            if (key === "manaCost" && inner) {
+                out.push({ owner, cost: inner as ManaCost });
+            } else {
+                walk(owner, inner);
+            }
+        }
+    };
+    for (const definition of catalogueDefinitions()) {
+        walk(definition.name, definition);
+    }
+    return out;
+}
+
 describe("gold fixtures reconstruct a faithful Oracle card", () => {
-    it("printManaCost round-trips through readManaCost for every catalogue cost", () => {
-        // `{0}` is encoded both as `{}` and as `{ X: 0 }` in the catalogue, so
-        // the fixed point is asserted on the PRINTED STRING rather than on the
-        // object: print, re-read, print again, and the two strings must match.
+    it("every catalogue cost prints to text worth the same mana value", () => {
+        // Comparing the printed text with its own re-print would pass on a
+        // symbol the printer drops, so the re-read cost is held to the mana
+        // value of the DEFINITION. `{0}` prints as nothing and is worth 0.
         const drift: string[] = [];
-        for (const card of CARDS) {
-            if (card.manaCost === undefined) continue;
-            const printed = printManaCost(card.manaCost);
+        let checked = 0;
+        for (const { owner, cost } of catalogueManaCosts()) {
+            checked += 1;
+            const printed = printManaCost(cost);
             const read = readManaCost(printed);
             if (!read.ok) {
                 drift.push(
-                    `${card.name}: "${printed}" does not re-read (${read.reason})`
+                    `${owner}: "${printed}" does not re-read (${read.reason})`
                 );
                 continue;
             }
+            if (manaValue(read.cost) !== manaValue(cost)) {
+                drift.push(
+                    `${owner}: "${printed}" is worth ${manaValue(read.cost)}, the cost ${manaValue(cost)}`
+                );
+            }
             const reprinted = printManaCost(read.cost);
             if (reprinted !== printed) {
-                drift.push(`${card.name}: "${printed}" -> "${reprinted}"`);
+                drift.push(`${owner}: "${printed}" -> "${reprinted}"`);
             }
         }
         expect(drift).toEqual([]);
+        // Vacuity guard: the walk reached more than the cards' own top level.
+        expect(checked).toBeGreaterThan(CARDS.length);
+    });
+
+    it.each<[string, ManaCost, string]>([
+        ["generic alone", { generic: 2 }, "{2}"],
+        ["numeric X alone", { X: 2 }, "{2}"],
+        ["generic before the colours", { generic: 2, U: 2 }, "{2}{U}{U}"],
+        ["both encodings as one symbol", { X: 1, generic: 2, U: 1 }, "{3}{U}"],
+        [
+            "generic after every variable X",
+            { X: "X", xFactor: 2, generic: 1, U: 2 },
+            "{X}{X}{1}{U}{U}",
+        ],
+        [
+            "monocolour hybrid pips",
+            {
+                hybridGeneric: [
+                    { generic: 2, color: "W" },
+                    { generic: 2, color: "B" },
+                ],
+            },
+            "{2/W}{2/B}",
+        ],
+    ])("printManaCost writes %s", (_label, cost, printed) => {
+        expect(printManaCost(cost)).toBe(printed);
     });
 
     it("classifies buckets from the HAND-WRITTEN side, never from the compile result", () => {

@@ -119,16 +119,18 @@ export function readManaCost(printed: string): ManaReadResult {
     return { ok: true, cost };
 }
 
-/** Inverse of `readManaCost` — reconstructs the printed cost string. */
+/** Inverse of `readManaCost` — reconstructs the printed cost string. Fixed
+ *  generic mana has two encodings, a numeric `X` and `generic`; both feed one
+ *  numeral, after any variable `{X}`. */
 export function printManaCost(cost: ManaCost | undefined): string {
     if (cost === undefined) return "";
     const parts: string[] = [];
     if (cost.X === "X") {
         for (let i = 0; i < (cost.xFactor ?? 1); i += 1) parts.push("{X}");
-        if (cost.generic) parts.push(`{${cost.generic}}`);
-    } else if (typeof cost.X === "number" && cost.X > 0) {
-        parts.push(`{${cost.X}}`);
     }
+    const generic =
+        (typeof cost.X === "number" ? cost.X : 0) + (cost.generic ?? 0);
+    if (generic > 0) parts.push(`{${generic}}`);
     for (const colour of ["W", "U", "B", "R", "G", "C"] as const) {
         for (let i = 0; i < (cost[colour] ?? 0); i += 1)
             parts.push(`{${colour}}`);
@@ -138,5 +140,7 @@ export function printManaCost(cost: ManaCost | undefined): string {
         for (let i = 0; i < (count as number); i += 1)
             parts.push(`{${colour}/P}`);
     }
+    for (const pip of cost.hybridGeneric ?? [])
+        parts.push(`{${pip.generic}/${pip.color}}`);
     return parts.join("");
 }
