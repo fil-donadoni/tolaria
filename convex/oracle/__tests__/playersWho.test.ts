@@ -5,8 +5,8 @@
 //    card." / "Each opponent who can't discards a card."
 //
 //  1. GOLDEN fixtures — real corpus cards compiled whole, one per form.
-//  2. The shared piece behind several positions (draw, life loss, discard,
-//     token creation).
+//  2. The shared piece behind several positions (draw, life loss, life gain;
+//     "who can't" behind draw and discard).
 //  3. REFUSALS — the neighbours the rules do not read.
 //  4. ENGINE — the compiled group on a board.
 
@@ -298,7 +298,7 @@ describe("the player group is one piece behind several positions", () => {
             count: {
                 zone: "battlefield",
                 controller: { ref: "$each" },
-                filter: { type: "Artifact" },
+                filter: { type: ["Artifact"] },
             },
         },
         op: "ge",
@@ -325,14 +325,13 @@ describe("the player group is one piece behind several positions", () => {
         ]);
     });
 
-    it("discard", () => {
+    it("life gain", () => {
         const gate = gateOf(
-            "Each player who controls an artifact discards a card."
+            "Each player who controls an artifact gains 3 life."
         );
         expect(gate.predicate).toEqual(controlsArtifact);
-        expect((gate.then as { op: string }[]).map((op) => op.op)).toEqual([
-            "choice",
-            "discard",
+        expect(gate.then).toEqual([
+            { op: "gainLife", player: { ref: "$each" }, amount: 3 },
         ]);
     });
 
@@ -351,7 +350,7 @@ describe("the player group is one piece behind several positions", () => {
                         count: {
                             zone: "battlefield",
                             controller: "opponent",
-                            filter: { type: "Artifact" },
+                            filter: { type: ["Artifact"] },
                         },
                     },
                     op: "ge",
@@ -372,6 +371,12 @@ describe("each player / opponent who <state> — refusals (fail-closed)", () => 
             testCreature(
                 "When this creature enters, each player sacrifices a creature of their choice. Each player who can't discards a card."
             )
+        );
+    });
+
+    it("a group behind a sweep whose players act together (CR 101.4): not split into gated halves", () => {
+        refused(
+            testSorcery("Each player who controls an artifact discards a card.")
         );
     });
 

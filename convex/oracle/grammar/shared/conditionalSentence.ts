@@ -2,7 +2,7 @@
  * Shared sub-grammar: SENTENCES WHOSE EFFECT IS AVOIDED, COUNTED OR REPEATED
  * (CR 118.12a, CR 608.2c, issues #14046 and #14047).
  *
- * Seven Composition Rules around the ordinary effect sentence. Each reads its
+ * Eight Composition Rules around the ordinary effect sentence. Each reads its
  * own words and hands the rest to `inner`, so every effect the sentence table
  * reads is one they compose with:
  *
@@ -12,6 +12,9 @@
  *     "unless you control a <permanent>" — the inverted gate (`gate` frame);
  *   - "<effect> for each opponent who <state>" — with one opponent (CR 102.2)
  *     the effect happens once or not at all (`gate` frame);
+ *   - "Each player / opponent who <state> <verb>" and "For each opponent who
+ *     can't, <effect>" — the group narrowed by a state, or by the instruction
+ *     before it they could not carry out (`gate` frame, `who-cant` role);
  *   - "[Then ]for each <kind> counter on it, <effect>" — the effect repeated
  *     (`forEachSourceCounter` frame);
  *   - "Then if creatures you control have total power N or greater,
@@ -21,13 +24,19 @@
  *   - "[Then ]<effect> if <condition>" — the gate on any condition
  *     `resolutionCondition.ts` reads (`gate` frame).
  *
- * Fail-closed: a span carrying none of the seven goes to `inner` whole, and one
+ * Fail-closed: a span carrying none of the eight goes to `inner` whole, and one
  * whose own words or whose effect is not read fails the span.
  */
 
 import { ok, fail, rule, type Rule, type RuleResult } from "../../rule";
-import { controlsRule, graveyardCountRule, isCounterKind } from "./condition";
+import {
+    controlsRule,
+    graveyardCountRule,
+    isCounterKind,
+    powerBoundControlsRule,
+} from "./condition";
 import { capitalise, subjectRule, type SentenceIR } from "./effectClause";
+import { SELF_MARKER } from "../../normalize";
 import { readNumberWord } from "./quantity";
 import { resolutionConditionRule } from "./resolutionCondition";
 import { readUnlessPayment } from "./unlessPayment";
@@ -35,7 +44,7 @@ import {
     gatedBody,
     type FrameIR,
     type GateConditionIR,
-    type OpponentStateIR,
+    type PlayerStateIR,
     type PlayerPaymentIR,
 } from "./verbFrames";
 
@@ -43,6 +52,7 @@ export const PLAYER_AVOIDS = "player avoids";
 export const UNLESS_CONDITION = "unless condition";
 export const EACH_OPPONENT_WHO = "each opponent who";
 export const EACH_SOURCE_COUNTER = "each source counter";
+export const EACH_PLAYER_WHO = "each player who";
 
 /** The sentence behind the rule's own words, wrapped in `frame`. */
 function wrapped(
@@ -198,9 +208,9 @@ const FOR_EACH_OPPONENT_WHO = /^(?!You may )(.+) for each opponent who (.+)$/;
 
 const HAND_AT_MOST = /^has (\S+) or fewer cards in hand$/;
 
-const OPPONENT_STATES: ReadonlyMap<string, OpponentStateIR> = new Map<
+const OPPONENT_STATES: ReadonlyMap<string, PlayerStateIR> = new Map<
     string,
-    OpponentStateIR
+    PlayerStateIR
 >([
     ["has no cards in hand", { kind: "hand-at-most", count: 0 }],
     ["has more cards in hand than you", { kind: "more-cards-in-hand" }],
@@ -209,7 +219,7 @@ const OPPONENT_STATES: ReadonlyMap<string, OpponentStateIR> = new Map<
     ["lost life this turn", { kind: "lost-life" }],
 ]);
 
-function readOpponentState(span: string): OpponentStateIR | null {
+function readOpponentState(span: string): PlayerStateIR | null {
     const listed = OPPONENT_STATES.get(span);
     if (listed !== undefined) return listed;
     const word = span.match(HAND_AT_MOST)?.[1];
@@ -242,6 +252,123 @@ export function eachOpponentWhoSentenceRule(
             span,
             ctx
         );
+    });
+}
+
+// ── "Each player / opponent who <state> <verb>" (CR 608.2c) ───────────────
+
+const EACH_PLAYER_WHO_HEAD = /^Each (player|opponent) who (.+)$/;
+const FOR_EACH_OPPONENT_WHO_CANT = /^For each opponent who can't, (.+)$/;
+const CANT = "can't ";
+const CONTROLS_NAMED_SELF = `controls a permanent named ${SELF_MARKER}`;
+const POISON_AT_LEAST = /^has (\S+) or more poison counters$/;
+const CONTROLS = /^controls (an? .+)$/;
+
+/**
+ * The state that narrows the group, read from the words between "who" and
+ * the verb: a permanent the player controls (CR 109.5 — read by the shared
+ * controls clause, so a descriptor one site accepts is never refused here), a
+ * permanent bearing the card's own name (CR 201.2), or a count of poison
+ * counters (CR 122.1f). `null` when the words are none of these.
+ */
+function readGroupState(words: string, ctx: unknown): PlayerStateIR | null {
+    if (words === CONTROLS_NAMED_SELF) return { kind: "controls-named-self" };
+    const poison = words.match(POISON_AT_LEAST);
+    if (poison !== null) {
+        const count = readNumberWord(poison[1]!);
+        return count === null ? null : { kind: "poison-at-least", count };
+    }
+    const controls = words.match(CONTROLS);
+    if (controls === null) return null;
+    const condition = powerBoundControlsRule.run(
+        `you control ${controls[1]!}`,
+        ctx
+    );
+    return condition.ok
+        ? { kind: "controls", condition: condition.value }
+        : null;
+}
+
+/**
+ * CR 608.2c — "Each player who controls a creature with power 4 or greater
+ * draws a card", "Each opponent who has three or more poison counters loses 3
+ * life": the group's instruction is the sentence "Each player draws a card"
+ * read by `inner`, each member performing it only when their own state holds
+ * as the ability resolves. The verb's start is not marked, so every split of
+ * the words after "who" is tried, shortest state first: a state the readers
+ * refuse, or a body `inner` refuses, is not the split.
+ *
+ * CR 101.3 + CR 609.3 — "For each opponent who can't, <effect>" / "Each
+ * opponent who can't <verb>": the consequence for the opponent who could not
+ * carry out the instruction before it, a `could-not` gate that
+ * `assembleSentences` folds onto that instruction (`who-cant`). Only the one
+ * opponent of a two-player game (CR 102.2) is read: "each player who can't"
+ * asks which of several players failed one sweep, refused here.
+ */
+export function eachPlayerWhoSentenceRule(
+    inner: Rule<SentenceIR>
+): Rule<SentenceIR> {
+    return rule(EACH_PLAYER_WHO, (span, ctx): RuleResult<SentenceIR> => {
+        const forEachCant = span.match(FOR_EACH_OPPONENT_WHO_CANT);
+        if (forEachCant !== null)
+            return whoCant(forEachCant[1]!, inner, ctx, span);
+        const head = span.match(EACH_PLAYER_WHO_HEAD);
+        if (head === null) return inner.run(span, ctx);
+        const [, group, tail] = head as unknown as [string, string, string];
+        if (tail.startsWith(CANT))
+            return group === "opponent"
+                ? whoCant(
+                      `Each opponent ${tail.slice(CANT.length)}`,
+                      inner,
+                      ctx,
+                      span
+                  )
+                : fail(
+                      '"Each player who can\'t" names several players one instruction may have failed',
+                      span
+                  );
+        const words = tail.split(" ");
+        for (let at = 1; at < words.length; at++) {
+            const state = readGroupState(words.slice(0, at).join(" "), ctx);
+            if (state === null) continue;
+            const body = `Each ${group} ${words.slice(at).join(" ")}`;
+            const read = gatedBody(
+                group === "player"
+                    ? { kind: "player-who", state }
+                    : { kind: "opponent-who", state },
+                body,
+                inner,
+                span,
+                ctx
+            );
+            if (read.ok) return read;
+        }
+        return fail(
+            `"who ${tail}" names no state of a player this grammar reads, followed by an instruction`,
+            span
+        );
+    });
+}
+
+/** The "who can't" consequence: an effect sentence behind a `could-not` gate,
+ *  left for `assembleSentences` to fold onto the instruction before it. */
+function whoCant(
+    body: string,
+    inner: Rule<SentenceIR>,
+    ctx: unknown,
+    span: string
+): RuleResult<SentenceIR> {
+    const read = inner.run(capitalise(body), ctx);
+    if (!read.ok) return read;
+    if (read.value.role !== "effect")
+        return fail(
+            `"who can't" gates an effect, not a ${read.value.role}`,
+            span
+        );
+    return ok({
+        role: "who-cant" as const,
+        text: span,
+        effect: read.value.effect,
     });
 }
 
@@ -385,7 +512,7 @@ export function conditionGateSentenceRule(
     });
 }
 
-/** The seven rules, outermost first: the repetition holds the whole sentence
+/** The eight rules, outermost first: the repetition holds the whole sentence
  *  behind it, whose own "unless" is about each repetition. */
 export function conditionalSentenceRule(
     inner: Rule<SentenceIR>
@@ -396,7 +523,9 @@ export function conditionalSentenceRule(
                 playerAvoidsSentenceRule(
                     unlessConditionSentenceRule(
                         eachOpponentWhoSentenceRule(
-                            conditionGateSentenceRule(inner)
+                            eachPlayerWhoSentenceRule(
+                                conditionGateSentenceRule(inner)
+                            )
                         )
                     )
                 )
