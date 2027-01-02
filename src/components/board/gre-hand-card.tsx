@@ -27,7 +27,6 @@ import {
 } from "@convex/gre/state";
 import type { PlayLandFace } from "@convex/cards/modalDfc";
 import { planFromVerbs } from "~/lib/card-click-plan";
-import { extractMutationErrorMessage } from "~/lib/mutation-error";
 import {
     hasPendingGameIntent,
     trackGameIntent,
@@ -333,27 +332,25 @@ export default function GreHandCard({
                   abilityId,
                   ...(keepPriority ? { keepPriority: true } : {}),
               });
-        void trackGameIntent(dispatch).catch((err) =>
-            console.error(extractMutationErrorMessage(err))
-        );
+        void trackGameIntent(dispatch).catch(bufferCtx.reportError);
     };
     const plotThisCard = () => {
         if (hasPendingGameIntent()) return;
         void trackGameIntent(
             plotCard({ gameId, playerId, cardInstanceId: card.id })
-        ).catch((err) => console.error(extractMutationErrorMessage(err)));
+        ).catch(bufferCtx.reportError);
     };
     const foretellThisCard = () => {
         if (hasPendingGameIntent()) return;
         void trackGameIntent(
             foretellCard({ gameId, playerId, cardInstanceId: card.id })
-        ).catch((err) => console.error(extractMutationErrorMessage(err)));
+        ).catch(bufferCtx.reportError);
     };
     const suspendThisCard = () => {
         if (hasPendingGameIntent()) return;
         void trackGameIntent(
             suspendCard({ gameId, playerId, cardInstanceId: card.id })
-        ).catch((err) => console.error(extractMutationErrorMessage(err)));
+        ).catch(bufferCtx.reportError);
     };
     // CR 116.2 — the hand card's SPECIAL ACTIONS (plot, foretell): not casts,
     // so never what a gesture commits, but options the menu names beside the

@@ -235,7 +235,7 @@ export function assertNoPendingChoices(
     if (allow && isManaPaymentChoiceWindow(head, allow.playerId)) {
         return;
     }
-    throw new Error(
+    throw new ConvexError(
         "Waiting for resolution choices — complete them before acting"
     );
 }
@@ -649,7 +649,7 @@ export function deriveXFromTargetSpellMv(
         ? state.stack.find((s) => s.id === spellTarget.id)
         : undefined;
     if (!spell) {
-        throw new Error("Target spell is no longer on the stack");
+        throw new ConvexError("Target spell is no longer on the stack");
     }
     const spellCardId = (spell.card as { id?: string }).id;
     const spellDef = spellCardId ? tryGetDefinition(spellCardId) : undefined;
@@ -729,7 +729,9 @@ export function resolveAbilityManaCost(
               .find((c) => c.id === hostId)
         : undefined;
     if (!host) {
-        throw new Error("Enchanted creature is no longer on the battlefield");
+        throw new ConvexError(
+            "Enchanted creature is no longer on the battlefield"
+        );
     }
     const hostCardId = (host.card as { id?: string }).id;
     const hostCost = (hostCardId ? tryGetDefinition(hostCardId) : undefined)
@@ -762,7 +764,7 @@ export function assertDiscardFilterCostAffordable(
         handCardMatchesFilter(c, leg.filter)
     );
     if (candidates.length < leg.count) {
-        throw new Error(
+        throw new ConvexError(
             "Not enough matching cards in hand to pay the discard cost"
         );
     }
@@ -806,7 +808,7 @@ export function assertPermanentGiveUpCostAffordable(
         // CR 602.1 / 118.3 — "Sacrifice TEN nonland permanents" (Bolas's
         // Citadel): the gate is a COUNT, not mere existence.
         if (candidates.length < leg.count) {
-            throw new Error(
+            throw new ConvexError(
                 leg.action === "return"
                     ? "No legal permanent to pay the return-to-hand cost"
                     : leg.action === "exile"
@@ -2491,7 +2493,7 @@ export function assertStaticAdditionalCostAffordable(
             reqs.map((r) => ({ filter: r.filter, count: r.count }))
         )
     ) {
-        throw new Error(
+        throw new ConvexError(
             "Can't pay the additional cost (not enough permanents to sacrifice)"
         );
     }
@@ -2567,14 +2569,16 @@ export function resolveActivationModes(
 ): string[] | undefined {
     if (!ability.modes || ability.modes.length === 0) {
         if (chosenModeIds && chosenModeIds.length > 0) {
-            throw new Error(
+            throw new ConvexError(
                 "Ability is not modal — chosenModeIds must not be supplied"
             );
         }
         return undefined;
     }
     if (!chosenModeIds || chosenModeIds.length === 0) {
-        throw new Error("Modal ability — must choose a mode at announcement");
+        throw new ConvexError(
+            "Modal ability — must choose a mode at announcement"
+        );
     }
     const modes = ability.modes;
     return validateChosenModeIds({
@@ -2603,8 +2607,9 @@ export function resolveActivationModes(
  * Mutates `state` in place. The three former early-return points (targeted
  * ability → `pendingTarget`; deferred payment → `pendingActivation`; committed
  * → stack) all persist the SAME `seq + 1` snapshot, so each is a plain
- * `return`: the caller saves once, whichever way it returned. Throws on any
- * illegal activation.
+ * `return`: the caller saves once, whichever way it returned. An
+ * illegal activation is refused with a `ConvexError`: production strips the
+ * message of a plain `Error`, and the reason is all the player gets.
  */
 export function activateAbilityOnState(
     state: GameState,
@@ -2638,7 +2643,7 @@ export function activateAbilityOnState(
     assertNoPendingChoices(state);
 
     if (state.priorityPlayerId !== args.playerId) {
-        throw new Error("You don't have priority");
+        throw new ConvexError("You don't have priority");
     }
     if (state.pendingCast) {
         throw new ConvexError("Another spell is already being cast");
@@ -2711,13 +2716,13 @@ export function activateAbilityOnState(
             fromExile = true;
         }
     }
-    if (!card) throw new Error("Card not on battlefield");
+    if (!card) throw new ConvexError("Card not on battlefield");
 
     const cardId = (card.card as { id?: string }).id;
     if (!cardId) throw new Error("Card has no definition");
 
     const resolved = resolveActivatedAbility(card, args.abilityId);
-    if (!resolved) throw new Error("Ability not found");
+    if (!resolved) throw new ConvexError("Ability not found");
     const ability = withForageHalf(
         state,
         resolved.ability,
@@ -2731,12 +2736,12 @@ export function activateAbilityOnState(
     // controller-only checks below are skipped for this branch.
     if (fromGraveyard) {
         if (!ability.activateFromGraveyard) {
-            throw new Error(
+            throw new ConvexError(
                 "This ability can't be activated from the graveyard"
             );
         }
         if (card.ownerId !== args.playerId) {
-            throw new Error("You do not own this card");
+            throw new ConvexError("You do not own this card");
         }
     } else if (fromHand) {
         // CR 113.6 / 702.29a — the source is in a hand: legal only for an
@@ -2744,20 +2749,22 @@ export function activateAbilityOnState(
         // its owner may activate it (CR 702.29a — "from your hand"). The
         // battlefield controller-only checks below are skipped.
         if (!ability.activateFromHand) {
-            throw new Error("This ability can't be activated from your hand");
+            throw new ConvexError(
+                "This ability can't be activated from your hand"
+            );
         }
         if (card.ownerId !== args.playerId) {
-            throw new Error("You do not own this card");
+            throw new ConvexError("You do not own this card");
         }
     } else if (fromExile) {
         // CR 113.6b / 602.2 — the source is in exile: legal only for an
         // ability that opts in via `activateFromExile`, and only the card's
         // owner may activate it (an exiled card has no controller).
         if (!ability.activateFromExile) {
-            throw new Error("This ability can't be activated from exile");
+            throw new ConvexError("This ability can't be activated from exile");
         }
         if (card.ownerId !== args.playerId) {
-            throw new Error("You do not own this card");
+            throw new ConvexError("You do not own this card");
         }
     } else if (
         ability.activateFromHand ||
@@ -2771,7 +2778,9 @@ export function activateAbilityOnState(
         // cost, so activating it here is illegal — reject before any cost
         // is locked. The client already omits it from the battlefield menu
         // (`getStackAbilities`); this is the authoritative backstop.
-        throw new Error("This ability can't be activated from the battlefield");
+        throw new ConvexError(
+            "This ability can't be activated from the battlefield"
+        );
     } else if (ability.activatableByEnchantedController) {
         // CR 602.1 — "Only the controller of the enchanted creature may
         // activate this ability" (FEM Merseine). The Aura's host decides
@@ -2783,13 +2792,15 @@ export function activateAbilityOnState(
                   .find((c) => c.id === hostId)
             : undefined;
         if (!host || host.controllerId !== args.playerId) {
-            throw new Error(
+            throw new ConvexError(
                 "Only the controller of the enchanted creature may activate this ability"
             );
         }
     } else if (ability.activatableByOpponentsOnly) {
         if (card.controllerId === args.playerId) {
-            throw new Error("Only your opponents may activate this ability");
+            throw new ConvexError(
+                "Only your opponents may activate this ability"
+            );
         }
     } else if (
         // CR 602.1 — enforce the controller-only default unless the ability
@@ -2798,19 +2809,19 @@ export function activateAbilityOnState(
         !ability.activatableByAnyPlayer &&
         card.controllerId !== args.playerId
     ) {
-        throw new Error("You do not control this permanent");
+        throw new ConvexError("You do not control this permanent");
     }
     const grantedSourceCardId = resolved.grantedSourceCardId;
     const grantedAbilityOrigin = resolved.grantedAbilityOrigin;
     if (!ability.useStack) {
-        throw new Error("Use tapUntap for mana abilities");
+        throw new ConvexError("Use tapUntap for mana abilities");
     }
     // CR 602.1 / 605.1a (issue #1124) — a turn-scoped "can't activate
     // abilities that aren't mana abilities" lock (Abeyance). Every ability
     // reaching this point is non-mana (the check above already rejected
     // `useStack: false`), so no separate mana-ability exemption is needed.
     if (state.cannotActivateAbilitiesThisTurn?.includes(args.playerId)) {
-        throw new Error(
+        throw new ConvexError(
             "You can't activate abilities that aren't mana abilities this turn"
         );
     }
@@ -2821,7 +2832,7 @@ export function activateAbilityOnState(
         ability.activationPhaseRestriction &&
         !ability.activationPhaseRestriction.includes(state.phase)
     ) {
-        throw new Error("Ability cannot be activated during this phase");
+        throw new ConvexError("Ability cannot be activated during this phase");
     }
     // CR 602.5 / 606.3 — timing legality (controller-turn-only,
     // once-per-turn, "activate only as a sorcery") and loyalty legality are
@@ -2909,20 +2920,22 @@ export function activateAbilityOnState(
         : baseTargetReq;
     if (effectiveTargetReq) {
         if (state.pendingTarget) {
-            throw new Error("Target selection is in progress");
+            throw new ConvexError("Target selection is in progress");
         }
         if (ability.cost.tap && card.isTapped) {
-            throw new Error("Card is already tapped");
+            throw new ConvexError("Card is already tapped");
         }
         // CR 302.1 — creatures with summoning sickness cannot pay a {T}
         // cost on an activated ability (mana or otherwise).
         if (ability.cost.tap && isTapLockedBySummoningSickness(card)) {
-            throw new Error("Creature has summoning sickness");
+            throw new ConvexError("Creature has summoning sickness");
         }
         if (ability.cost.removeCounter) {
             const have = card.counters?.[ability.cost.removeCounter.type] ?? 0;
             if (have < ability.cost.removeCounter.count) {
-                throw new Error("Not enough counters to pay activation cost");
+                throw new ConvexError(
+                    "Not enough counters to pay activation cost"
+                );
             }
         }
         // CR 119.4 — a life-payment cost is illegal unless the player has
@@ -2932,19 +2945,19 @@ export function activateAbilityOnState(
             ability.cost.life !== undefined &&
             player.life < ability.cost.life
         ) {
-            throw new Error("Not enough life");
+            throw new ConvexError("Not enough life");
         }
         // CR 118.3 — "discard the last card you drew this turn" must be
         // payable before target selection begins, as on the untargeted path.
         if (ability.cost.discardLastDrawn && !canPayDiscardLastDrawn(player)) {
-            throw new Error("No card drawn this turn left to discard");
+            throw new ConvexError("No card drawn this turn left to discard");
         }
         const precondition = activationPreconditionViolation(
             state,
             card,
             ability
         );
-        if (precondition !== null) throw new Error(precondition);
+        if (precondition !== null) throw new ConvexError(precondition);
         // CR 107.3 / 601.2b — chosenX must accompany abilities with X in
         // their mana cost. Stashed on pendingTarget; finalizeTargetSelection
         // forwards it to pendingActivation / the stack item.
@@ -2961,7 +2974,7 @@ export function activateAbilityOnState(
             !xIsDerived &&
             (args.chosenX === undefined || args.chosenX < 0)
         ) {
-            throw new Error("This ability requires a chosen X value");
+            throw new ConvexError("This ability requires a chosen X value");
         }
         const targetChosenX =
             targetHasXInCost && !xIsDerived ? args.chosenX : undefined;
@@ -3031,7 +3044,7 @@ export function activateAbilityOnState(
             targetsAnnounceableTogether(state, effectiveTargetReq, legal) <
             abilityRequired
         ) {
-            throw new Error(
+            throw new ConvexError(
                 legal.length === 0
                     ? "No legal targets available"
                     : "Not enough legal targets"
@@ -3069,7 +3082,7 @@ export function activateAbilityOnState(
                 targetsAnnounceableTogether(state, extra, extraLegal) <
                 extraRequired
             ) {
-                throw new Error("Not enough legal targets");
+                throw new ConvexError("Not enough legal targets");
             }
             // CR 115.3 "another target" (issue #3236) — a group that may not
             // re-pick an earlier group's permanent needs enough DISTINCT
@@ -3088,7 +3101,7 @@ export function activateAbilityOnState(
                     legal.concat(extraLegal).map((t) => t.id)
                 );
                 if (distinct.size < abilityRequired + extraRequired) {
-                    throw new Error("Not enough legal targets");
+                    throw new ConvexError("Not enough legal targets");
                 }
             }
         }
@@ -3188,11 +3201,11 @@ export function activateAbilityOnState(
 
     // Pay costs (CR 602.1). Up-front checks before we mutate anything:
     if (ability.cost.tap && card.isTapped) {
-        throw new Error("Card is already tapped");
+        throw new ConvexError("Card is already tapped");
     }
     // CR 302.1 — creatures with summoning sickness cannot pay a {T} cost.
     if (ability.cost.tap && isTapLockedBySummoningSickness(card)) {
-        throw new Error("Creature has summoning sickness");
+        throw new ConvexError("Creature has summoning sickness");
     }
     // CR 122.6 — counter-removal cost: source must have enough counters
     // of the declared type. Validated up-front so we never enter a
@@ -3200,7 +3213,7 @@ export function activateAbilityOnState(
     if (ability.cost.removeCounter) {
         const have = card.counters?.[ability.cost.removeCounter.type] ?? 0;
         if (have < ability.cost.removeCounter.count) {
-            throw new Error("Not enough counters to pay activation cost");
+            throw new ConvexError("Not enough counters to pay activation cost");
         }
     }
     // CR 118.3 — "discard the last card you drew this turn" additional
@@ -3208,17 +3221,17 @@ export function activateAbilityOnState(
     // that is still in hand. Validated up-front so we never enter a
     // pendingActivation that can't be paid.
     if (ability.cost.discardLastDrawn && !canPayDiscardLastDrawn(player)) {
-        throw new Error("No card drawn this turn left to discard");
+        throw new ConvexError("No card drawn this turn left to discard");
     }
     // CR 118.3 — "discard a card at random" cost (Coral Helm): illegal with
     // an empty hand. Validated up-front.
     if (ability.cost.discardAtRandom && player.hand.length === 0) {
-        throw new Error("No card in hand to discard");
+        throw new ConvexError("No card in hand to discard");
     }
     // CR 118.3 — "Exile the top card of your library": illegal with an empty
     // library. Validated up-front.
     if (ability.cost.exileTopOfLibrary && !canPayExileTopOfLibrary(player)) {
-        throw new Error("No card in library to exile");
+        throw new ConvexError("No card in library to exile");
     }
     // CR 602.1 / 118.3 — "discard a card matching <filter>" cost
     // (Survival of the Fittest): illegal unless at least `count` matching
@@ -3230,7 +3243,7 @@ export function activateAbilityOnState(
     // pendingActivation that can't be paid (fetch lands: {T}, Pay 1 life,
     // Sacrifice — the life leg was previously unpaid on the stack path).
     if (ability.cost.life !== undefined && player.life < ability.cost.life) {
-        throw new Error("Not enough life");
+        throw new ConvexError("Not enough life");
     }
     // CR 602.1 / 118.3 — "sacrifice a permanent matching <filter>" / "return a
     // permanent matching <filter> you control to its owner's hand": the
@@ -3249,7 +3262,7 @@ export function activateAbilityOnState(
         ability.cost.returnUnblockedAttacker &&
         ninjutsuReturnCandidateIds(state, player.id).length === 0
     ) {
-        throw new Error("No unblocked attacker to return");
+        throw new ConvexError("No unblocked attacker to return");
     }
     // CR 602.1 / 118.5 — "exile N cards from a single graveyard" (Night
     // Soil): illegal unless one graveyard holds enough matching cards.
@@ -3264,7 +3277,7 @@ export function activateAbilityOnState(
                 owner === "you" ? player.id : undefined
             )
         ) {
-            throw new Error(
+            throw new ConvexError(
                 "No single graveyard has enough cards to pay the exile cost"
             );
         }
@@ -3272,7 +3285,7 @@ export function activateAbilityOnState(
         if (
             activationEvidenceUnpayable(ability.cost.exileFromGraveyard, player)
         ) {
-            throw new Error(
+            throw new ConvexError(
                 "Not enough total mana value in your graveyard to collect evidence"
             );
         }
@@ -3294,7 +3307,7 @@ export function activateAbilityOnState(
                 )
             )
         ) {
-            throw new Error(
+            throw new ConvexError(
                 "Not enough untapped permanents to pay the tap cost"
             );
         }
@@ -3303,7 +3316,7 @@ export function activateAbilityOnState(
     // (e.g. Clockwork Beast: "Activate only if it has fewer than seven
     // +1/+0 counters on it.") read against current source state.
     const precondition = activationPreconditionViolation(state, card, ability);
-    if (precondition !== null) throw new Error(precondition);
+    if (precondition !== null) throw new ConvexError(precondition);
     // CR 107.3 / 601.2b — chosenX is required for abilities whose mana
     // cost has X. Validate up-front; pass to normalizeManaCost so the
     // generic portion includes X * (the chosen value).
@@ -3311,7 +3324,7 @@ export function activateAbilityOnState(
         ability.cost.mana?.X !== undefined &&
         typeof ability.cost.mana.X === "string";
     if (hasXInCost && (args.chosenX === undefined || args.chosenX < 0)) {
-        throw new Error("This ability requires a chosen X value");
+        throw new ConvexError("This ability requires a chosen X value");
     }
     const chosenX = hasXInCost ? args.chosenX : undefined;
     const { manaCost, phyrexianLife } = resolveActivationManaCost(
@@ -3519,7 +3532,7 @@ export function activateAbilityOnState(
         ability.cost.returnThisToHand &&
         !payReturnThisToHandCost(state, card.id)
     ) {
-        throw new Error(
+        throw new ConvexError(
             "Cannot pay the return-to-hand cost: the source is not on the battlefield"
         );
     }
@@ -3544,7 +3557,7 @@ export function activateAbilityOnState(
         ? payExileTopOfLibraryCost(state, player)
         : undefined;
     if (ability.cost.exileTopOfLibrary && !immediateLibraryExileSnapshot) {
-        throw new Error("No card in library to exile");
+        throw new ConvexError("No card in library to exile");
     }
 
     // Put ability on stack (clone card state as a virtual stack item)

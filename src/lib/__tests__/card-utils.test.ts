@@ -6445,6 +6445,22 @@ describe("getHandStackAbilities (CR 207.2c — Channel, issue #2290)", () => {
                     battlefield: [],
                     graveyard: [],
                 },
+                {
+                    id: "p2",
+                    life: 20,
+                    hand: [],
+                    // The nonbasic land the ability can target.
+                    battlefield: [
+                        makeCardInstance({
+                            id: "target-1",
+                            card: { id: BOSEIJU_ID },
+                            types: ["Land"],
+                            ownerId: "p2",
+                            controllerId: "p2",
+                        }),
+                    ],
+                    graveyard: [],
+                },
             ],
             activePlayerId
         );
