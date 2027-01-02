@@ -669,6 +669,7 @@ describe("CardsPile — sibling cost/target-picker dialogs share the tile consta
         "../discard-cost-dialog.tsx",
         "../convoke-creature-dialog.tsx",
         "../graveyard-card-picker.tsx",
+        "../exile-cost-dialog.tsx",
     ];
 
     function readSiblingSource(relativePath: string): string {

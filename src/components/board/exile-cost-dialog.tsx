@@ -14,6 +14,7 @@ import FocusedChoice from "~/components/ui/focused-choice";
 import { useLocalFocusedChoice } from "~/hooks/useLocalFocusedChoice";
 import { Button } from "~/components/ui/button";
 import CardImage from "~/components/cards/card-image";
+import { PILE_GRID_TILE_W } from "~/lib/card-layout";
 import { pickerRingClass } from "~/lib/picker-ring";
 import { ControlTooltip } from "~/components/ui/control-tooltip";
 
@@ -197,7 +198,7 @@ export default function ExileCostDialog({
                 </div>
             ) : activeGraveyard ? (
                 <>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-2">
+                    <div className="flex flex-wrap justify-center gap-2 mt-2">
                         {activeGraveyard.cards.map((card) => {
                             const isSel = selected.includes(card.id);
                             return (
@@ -209,7 +210,7 @@ export default function ExileCostDialog({
                                             type="button"
                                             disabled={isPending}
                                             onClick={() => toggle(card.id)}
-                                            className={`relative overflow-hidden transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${pickerRingClass(isSel)}`}
+                                            className={`relative ${PILE_GRID_TILE_W} aspect-5/7 overflow-hidden transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${pickerRingClass(isSel)}`}
                                         >
                                             <CardImage card={card} />
                                         </button>
