@@ -596,6 +596,7 @@ import {
     resolveDrawReplacements,
     graveyardDestinationFor,
 } from "./replacements";
+import { splitExcessDamage } from "./excessDamage";
 import {
     cardNameOf,
     enqueueReplacementOrderChoices,
@@ -12414,7 +12415,67 @@ export function applyLifelinkLifeGain(
 ): void {
     if (amount <= 0) return;
     if (!sourceStaticAbilities.includes("lifelink")) return;
+    const open = openLifelinkEvents.get(state);
+    if (open) {
+        open.set(
+            sourceControllerId,
+            (open.get(sourceControllerId) ?? 0) + amount
+        );
+        return;
+    }
     gainLifeEmitting(state, sourceControllerId, amount);
+}
+
+/** The lifelink totals, by player, of the damage event open on a state, while
+ *  one source deals damage to several recipients at once. A WeakMap, like
+ *  `openExileBatches`: it lives for one synchronous call. */
+const openLifelinkEvents = new WeakMap<GameState, Map<string, number>>();
+
+/** CR 702.15b / 702.15e — runs `run` as ONE damage event of ONE source: its
+ *  lifelink is a single life gain of the whole amount dealt, not one per
+ *  recipient (separate life gains are for separate sources). */
+function asOneSourceDamageEvent(state: GameState, run: () => void): void {
+    const totals = new Map<string, number>();
+    openLifelinkEvents.set(state, totals);
+    try {
+        run();
+    } finally {
+        openLifelinkEvents.delete(state);
+    }
+    totals.forEach((amount, playerId) =>
+        gainLifeEmitting(state, playerId, amount)
+    );
+}
+
+/** CR 120.4a — deals `amount` to a permanent with the excess dealt to its
+ *  controller instead, both as one damage event. `deal` is the caller's own
+ *  sink, run once per non-empty part. */
+function dealWithExcessToController(
+    state: GameState,
+    target: TargetSelection,
+    amount: number,
+    sourceInstanceId: string,
+    deal: (target: TargetSelection, amount: number) => void
+): void {
+    const found =
+        target.type === "permanent"
+            ? findOnBattlefield(state, target.id)
+            : null;
+    if (!found) {
+        deal(target, amount);
+        return;
+    }
+    const controllerId = found.card.controllerId;
+    const { kept, excess } = splitExcessDamage(
+        state,
+        found.card,
+        amount,
+        sourceInstanceId
+    );
+    asOneSourceDamageEvent(state, () => {
+        if (kept > 0) deal(target, kept);
+        if (excess > 0) deal({ type: "player", id: controllerId }, excess);
+    });
 }
 
 /** CR 702.2b — Deathtouch. Any nonzero damage dealt by a source with deathtouch
@@ -17645,8 +17706,26 @@ export function buildSpellContext(
             amount: number,
             unpreventableArg = false,
             unredirectableArg = false,
-            replacementsSpent = false
+            replacementsSpent = false,
+            excessToController = false
         ) {
+            if (excessToController) {
+                dealWithExcessToController(
+                    state,
+                    target,
+                    amount,
+                    item.id,
+                    (part, partAmount) =>
+                        buildSpellContext(state, item).dealDamage(
+                            part,
+                            partAmount,
+                            unpreventableArg,
+                            unredirectableArg,
+                            replacementsSpent
+                        )
+                );
+                return;
+            }
             // CR 614 replacement effects run BEFORE CR 615 prevention. May
             // rewrite target (Simulacrum / Veteran Bodyguard / Personal
             // Incarnation redirect damage to themselves) or cancel
@@ -17940,8 +18019,26 @@ export function buildSpellContext(
             target: TargetSelection,
             amount: number,
             unpreventable = false,
-            unredirectable = false
+            unredirectable = false,
+            excessToController = false
         ) {
+            if (excessToController) {
+                dealWithExcessToController(
+                    state,
+                    target,
+                    amount,
+                    sourceInstanceId,
+                    (part, partAmount) =>
+                        buildSpellContext(state, item).dealDamageFromPermanent(
+                            sourceInstanceId,
+                            part,
+                            partAmount,
+                            unpreventable,
+                            unredirectable
+                        )
+                );
+                return;
+            }
             // CR 120.1 — "An object that deals damage is the source of that
             // damage": the source is the named battlefield permanent, not the
             // resolving stack item. Backlash: the tapped creature (LKI-snapshot

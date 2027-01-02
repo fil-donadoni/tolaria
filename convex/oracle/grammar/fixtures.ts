@@ -74,6 +74,9 @@ const THROUGH_THE_BREACH_TEXT =
 const ASSIMILATION_AEGIS_TEXT =
     "When this Equipment enters, exile up to one target creature until this Equipment leaves the battlefield.\nWhenever this Equipment becomes attached to a creature, for as long as this Equipment remains attached to it, that creature becomes a copy of a creature card exiled with this Equipment.\nEquip {2}";
 
+const RAM_THROUGH_TEXT =
+    "Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess damage is dealt to that creature's controller instead.";
+
 const POLLIWALLOP_TEXT =
     "Affinity for Frogs (This spell costs {1} less to cast for each Frog you control.)\nTarget creature you control deals damage equal to twice its power to target creature you don't control.";
 
@@ -18480,6 +18483,60 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
                     amount: { ref: "$target0.power" },
                     to: { target: 1 },
                     source: { target: 0 },
+                },
+            ],
+            targetRequirement: {
+                type: "Creature",
+                count: 1,
+                controller: "you",
+            },
+            additionalTargetRequirements: [
+                { type: "Creature", count: 1, controller: "opponent" },
+            ],
+        },
+    },
+    // CR 120.4a — the bite whose excess damage is dealt to the bitten creature's
+    // controller while the dealer has trample: an `if` on the live dealer, both
+    // arms the same runtime amount as the row above.
+    {
+        rule: "effect clause",
+        card: {
+            oracleId: "4b1befff-48fa-47a3-832e-bdaf43495c02",
+            name: "Ram Through",
+            manaCost: "{1}{G}",
+            typeLine: "Instant",
+            oracleText: RAM_THROUGH_TEXT,
+            layout: "normal",
+        },
+        expected: {
+            name: "Ram Through",
+            types: ["Instant"],
+            manaCost: { X: 1, G: 1 },
+            oracleText: RAM_THROUGH_TEXT,
+            effects: [
+                {
+                    op: "if",
+                    predicate: {
+                        objectMatchesFilter: { target: 0 },
+                        filter: { hasAbility: "trample" },
+                    },
+                    then: [
+                        {
+                            op: "dealDamage",
+                            amount: { ref: "$target0.power" },
+                            to: { target: 1 },
+                            source: { target: 0 },
+                            excessToController: true,
+                        },
+                    ],
+                    else: [
+                        {
+                            op: "dealDamage",
+                            amount: { ref: "$target0.power" },
+                            to: { target: 1 },
+                            source: { target: 0 },
+                        },
+                    ],
                 },
             ],
             targetRequirement: {

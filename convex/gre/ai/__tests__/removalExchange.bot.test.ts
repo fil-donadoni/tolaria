@@ -72,6 +72,21 @@ describe("abilityIsRemovalExchange", () => {
         ).toBe(false);
     });
 
+    it("rejects damage whose excess goes to the creature's controller (CR 120.4a)", () => {
+        expect(
+            abilityIsRemovalExchange(
+                ability([
+                    {
+                        op: "dealDamage",
+                        amount: 5,
+                        to: { target: 0 },
+                        excessToController: true,
+                    },
+                ])
+            )
+        ).toBe(false);
+    });
+
     it("rejects a script with any second Op — a draw survives the trade", () => {
         expect(
             abilityIsRemovalExchange(
