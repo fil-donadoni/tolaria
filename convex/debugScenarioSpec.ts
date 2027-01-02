@@ -2737,6 +2737,9 @@ export const scenarioSpecValidator = v.object({
             opp: v.optional(v.number()),
         })
     ),
+    // CR 701.23a — the seats whose library is EXACTLY their named
+    // `zone: "library"` entries: no filler basics, no base deck.
+    namedLibrary: seatFlagsValidator,
     turn: v.optional(v.number()),
     markLastDrawn: v.optional(v.boolean()),
     rngSeed: v.optional(v.number()),
@@ -4793,6 +4796,13 @@ export type ScenarioSpec = {
      *  the two loaders that persist one into a live game
      *  (`assertLoadableIntoLiveGame`). */
     hiddenHand?: { me?: number; opp?: number };
+    /** CR 701.23a — the seats whose library is EXACTLY their `zone:
+     *  "library"` entries, in entry order: cleared before the placement, so
+     *  neither `libraryCount`'s filler basics nor the base state's deck
+     *  remain. What a lowered whole-library search carries: the searcher
+     *  looks at every card of that library, so a rebuilt library holding any
+     *  other card would offer a search answer the position never had. */
+    namedLibrary?: { me?: boolean; opp?: boolean };
     turn?: number;
     markLastDrawn?: boolean;
     rngSeed?: number;
@@ -8798,6 +8808,7 @@ export function normalizeScenarioSpec(raw: unknown): ScenarioSpec {
         "spellCounterImmunityThisTurn",
         "nextSpellCounterImmunityThisTurn",
         "playerProtectionFromEverything",
+        "namedLibrary",
     ] as const) {
         const rawPair = raw[key];
         if (!isRecord(rawPair)) continue;

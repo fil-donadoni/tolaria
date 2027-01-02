@@ -525,6 +525,9 @@ export const SCENARIO_SCHEMA_EXCLUSIONS = {
         "a pending next-spell grant is left behind by a resolved spell — captured, never generated",
     playerProtectionFromEverything:
         "a player's protection from everything is left behind by a resolved effect — captured, never generated",
+    // CR 701.23a — the searched library of a captured open search.
+    namedLibrary:
+        "a library named in full belongs to a captured open search — captured, never generated",
     playerRestrictions:
         "a player restriction is left behind by a resolved effect — captured, never generated",
     maxHandSizeOverride:
