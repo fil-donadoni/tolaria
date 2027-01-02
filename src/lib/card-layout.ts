@@ -126,11 +126,11 @@ export const PILE_GRID_COMPACT_BREAKPOINT_PX = 420;
  *  `__tests__/cards-pile.test.tsx`).
  *
  *  Shared by `cards-pile.tsx`'s flat grid, every categorized section
- *  (`GridLayout`), AND the 5 sibling cost/target-picker dialogs that render
+ *  (`GridLayout`), AND the 6 sibling cost/target-picker dialogs that render
  *  an analogous card grid in a `size="wide"` `GameDialog`
  *  (`cast-exile-cost-dialog.tsx`, `cast-alternative-hand-cost-dialog.tsx`,
  *  `discard-cost-dialog.tsx`, `convoke-creature-dialog.tsx`,
- *  `graveyard-card-picker.tsx`) — one constant so every pile/picker grid on
+ *  `graveyard-card-picker.tsx`, `exile-cost-dialog.tsx`) — one constant so every pile/picker grid on
  *  the same phone renders the SAME tile size instead of drifting (opus
  *  review round 2 finding: the pile browser rendered 76px tiles while the
  *  graveyard-target picker, on the same phone, still hardcoded 96px). */
