@@ -38,7 +38,13 @@
 // is a graveyard and whose DESTINATION is a zone the card can act from? That is
 // the same feature dimension, read exactly instead of approximately.
 
-import type { ExpandedCardDefinition, EffectOp } from "../../cards/types";
+import type {
+    CardType,
+    ExpandedCardDefinition,
+    EffectOp,
+    TargetRequirement,
+} from "../../cards/types";
+import { CARD_TYPES } from "../../cards/types";
 import { tryGetDefinition } from "../../cards";
 import { cardValueById } from "../cardValue";
 import {
@@ -118,12 +124,17 @@ function isSelfTargetRef(target: unknown): boolean {
     return ref === "$source" || ref === "$self";
 }
 
-function opIsGraveyardRecovery(
+//
+// The answer says HOW the Op names what it returns: `"announced"` when the
+// governing graveyard target requirement decided it (so that requirement's
+// card types bound the reach), `"other"` for every other recovering shape,
+// `null` when the Op recovers nothing.
+function opGraveyardRecoveryShape(
     op: EffectOp,
     targetZone: string | undefined,
     scriptExiles: boolean
-): boolean {
-    if (op.op !== "moveZone") return false;
+): "announced" | "other" | null {
+    if (op.op !== "moveZone") return null;
     const shape = op as {
         to?: string;
         from?: string;
@@ -131,24 +142,28 @@ function opIsGraveyardRecovery(
         target?: unknown;
     };
     if (typeof shape.to !== "string" || !isUsableDestination(shape.to)) {
-        return false;
+        return null;
     }
     // Self-recovery is reach over ONE card — `isSelfReachableInGraveyard`'s,
     // never blanket access. Checked before every branch: the shape spells it
     // both with an explicit `from: "graveyard"` (Sword of the Meek) and
     // without one (Ashen Ghoul).
-    if (isSelfTargetRef(shape.target)) return false;
-    if (shape.fromZones) return shape.fromZones.includes("graveyard");
-    if (shape.from !== undefined) return shape.from === "graveyard";
-    if (shape.target === undefined) return false;
-    if (targetZone === "graveyard") return true;
+    if (isSelfTargetRef(shape.target)) return null;
+    if (shape.fromZones) {
+        return shape.fromZones.includes("graveyard") ? "other" : null;
+    }
+    if (shape.from !== undefined) {
+        return shape.from === "graveyard" ? "other" : null;
+    }
+    if (shape.target === undefined) return null;
+    if (targetZone === "graveyard") return "announced";
     // With no zone announced, only `to: "battlefield"` can still mean the
     // graveyard: a permanent already ON the battlefield cannot move there, so
     // the source is a non-battlefield zone (this shape admits `"graveyard"` or
     // `"exile"`, defaulting to graveyard) — while `to: "hand"` with no zone is
     // the ordinary BOUNCE of a battlefield permanent (Unsummon, Boomerang,
     // Repulse), which reaches no graveyard at all.
-    return shape.to === "battlefield" && !scriptExiles;
+    return shape.to === "battlefield" && !scriptExiles ? "other" : null;
 }
 
 /** Does this script exile something it could then be RETURNING? A blink (exile
@@ -181,29 +196,76 @@ function scriptExiles(effects: readonly EffectOp[]): boolean {
     return false;
 }
 
-/** Any Op in `effects`, at any nesting depth, that recovers from a graveyard. */
-function scriptRecoversFromGraveyard(
-    effects: readonly EffectOp[],
-    targetZone: string | undefined,
-    exiles: boolean = scriptExiles(effects)
-): boolean {
-    for (let i = 0; i < effects.length; i++) {
-        const op = effects[i];
-        if (opIsGraveyardRecovery(op, targetZone, exiles)) return true;
-        const childList = childOpArrays(op);
-        for (let j = 0; j < childList.length; j++) {
-            const child = childList[j];
-            // `exiles` is a property of the WHOLE script, so nested calls keep
-            // the top-level answer rather than re-deriving it per branch.
-            if (scriptRecoversFromGraveyard(child, targetZone, exiles)) {
-                return true;
-            }
-        }
-    }
-    return false;
+/** What a card's recursion can return out of a graveyard: any card, only
+ *  cards of the listed types (OR'd, as a requirement lists them), or nothing
+ *  (`null`). */
+export type GraveyardReach = "any" | readonly CardType[] | null;
+
+function mergeReach(a: GraveyardReach, b: GraveyardReach): GraveyardReach {
+    if (a === null) return b;
+    if (b === null) return a;
+    if (a === "any" || b === "any") return "any";
+    return [...new Set([...a, ...b])];
 }
 
-/** The mirror of `scriptRecoversFromGraveyard` for SELF-recovery: a `moveZone`
+/** The card types a graveyard target requirement restricts its target to, or
+ *  `undefined` when it names anything broader ("card", "any"): CR 115.1 —
+ *  "target artifact card in your graveyard" can name an artifact card and
+ *  nothing else. */
+function requirementCardTypes(
+    req: TargetRequirement | undefined
+): readonly CardType[] | undefined {
+    if (!req) return undefined;
+    const types = Array.isArray(req.type) ? req.type : [req.type];
+    const cardTypes: CardType[] = [];
+    for (let i = 0; i < types.length; i++) {
+        const t = types[i];
+        if (!(CARD_TYPES as readonly string[]).includes(t)) return undefined;
+        cardTypes.push(t as CardType);
+    }
+    return cardTypes.length > 0 ? cardTypes : undefined;
+}
+
+/** The reach of every recovering Op in `effects`, at any nesting depth: an
+ *  announced graveyard target reaches its requirement's types, every other
+ *  recovering shape reaches any card. */
+function scriptRecoveryReach(
+    effects: readonly EffectOp[],
+    targetZone: string | undefined,
+    targetTypes: readonly CardType[] | undefined,
+    exiles: boolean = scriptExiles(effects)
+): GraveyardReach {
+    let reach: GraveyardReach = null;
+    for (let i = 0; i < effects.length; i++) {
+        const op = effects[i];
+        const shape = opGraveyardRecoveryShape(op, targetZone, exiles);
+        if (shape !== null) {
+            reach = mergeReach(
+                reach,
+                shape === "announced" && targetTypes ? targetTypes : "any"
+            );
+            if (reach === "any") return reach;
+        }
+        const childList = childOpArrays(op);
+        for (let j = 0; j < childList.length; j++) {
+            // `exiles` is a property of the WHOLE script, so nested calls keep
+            // the top-level answer rather than re-deriving it per branch.
+            reach = mergeReach(
+                reach,
+                scriptRecoveryReach(
+                    childList[j],
+                    targetZone,
+                    targetTypes,
+                    exiles
+                )
+            );
+            if (reach === "any") return reach;
+        }
+    }
+    return reach;
+}
+
+/** The mirror of `scriptRecoveryReach` for SELF-recovery: a `moveZone`
  *  that moves this script's own source out of a graveyard into a zone it can
  *  act from. Split out rather than folded in with a flag because the two
  *  answer different questions about different cards — this one is about the
@@ -291,7 +353,7 @@ function opReturnsExiledWithSource(op: EffectOp): boolean {
 
 /** Issue #12018 — the RELAY: "exile all creature cards from your graveyard,
  *  … then put all cards exiled this way onto the battlefield". The return's
- *  source is exile, so `opIsGraveyardRecovery` reads no recovery in it, and
+ *  source is exile, so `opGraveyardRecoveryShape` reads no recovery in it, and
  *  the inline exile is exactly what its blink discriminator refuses. But the
  *  cards exiled are the graveyard's and the cards returned are the cards
  *  exiled: both legs are read here, each off the script's own link
@@ -314,51 +376,63 @@ function scriptRelaysGraveyardThroughExile(
  *  the card script and its modes, the ability's own for an ability script.
  *  Reading the card-level requirement for an ability (or vice versa) is how a
  *  bounce ability on a reanimation spell would read as recovery. */
-function definitionScripts(
-    def: ExpandedCardDefinition
-): [readonly EffectOp[] | undefined, string | undefined][] {
-    const spellZone = def.targetRequirement?.zone;
+type GoverningScript = [
+    readonly EffectOp[] | undefined,
+    string | undefined,
+    readonly CardType[] | undefined,
+];
+
+function definitionScripts(def: ExpandedCardDefinition): GoverningScript[] {
+    const spellReq = def.targetRequirement;
+    const spellZone = spellReq?.zone;
+    const spellTypes = requirementCardTypes(spellReq);
     return [
-        [def.effects, spellZone],
-        [def.aiEffects, spellZone],
+        [def.effects, spellZone, spellTypes],
+        [def.aiEffects, spellZone, spellTypes],
         // A cast-time `SpellMode` carries no `aiEffects` shadow of its own.
         // A `SpellMode` announces its own target (Darigaaz's Charm's regrowth
         // mode declares `zone: "graveyard"` while the card does not), so the
         // mode's requirement governs the mode's script; the card-level one is
         // only the fallback.
         ...(def.modes ?? []).map(
-            (m) =>
-                [m.effects, m.targetRequirement?.zone ?? spellZone] as [
-                    readonly EffectOp[] | undefined,
-                    string | undefined,
-                ]
+            (m): GoverningScript =>
+                m.targetRequirement
+                    ? [
+                          m.effects,
+                          m.targetRequirement.zone ?? spellZone,
+                          requirementCardTypes(m.targetRequirement),
+                      ]
+                    : [m.effects, spellZone, spellTypes]
         ),
         ...[
             ...(def.activatedAbilities ?? []),
             ...(def.triggeredAbilities ?? []),
-        ].flatMap(
-            (a) =>
-                [
-                    [a.effects, a.targetRequirement?.zone],
-                    [a.aiEffects, a.targetRequirement?.zone],
-                ] as [readonly EffectOp[] | undefined, string | undefined][]
-        ),
+        ].flatMap((a): GoverningScript[] => {
+            const zone = a.targetRequirement?.zone;
+            const types = requirementCardTypes(a.targetRequirement);
+            return [
+                [a.effects, zone, types],
+                [a.aiEffects, zone, types],
+            ];
+        }),
     ];
 }
 
-function definitionRecoversFromGraveyard(def: ExpandedCardDefinition): boolean {
+function definitionRecoveryReach(def: ExpandedCardDefinition): GraveyardReach {
     const pairs = definitionScripts(def);
+    let reach: GraveyardReach = null;
     for (let i = 0; i < pairs.length; i++) {
-        const [script, targetZone] = pairs[i];
+        const [script, targetZone, targetTypes] = pairs[i];
         if (!script) continue;
-        if (
-            scriptRecoversFromGraveyard(script, targetZone) ||
-            scriptRelaysGraveyardThroughExile(script)
-        ) {
-            return true;
-        }
+        // The relay returns whatever its exile took: any card.
+        if (scriptRelaysGraveyardThroughExile(script)) return "any";
+        reach = mergeReach(
+            reach,
+            scriptRecoveryReach(script, targetZone, targetTypes)
+        );
+        if (reach === "any") return reach;
     }
-    return false;
+    return reach;
 }
 
 /** Memo keyed by REGISTRY id. The answer is a property of the frozen
@@ -366,20 +440,24 @@ function definitionRecoversFromGraveyard(def: ExpandedCardDefinition): boolean {
  *  per card id for the life of the process. This is what keeps the term off
  *  the hot path's budget: `evaluate` runs per ISMCTS leaf, and walking every
  *  hand + battlefield card's full Effect Script per leaf is not affordable. */
-const RECOVERY_BY_ID = new Map<string, boolean>();
+const RECOVERY_BY_ID = new Map<string, GraveyardReach>();
 
-function idRecoversFromGraveyard(cardId: string): boolean {
+function idRecoveryReach(cardId: string): GraveyardReach {
     const hit = RECOVERY_BY_ID.get(cardId);
     if (hit !== undefined) return hit;
     const def = tryGetDefinition(cardId);
-    const answer = def ? definitionRecoversFromGraveyard(def) : false;
+    const answer = def ? definitionRecoveryReach(def) : null;
     RECOVERY_BY_ID.set(cardId, answer);
     return answer;
 }
 
-function instanceRecoversFromGraveyard(card: CardInstanceState): boolean {
+function idRecoversFromGraveyard(cardId: string): boolean {
+    return idRecoveryReach(cardId) !== null;
+}
+
+function instanceRecoveryReach(card: CardInstanceState): GraveyardReach {
     const id = (card.card as { id?: string }).id;
-    return id ? idRecoversFromGraveyard(id) : false;
+    return id ? idRecoveryReach(id) : null;
 }
 
 /** CR 702.85a — the mana value a cascade walk compares against, for a card
@@ -510,22 +588,49 @@ export function latentGraveyardValue(
  *  the OPPONENT's own reach by this same predicate — never assumed hostile,
  *  never assumed harmless. */
 export function hasGraveyardRecursionAccess(player: PlayerState): boolean {
+    return graveyardRecursionReach(player) !== null;
+}
+
+/** The union of what every recursion `player` holds or controls can return
+ *  (see {@link hasGraveyardRecursionAccess}): a typed one ("return target
+ *  artifact card") reaches only cards of its types. */
+export function graveyardRecursionReach(player: PlayerState): GraveyardReach {
+    let reach: GraveyardReach = null;
     const cardList = player.hand;
     for (let i = 0; i < cardList.length; i++) {
         const card = cardList[i];
-        if (instanceRecoversFromGraveyard(card)) return true;
+        reach = mergeReach(reach, instanceRecoveryReach(card));
+        if (reach === "any") return reach;
         const ceiling = cascadeCeiling(card);
         if (
             ceiling !== null &&
             cascadeFindsOnlyRecovery(player.library, ceiling)
         ) {
-            return true;
+            return "any";
         }
     }
     const permList = player.battlefield;
     for (let i = 0; i < permList.length; i++) {
-        const perm = permList[i];
-        if (instanceRecoversFromGraveyard(perm)) return true;
+        reach = mergeReach(reach, instanceRecoveryReach(permList[i]));
+        if (reach === "any") return reach;
+    }
+    return reach;
+}
+
+/** Can a recursion of this reach return `card`? A typed reach needs one of
+ *  the card's own types (CR 205.2a); a card with no definition fails
+ *  closed. */
+export function reachesGraveyardCard(
+    reach: GraveyardReach,
+    card: CardInstanceState
+): boolean {
+    if (reach === null) return false;
+    if (reach === "any") return true;
+    const id = (card.card as { id?: string }).id;
+    const types = id ? tryGetDefinition(id)?.types : undefined;
+    if (!types) return false;
+    for (let i = 0; i < reach.length; i++) {
+        if ((types as readonly string[]).includes(reach[i])) return true;
     }
     return false;
 }
