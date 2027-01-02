@@ -218,7 +218,10 @@ import {
     makeLatentBoardLens,
     type SweepZoneChange,
 } from "./ai/latentBoard";
-import { heldPredicateReader } from "./ai/heldPredicate";
+import {
+    heldEntryConditionReader,
+    heldPredicateReader,
+} from "./ai/heldPredicate";
 import { firesOnOwnEntryAmongOthers, isEtbAbility } from "./ai/triggerHead";
 
 /** A won position. Large enough to dominate every reachable material margin so
@@ -600,6 +603,12 @@ function latentBoardFor(
     // (`ai/heldPredicate.ts`).
     if (card.zone === "hand") {
         lens.predicateHolds = heldPredicateReader(state, player.id, card, def);
+        lens.entryConditionHolds = heldEntryConditionReader(
+            state,
+            player.id,
+            card,
+            def
+        );
     }
     return lens;
 }

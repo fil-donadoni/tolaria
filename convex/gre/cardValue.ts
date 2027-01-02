@@ -610,11 +610,17 @@ function isLandOnlyFilter(filter: PermanentFilter): boolean {
  *  context-free ability walk takes. `ctx` itself when there is none. */
 function withHeldPredicates(
     ctx: GroundingContext,
-    predicateHolds: LatentLens["predicateHolds"]
+    board: LatentLens | undefined
 ): GroundingContext {
-    if (predicateHolds === undefined) return ctx;
+    const predicateHolds = board?.predicateHolds;
+    const entryConditionHolds = board?.entryConditionHolds;
+    if (predicateHolds === undefined && entryConditionHolds === undefined)
+        return ctx;
     const lens = contextFreeLatentLens(ctx.latent.weights);
     lens.predicateHolds = predicateHolds;
+    // CR 603.4 — and its own enters ability's intervening-if, checked on the
+    // same board as the card enters.
+    lens.entryConditionHolds = entryConditionHolds;
     return withLatentLens(ctx, lens);
 }
 
@@ -624,6 +630,7 @@ function withEnteredSacrifice(
 ): GroundingContext {
     const lens = contextFreeLatentLens(ctx.latent.weights);
     lens.predicateHolds = ctx.latent.predicateHolds;
+    lens.entryConditionHolds = ctx.latent.entryConditionHolds;
     lens.enteredSacrificeUnits = entered;
     return withLatentLens(ctx, lens);
 }
@@ -680,10 +687,7 @@ export function dslLatentPieces(
     // the representative victim's price. Creatures only: the non-creature
     // branch never reads `dslAbilityValue`, and the lens's `measured` flag
     // must stay its spell script's own.
-    const abilityCtx = withHeldPredicates(
-        contextFreeGrounding(latent),
-        board?.predicateHolds
-    );
+    const abilityCtx = withHeldPredicates(contextFreeGrounding(latent), board);
     const isCreatureCard = def.types.includes("Creature");
     const dslAbilityValue = dslAbilityScriptValue(
         def,
