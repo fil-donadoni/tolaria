@@ -41,4 +41,12 @@ export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
         label: "oath: accepts the reveal while its Serra Angels are still in the library",
         issue: 15702,
     },
+    {
+        label: "temporary exile: casts Flickerwisp onto a vanilla board",
+        issue: 15702,
+    },
+    {
+        label: "does not attack into a blocker while the opponent's revealed hand holds the trick and its mana is up",
+        issue: 15702,
+    },
 ];
