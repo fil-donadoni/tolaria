@@ -8012,10 +8012,10 @@ function reportTemporaryGrantResidue(
     // CR 611.2c — a granted triggered ability's frozen payload (a player
     // fixed when the grant was created) has no spec field: rebuilt without
     // it, the ability would read an unbound key and fire on no step. A
-    // no-duration grant's is refused by `lowerAbilityGrants`.
+    // stamped no-duration grant's is refused by `lowerAbilityGrants`.
     const frozen = [
         ...(card.grantedTriggeredAbilities ?? []).filter(
-            (g) => !isWrittenGrantRow(g)
+            (g) => !isWrittenGrantRow(g) || g.seq === undefined
         ),
         ...(card.entryGrantRiders ?? []),
     ].some((g) => g.payload !== undefined);
