@@ -3279,6 +3279,18 @@ export type SentenceIR =
           readonly effect: FrameChainIR;
       }
     /**
+     * CR 101.3 + CR 609.3 — "For each opponent who can't, you draw a card.",
+     * "Each opponent who can't discards a card.": the consequence for the
+     * opponent who could not carry out the instruction before it
+     * (`conditionalSentence.ts`). Folded onto that instruction by
+     * `assembleSentences`; alone it names nothing they failed to do.
+     */
+    | {
+          readonly role: "who-cant";
+          readonly text: string;
+          readonly effect: EffectSentenceIR;
+      }
+    /**
      * CR 701.21a — "Then that permanent's controller may sacrifice a land of
      * their choice.", the first half of an `optional` sacrifice by that player; the
      * `if-the-player-does` after it is the second.
@@ -4971,6 +4983,27 @@ export function assembleSentences(
                 ok: false,
                 reason: '"If you don\'t, …" follows no delayed upkeep payment',
             };
+        }
+        if (sentence.role === "who-cant") {
+            // CR 101.3 — the consequence reads what the instruction before it
+            // picked; the lowering refuses one that leaves no such evidence.
+            const last = effects[effects.length - 1];
+            if (last === undefined)
+                return {
+                    ok: false,
+                    reason: '"who can\'t" follows no instruction',
+                };
+            effects[effects.length - 1] = {
+                frames: [
+                    { frame: "inOrder", effects: [last] },
+                    {
+                        frame: "gate",
+                        condition: { kind: "could-not" },
+                        effect: sentence.effect,
+                    },
+                ],
+            };
+            continue;
         }
         if (sentence.role === "if-you-do") {
             // CR 118.12 — the `If you do` Composition Rule (issue #6557):

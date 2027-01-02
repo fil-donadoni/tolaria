@@ -15178,6 +15178,16 @@
         "source": "compiled"
     },
     {
+        "name": "Bonder's Ornament",
+        "scryfallId": "5afe425c-50a7-4d29-ac14-0edb094fc770",
+        "oracleId": "634a61a1-47a4-4a23-b138-fb487e6a7cba",
+        "firstSet": "c20",
+        "firstPrintId": "5afe425c-50a7-4d29-ac14-0edb094fc770",
+        "firstPrintSet": "c20",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Bonds of Mortality",
         "scryfallId": "ff50de00-115f-41ed-892b-aac9bd13b9b9",
         "oracleId": "d93ba2f2-bf9b-444b-adbb-3835662734e7",
@@ -27376,6 +27386,16 @@
         "firstSet": "aer",
         "firstPrintId": "5c22e911-cf40-4ed8-b075-186f2b1393db",
         "firstPrintSet": "aer",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Cruel Grimnarch",
+        "scryfallId": "e3f571b5-ce50-4856-a151-fe6610d27bca",
+        "oracleId": "4c27b7cd-dcbf-45a7-9e15-a6d8dfd3a087",
+        "firstSet": "one",
+        "firstPrintId": "e3f571b5-ce50-4856-a151-fe6610d27bca",
+        "firstPrintSet": "one",
         "rarity": "common",
         "source": "compiled"
     },
@@ -44824,6 +44844,16 @@
         "firstPrintId": "59740755-c353-4b6c-a84c-3b76133ce3ec",
         "firstPrintSet": "ecl",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Feed the Infection",
+        "scryfallId": "9f013a1a-d4b9-4380-9802-c299ee6c4492",
+        "oracleId": "405a2cf9-62a0-460c-bf2a-ce4c351b61ce",
+        "firstSet": "one",
+        "firstPrintId": "9f013a1a-d4b9-4380-9802-c299ee6c4492",
+        "firstPrintSet": "one",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -96122,6 +96152,16 @@
         "source": "compiled"
     },
     {
+        "name": "Phyrexian Atlas",
+        "scryfallId": "b5adb509-6ad3-4838-925d-1cafa926b83a",
+        "oracleId": "b85d54e9-4f21-4440-9fd4-7b73b560c99d",
+        "firstSet": "one",
+        "firstPrintId": "b5adb509-6ad3-4838-925d-1cafa926b83a",
+        "firstPrintSet": "one",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Phyrexian Battleflies",
         "scryfallId": "da27c489-c541-4b0d-a844-71aa65e55ceb",
         "oracleId": "58ed1294-ba7d-43a1-b988-8d78d9fa0e3e",
@@ -104743,6 +104783,16 @@
         "firstPrintId": "f60e2ac4-f21f-4232-abc8-db078472408b",
         "firstPrintSet": "kld",
         "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Refurbished Familiar",
+        "scryfallId": "b338e078-629c-4cac-bd1d-e1f0a132728d",
+        "oracleId": "009e1638-9055-4872-93e1-85841bce4648",
+        "firstSet": "mh3",
+        "firstPrintId": "b338e078-629c-4cac-bd1d-e1f0a132728d",
+        "firstPrintSet": "mh3",
+        "rarity": "common",
         "source": "compiled"
     },
     {
@@ -116546,6 +116596,16 @@
         "firstPrintSet": "lea"
     },
     {
+        "name": "Shatter the Sky",
+        "scryfallId": "b706977b-db8e-4810-882d-ed3745404489",
+        "oracleId": "2ffc7509-c7ce-44c4-a8cf-90ed161b5d10",
+        "firstSet": "thb",
+        "firstPrintId": "b706977b-db8e-4810-882d-ed3745404489",
+        "firstPrintSet": "thb",
+        "rarity": "rare",
+        "source": "compiled"
+    },
+    {
         "name": "Shattered Acolyte",
         "scryfallId": "dc0517ca-b271-49a1-a286-c20f4e5b9309",
         "oracleId": "57f58d52-0014-4cac-94fc-668063cc147a",
@@ -120136,6 +120196,16 @@
         "firstSet": "dis",
         "firstPrintId": "1d8567c5-d068-42bb-a593-3849e65e29c0",
         "firstPrintSet": "dis",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Skullslither Worm",
+        "scryfallId": "9fdd4db9-8cab-4df2-ae65-0d7546c2d06b",
+        "oracleId": "a36dda2e-4cb8-4821-9c93-bd637ae7b333",
+        "firstSet": "j22",
+        "firstPrintId": "9fdd4db9-8cab-4df2-ae65-0d7546c2d06b",
+        "firstPrintSet": "j22",
         "rarity": "uncommon",
         "source": "compiled"
     },

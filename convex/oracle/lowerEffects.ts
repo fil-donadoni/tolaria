@@ -112,7 +112,7 @@ import {
     type CreatureQualityIR,
     type ObjectWordIR,
     type GateConditionIR,
-    type OpponentStateIR,
+    type PlayerStateIR,
     type FrameIR,
     type MoveObjectIR,
     type PairFateIR,
@@ -9670,6 +9670,34 @@ function lowerFrameChain(
                     ops.push(...replaced.value);
                     break;
                 }
+                if (frame.condition.kind === "player-who") {
+                    const swept = lowerPlayerWho(frame, walk, site);
+                    if (!swept.ok) return swept;
+                    ops.push(...swept.value);
+                    break;
+                }
+                // CR 101.3 — the instruction before it picked nothing: the
+                // opponent had nothing to discard or sacrifice.
+                if (frame.condition.kind === "could-not") {
+                    const picked = opponentPickEvidence(ops);
+                    if (picked === null)
+                        return unlowerable(
+                            '"who can\'t" follows no instruction the one opponent carries out by picking what it acts on (CR 101.3)'
+                        );
+                    if (frame.otherwise !== undefined)
+                        return unlowerable(
+                            'an "Otherwise" behind "who can\'t" is not read'
+                        );
+                    const inner = gatedSentence(frame.effect, walk, site);
+                    if (!inner.ok) return inner;
+                    ops.push({
+                        op: "if",
+                        predicate: { picksNonEmpty: { ref: picked } },
+                        then: [],
+                        else: inner.value,
+                    });
+                    break;
+                }
                 if (frame.condition.kind === "all-of") {
                     const joined = conditionPredicates(
                         frame.condition,
@@ -9695,6 +9723,17 @@ function lowerFrameChain(
                     gatedSite(frame, predicate.value, site)
                 );
                 if (!inner.ok) return inner;
+                // CR 608.2c — "Each opponent who <state> <verb>": the clause
+                // narrows its subject only, so the gated ops are that
+                // opponent's own.
+                if (
+                    frame.condition.kind === "opponent-who" &&
+                    frame.condition.subject === true &&
+                    !inner.value.every((op) => actsOnOpponent(op, inner.value))
+                )
+                    return unlowerable(
+                        '"Each opponent who <state>" gates an instruction about someone else too (CR 608.2c)'
+                    );
                 if (
                     pronounBehind(frame.condition) &&
                     !inner.value.every(handlesOnlyTheSource)
@@ -13420,7 +13459,14 @@ function gatePredicate(
                 right: condition.atLeast,
             });
         case "opponent-who":
-            return lowered(opponentStatePredicate(condition.state));
+            return playerStatePredicate(condition.state, "opponent", site);
+        // Lowered by the `gate` frame itself: the one inside the sweep, the
+        // other from the ops the instruction before it left.
+        case "player-who":
+        case "could-not":
+            return unlowerable(
+                "a group's gate is read only as a sentence's own frame"
+            );
         case "you-control-that-creature": {
             const only = soleAnnouncedCreatureUpToOne(walk);
             if (mayNameAnotherObject(walk, site) || only === null)
@@ -14217,11 +14263,107 @@ function gatedSentence(
 }
 
 /** CR 102.2 + CR 608.2h — the state of the one opponent, as a comparison. */
-function opponentStatePredicate(state: OpponentStateIR): EffectPredicate {
-    const hand = (controller: "controller" | "opponent"): EffectValue => ({
+/**
+ * CR 608.2c — "Each player who <state> <verb>": the instruction is the sweep
+ * "Each player <verb>" reads (one `forEach` over the players), and each
+ * iteration is gated on that player's own state. A sweep whose players act
+ * together (CR 101.4, `simultaneous`) is not split into gated halves.
+ */
+function lowerPlayerWho(
+    frame: Extract<FrameIR, { frame: "gate" }>,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    if (frame.condition.kind !== "player-who")
+        return unlowerable("not a player group's gate");
+    if (frame.otherwise !== undefined)
+        return unlowerable('an "Otherwise" behind a player group is not read');
+    const inner = gatedSentence(frame.effect, walk, site);
+    if (!inner.ok) return inner;
+    const sweep = inner.value.length === 1 ? inner.value[0]! : undefined;
+    if (
+        sweep?.op !== "forEach" ||
+        Object.keys(sweep.select).length !== 1 ||
+        (sweep.select as { set?: unknown }).set !== "players" ||
+        sweep.simultaneous === true ||
+        sweep.bindAll !== undefined
+    )
+        return unlowerable(
+            '"Each player who <state>" gates an instruction each player performs on their own (CR 608.2c)'
+        );
+    const predicate = playerStatePredicate(
+        frame.condition.state,
+        { ref: "$each" },
+        site
+    );
+    if (!predicate.ok) return predicate;
+    return lowered([
+        {
+            ...sweep,
+            effects: [
+                { op: "if", predicate: predicate.value, then: sweep.effects },
+            ],
+        },
+    ]);
+}
+
+/**
+ * Whether `op` is the one opponent's own action: it names them as its player
+ * or token controller, or sacrifices what a `choice` of theirs in `ops` bound.
+ */
+function actsOnOpponent(op: EffectOp, ops: readonly EffectOp[]): boolean {
+    if ((op as { player?: unknown }).player === "opponent") return true;
+    if (op.op === "createToken") return op.controller === "opponent";
+    if (op.op === "sacrifice" && "permanents" in op) {
+        const ref = (op.permanents as { ref?: unknown }).ref;
+        return ops.some(
+            (other) =>
+                other.op === "choice" &&
+                other.bind === ref &&
+                other.player === "opponent"
+        );
+    }
+    return false;
+}
+
+/**
+ * CR 101.3 + CR 701.9b — the pick an instruction of the one opponent left: a
+ * `choice` of exactly one object that opponent makes, and the discard or
+ * sacrifice of what it bound. An empty pick is an opponent who could not carry
+ * the instruction out; a larger count is not read, since an opponent who did
+ * part of it (CR 609.3) is neither. `null` when the ops end in anything else.
+ */
+function opponentPickEvidence(ops: readonly EffectOp[]): string | null {
+    const pick = ops[ops.length - 2];
+    const act = ops[ops.length - 1];
+    if (pick?.op !== "choice" || pick.player !== "opponent" || pick.count !== 1)
+        return null;
+    if (act?.op === "discard")
+        return act.player === "opponent" && act.cards?.ref === pick.bind
+            ? pick.bind
+            : null;
+    if (act?.op === "sacrifice")
+        return "permanents" in act &&
+            (act.permanents as { ref?: unknown }).ref === pick.bind
+            ? pick.bind
+            : null;
+    return null;
+}
+
+/**
+ * CR 608.2h — the state of ONE player of a group, as the ability resolves:
+ * `member` is the one opponent (CR 102.2) or the player a sweep is at
+ * (`{ ref: "$each" }`).
+ */
+function playerStatePredicate(
+    state: PlayerStateIR,
+    member: EffectPlayerRef,
+    site: SiteOptions
+): Lowered<EffectPredicate> {
+    const hand = (controller: EffectPlayerRef): EffectValue => ({
         count: { zone: "hand", controller },
     });
-    const creatures = (controller: "controller" | "opponent"): EffectValue => ({
+    const creatures = (controller: EffectPlayerRef): EffectValue => ({
         count: {
             zone: "battlefield",
             controller,
@@ -14230,25 +14372,72 @@ function opponentStatePredicate(state: OpponentStateIR): EffectPredicate {
     });
     switch (state.kind) {
         case "hand-at-most":
-            return { left: hand("opponent"), op: "le", right: state.count };
+            return lowered({
+                left: hand(member),
+                op: "le",
+                right: state.count,
+            });
         case "more-cards-in-hand":
-            return {
-                left: hand("opponent"),
+            return lowered({
+                left: hand(member),
                 op: "gt",
                 right: hand("controller"),
-            };
+            });
         case "fewer-creatures":
-            return {
-                left: creatures("opponent"),
+            return lowered({
+                left: creatures(member),
                 op: "lt",
                 right: creatures("controller"),
-            };
+            });
         case "lost-life":
-            return {
-                left: { lifeLostThisTurn: { of: "opponent" } },
+            return lowered({
+                left: { lifeLostThisTurn: { of: member } },
                 op: "ge",
                 right: 1,
-            };
+            });
+        // CR 110.2 — a permanent the member controls, counted live.
+        case "controls": {
+            if (state.condition.filter.excludeSource === true)
+                return unlowerable(
+                    '"another" names the source beside a player\'s own board'
+                );
+            const filter = countFilterOf(state.condition.filter, {
+                subtypes: true,
+                power: true,
+            });
+            if (!filter.ok) return filter;
+            return lowered({
+                left: {
+                    count: {
+                        zone: "battlefield",
+                        controller: member,
+                        filter: filter.value,
+                    },
+                },
+                op: "ge",
+                right: state.condition.atLeast,
+            });
+        }
+        // CR 201.2 — a permanent bearing this card's own name.
+        case "controls-named-self":
+            return lowered({
+                left: {
+                    count: {
+                        zone: "battlefield",
+                        controller: member,
+                        filter: { name: site.selfName },
+                    },
+                },
+                op: "ge",
+                right: 1,
+            });
+        // CR 122.1f — the member's poison counters.
+        case "poison-at-least":
+            return lowered({
+                left: { playerCounters: { of: member, type: "poison" } },
+                op: "ge",
+                right: state.count,
+            });
     }
 }
 

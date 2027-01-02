@@ -33055,4 +33055,399 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
+    // CR 101.3 — "For each opponent who can't, <effect>": gated on the pick the
+    // opponent's discard left (a runtime binding).
+    {
+        rule: "each player who",
+        card: {
+            oracleId: "009e1638-9055-4872-93e1-85841bce4648",
+            name: "Refurbished Familiar",
+            manaCost: "{3}{B}",
+            typeLine: "Artifact Creature \u2014 Zombie Rat",
+            oracleText:
+                "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nFlying\nWhen this creature enters, each opponent discards a card. For each opponent who can't, you draw a card.",
+            power: "2",
+            toughness: "1",
+            layout: "normal",
+        },
+        expected: {
+            name: "Refurbished Familiar",
+            types: ["Artifact", "Creature"],
+            subtypes: ["Zombie", "Rat"],
+            manaCost: {
+                X: 3,
+                B: 1,
+            },
+            power: 2,
+            toughness: 1,
+            oracleText:
+                "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nFlying\nWhen this creature enters, each opponent discards a card. For each opponent who can't, you draw a card.",
+            staticAbilities: ["affinity for artifacts", "flying"],
+            triggerDescriptors: [
+                {
+                    id: "refurbished-familiar-trigger",
+                    oracleText:
+                        "When this creature enters, each opponent discards a card. For each opponent who can't, you draw a card.",
+                    head: {
+                        kind: "entered",
+                        scope: "self",
+                    },
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "discard-hand",
+                            player: "opponent",
+                            zone: "hand",
+                            count: 1,
+                            prompt: "Discard a card.",
+                            bind: "$discard1",
+                        },
+                        {
+                            op: "discard",
+                            player: "opponent",
+                            cards: {
+                                ref: "$discard1",
+                            },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksNonEmpty: {
+                                    ref: "$discard1",
+                                },
+                            },
+                            then: [],
+                            else: [
+                                {
+                                    op: "draw",
+                                    player: "controller",
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+            selfCostReduction: {
+                costReduction: {
+                    perCount: {
+                        X: 1,
+                    },
+                    countFilter: {
+                        types: "Artifact",
+                    },
+                },
+            },
+        },
+    },
+    // CR 122.1f — "Each opponent who has N or more poison counters <verb>".
+    {
+        rule: "each player who",
+        card: {
+            oracleId: "405a2cf9-62a0-460c-bf2a-ce4c351b61ce",
+            name: "Feed the Infection",
+            manaCost: "{3}{B}",
+            typeLine: "Sorcery",
+            oracleText:
+                "You draw three cards and you lose 3 life.\nCorrupted \u2014 Each opponent who has three or more poison counters loses 3 life.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Feed the Infection",
+            types: ["Sorcery"],
+            manaCost: {
+                X: 3,
+                B: 1,
+            },
+            oracleText:
+                "You draw three cards and you lose 3 life.\nCorrupted \u2014 Each opponent who has three or more poison counters loses 3 life.",
+            effects: [
+                {
+                    op: "draw",
+                    player: "controller",
+                    count: 3,
+                },
+                {
+                    op: "loseLife",
+                    player: "controller",
+                    amount: 3,
+                },
+                {
+                    op: "if",
+                    predicate: {
+                        left: {
+                            playerCounters: {
+                                of: "opponent",
+                                type: "poison",
+                            },
+                        },
+                        op: "ge",
+                        right: 3,
+                    },
+                    then: [
+                        {
+                            op: "loseLife",
+                            player: "opponent",
+                            amount: 3,
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c + CR 201.2 — "Each player who controls a permanent named
+    // {self} <verb>": a sweep over the players, each gated on their own board.
+    {
+        rule: "each player who",
+        card: {
+            oracleId: "634a61a1-47a4-4a23-b138-fb487e6a7cba",
+            name: "Bonder's Ornament",
+            manaCost: "{3}",
+            typeLine: "Artifact",
+            oracleText:
+                "{T}: Add one mana of any color.\n{4}, {T}: Each player who controls a permanent named Bonder's Ornament draws a card.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Bonder's Ornament",
+            types: ["Artifact"],
+            manaCost: {
+                X: 3,
+            },
+            oracleText:
+                "{T}: Add one mana of any color.\n{4}, {T}: Each player who controls a permanent named Bonder's Ornament draws a card.",
+            activatedAbilities: [
+                {
+                    id: "bonder-s-ornament-mana",
+                    oracleText: "{T}: Add one mana of any color.",
+                    cost: {
+                        tap: true,
+                    },
+                    useStack: false,
+                    manaChoices: [
+                        {
+                            W: 1,
+                        },
+                        {
+                            U: 1,
+                        },
+                        {
+                            B: 1,
+                        },
+                        {
+                            R: 1,
+                        },
+                        {
+                            G: 1,
+                        },
+                    ],
+                },
+                {
+                    id: "bonder-s-ornament-ability-2",
+                    oracleText:
+                        "{4}, {T}: Each player who controls a permanent named Bonder's Ornament draws a card.",
+                    cost: {
+                        mana: {
+                            X: 4,
+                        },
+                        tap: true,
+                    },
+                    useStack: true,
+                    effects: [
+                        {
+                            op: "forEach",
+                            select: {
+                                set: "players",
+                            },
+                            effects: [
+                                {
+                                    op: "if",
+                                    predicate: {
+                                        left: {
+                                            count: {
+                                                zone: "battlefield",
+                                                controller: {
+                                                    ref: "$each",
+                                                },
+                                                filter: {
+                                                    name: "Bonder's Ornament",
+                                                },
+                                            },
+                                        },
+                                        op: "ge",
+                                        right: 1,
+                                    },
+                                    then: [
+                                        {
+                                            op: "draw",
+                                            player: {
+                                                ref: "$each",
+                                            },
+                                            count: 1,
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 608.2c + CR 110.2 — "Each player who controls a <descriptor> <verb>".
+    {
+        rule: "each player who",
+        card: {
+            oracleId: "2ffc7509-c7ce-44c4-a8cf-90ed161b5d10",
+            name: "Shatter the Sky",
+            manaCost: "{2}{W}{W}",
+            typeLine: "Sorcery",
+            oracleText:
+                "Each player who controls a creature with power 4 or greater draws a card. Then destroy all creatures.",
+            layout: "normal",
+        },
+        expected: {
+            name: "Shatter the Sky",
+            types: ["Sorcery"],
+            manaCost: {
+                X: 2,
+                W: 2,
+            },
+            oracleText:
+                "Each player who controls a creature with power 4 or greater draws a card. Then destroy all creatures.",
+            effects: [
+                {
+                    op: "forEach",
+                    select: {
+                        set: "players",
+                    },
+                    effects: [
+                        {
+                            op: "if",
+                            predicate: {
+                                left: {
+                                    count: {
+                                        zone: "battlefield",
+                                        controller: {
+                                            ref: "$each",
+                                        },
+                                        filter: {
+                                            type: ["Creature"],
+                                            powerAtLeast: 4,
+                                        },
+                                    },
+                                },
+                                op: "ge",
+                                right: 1,
+                            },
+                            then: [
+                                {
+                                    op: "draw",
+                                    player: {
+                                        ref: "$each",
+                                    },
+                                    count: 1,
+                                },
+                            ],
+                        },
+                    ],
+                },
+                {
+                    op: "forEach",
+                    select: {
+                        set: "permanents",
+                        zone: "battlefield",
+                        filter: {
+                            type: "Creature",
+                        },
+                    },
+                    effects: [
+                        {
+                            op: "destroy",
+                            target: {
+                                ref: "$each",
+                            },
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    // CR 101.3 — "For each opponent who can't" behind counters on the source.
+    {
+        rule: "each player who",
+        card: {
+            oracleId: "a36dda2e-4cb8-4821-9c93-bd637ae7b333",
+            name: "Skullslither Worm",
+            manaCost: "{3}{B}",
+            typeLine: "Creature \u2014 Worm",
+            oracleText:
+                "When this creature enters, each opponent discards a card. For each opponent who can't, put two +1/+1 counters on this creature.",
+            power: "3",
+            toughness: "3",
+            layout: "normal",
+        },
+        expected: {
+            name: "Skullslither Worm",
+            types: ["Creature"],
+            subtypes: ["Worm"],
+            manaCost: {
+                X: 3,
+                B: 1,
+            },
+            power: 3,
+            toughness: 3,
+            oracleText:
+                "When this creature enters, each opponent discards a card. For each opponent who can't, put two +1/+1 counters on this creature.",
+            triggerDescriptors: [
+                {
+                    id: "skullslither-worm-trigger",
+                    oracleText:
+                        "When this creature enters, each opponent discards a card. For each opponent who can't, put two +1/+1 counters on this creature.",
+                    head: {
+                        kind: "entered",
+                        scope: "self",
+                    },
+                    effects: [
+                        {
+                            op: "choice",
+                            kind: "discard-hand",
+                            player: "opponent",
+                            zone: "hand",
+                            count: 1,
+                            prompt: "Discard a card.",
+                            bind: "$discard1",
+                        },
+                        {
+                            op: "discard",
+                            player: "opponent",
+                            cards: {
+                                ref: "$discard1",
+                            },
+                        },
+                        {
+                            op: "if",
+                            predicate: {
+                                picksNonEmpty: {
+                                    ref: "$discard1",
+                                },
+                            },
+                            then: [],
+                            else: [
+                                {
+                                    op: "counters",
+                                    action: "add",
+                                    counter: "+1/+1",
+                                    target: {
+                                        ref: "$source",
+                                    },
+                                    count: 2,
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ]);
