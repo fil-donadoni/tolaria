@@ -454,6 +454,19 @@ export type EvalWeights = {
      *  Strictly inside (0, 1]: at 1 a seven-drop on three lands reads as
      *  close to the board as a two-drop castable now. */
     deploymentLoneDecay: number;
+    /** The margin points one unit of mana a board-conditional mana source is
+     *  still short of is worth (`manaSet`, `boardConditionalManaShortfall`):
+     *  the Urza land that makes three once the other two are in play, read
+     *  before they are. Each unit is taken at `manaSetDecay` per zone move
+     *  its missing pieces are away, so the reading is a value of the
+     *  position on the way to the set (ADR 0186, Decision 3). */
+    manaSetWeight: number;
+    /** The share of `manaSetWeight` a shortfall unit keeps per zone move
+     *  between its missing pieces and the battlefield: a piece in hand is one
+     *  move, in the library two, one when a search the seat holds finds it.
+     *  Strictly inside (0, 1): at 1 the set reads as complete whatever is
+     *  missing, at 0 only a complete set counts. */
+    manaSetDecay: number;
     /** Issue #5154 — the fraction of a creature's ATTACK share
      *  (`creatureAttackShareRaw`: its power term plus the attack-side keyword
      *  bonuses) it loses while a static restriction forbids its attack
@@ -640,6 +653,13 @@ export const FIT_BASE_EVAL_WEIGHTS: Readonly<EvalWeights> = Object.freeze({
     // split from it: a turn a card waits for its own mana costs what a turn
     // it queues for the hand's did. The refit moves it from there.
     deploymentLoneDecay: 0.738706,
+    // A shortfall unit one zone move away (the piece in hand, or a held
+    // search's find) is priced at half an untapped source's `manaWeight`,
+    // two moves away at a quarter: the set is a turn off per move, and a
+    // turn off is about what `latentCreatureDiscount` takes from a card.
+    // The refit moves both from there.
+    manaSetWeight: 12,
+    manaSetDecay: 0.65,
     // Issue #5154 — three quarters of the share: a creature that cannot
     // attack still trades with what it blocks, one that cannot block still
     // carries its toughness into combat as an attacker. On a vanilla 2/2

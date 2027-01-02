@@ -60,6 +60,7 @@ import {
 import { isEmptyForCaster } from "./ai/oneSidedPut";
 import { scriptControlsNextTurn } from "./ai/turnControlScript";
 import { isCostUnlockingLandTypeChange } from "./ai/futileShield";
+import { fetchesLandForOpenDrop } from "./ai/landDropFetch";
 import type {
     CardInstanceState,
     GameState,
@@ -8832,7 +8833,8 @@ export function selectRootMove(
         !isInPendingCombatExchange(rootState, best.move.cardInstanceId) &&
         !sacrificeCostHasDoomedFodder(rootState, botId, best.move) &&
         !firingBeatsHolding(rootState, botId, best.move, weights) &&
-        !createsTurnControl(rootState, botId, best.move, weights)
+        !createsTurnControl(rootState, botId, best.move, weights) &&
+        !activationFetchesLandForOpenDrop(rootState, botId, best.move)
     ) {
         const hold = pool.find(
             (e) =>
@@ -9234,6 +9236,10 @@ function isSorcerySpeedTrickDump(state: GameState, move: Move): boolean {
         // CR 305.7 — a retype that makes a held cost payable is spent on
         // that cast this turn: nothing later reaches the same board.
         if (isCostUnlockingLandTypeChange(state, move)) return false;
+        // CR 305.1 / 305.2 — a land searched into a hand with no land, while
+        // this turn's land drop is open, is played this turn: the later
+        // window finds it a drop too late.
+        if (fetchesLandForOpenDrop(state, player, ability)) return false;
         // CR 508.1a / 509.1a — a resolution that takes a blocker away
         // before the mover's own attack buys that attack, and the window it
         // is held for comes after it: the payoff is THIS turn's combat.
@@ -10082,6 +10088,28 @@ export function createsTurnControl(
     } catch {
         return false;
     }
+}
+
+/** Whether `move` activates, on a permanent `pid` controls, a search for a
+ *  land card to a hand with none while this turn's land drop is open
+ *  (`fetchesLandForOpenDrop`, CR 305.1 / 305.2). The one-ply probe stops
+ *  before the land is played, so it reads the spend as "the permanent lost,
+ *  a card gained" and cannot see the drop the find makes this turn, which a
+ *  held activation no longer can: the search decides. */
+function activationFetchesLandForOpenDrop(
+    state: GameState,
+    pid: string,
+    move: Move
+): boolean {
+    if (move.kind !== "activate-ability") return false;
+    const player = state.players.find((p) => p.id === pid);
+    const source = player?.battlefield.find(
+        (c) => c.id === move.cardInstanceId
+    );
+    const ability = source && effectiveAbilityOf(source, move.abilityId);
+    return (
+        !!player && !!ability && fetchesLandForOpenDrop(state, player, ability)
+    );
 }
 
 /** Whether taking `move` NOW leaves `pid` in a strictly better immediate
