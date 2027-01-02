@@ -75,10 +75,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         issue: 15498,
     },
     {
-        label: "Index pair: empty opposing board and a known Air Elemental in hand, keeps the Islands for Counterspell",
-        issue: 15498,
-    },
-    {
         label: "does not attack into a blocker while the opponent's revealed hand holds the trick and its mana is up",
         issue: 15498,
     },
