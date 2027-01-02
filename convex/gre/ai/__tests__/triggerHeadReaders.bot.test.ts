@@ -53,7 +53,8 @@ describe("the Bot reads the expanded ability's Trigger Head (ADR 0182)", () => {
     });
 
     // CR 603.6a + CR 603.3d — a hand-written card's own enters trigger, read
-    // from its Trigger Descriptor, decides whether the bot casts it.
+    // from its Trigger Descriptor: the bot casts it when the card it returns
+    // can be cast the same turn.
     it("casts Eternal Witness postcombat with a card in its graveyard to return", () => {
         const entry = positionNamed(
             "Eternal Witness's own enters trigger: casts it postcombat with a card to return"
