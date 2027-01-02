@@ -36,7 +36,7 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const ALLOWLIST: Record<string, string> = {
     "src/components/board/graveyard-card-picker.tsx:35":
         "graveyard card tile title — graveyard cards are never face down",
-    "src/components/board/exile-cost-dialog.tsx:206":
+    "src/components/board/exile-cost-dialog.tsx:207":
         "exile-cost picker tile title — exiled/graveyard cards are never face down",
     "src/components/board/discard-cost-dialog.tsx:114":
         "hand card picker tile title — hand cards are never face down",
