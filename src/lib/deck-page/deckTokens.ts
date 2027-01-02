@@ -1,11 +1,11 @@
-import type { TokenSpec } from "@convex/cards/types";
+import type { EffectTokenSpec, EffectValue } from "@convex/cards/types";
 import { definitionOfDeckEntry } from "~/lib/deckCardShape";
 import type { DeckCard } from "~/types/game";
 
 /** A token the deck can make (issue #15161). */
 export interface DeckToken {
     key: string;
-    spec: TokenSpec;
+    spec: EffectTokenSpec;
     /** The printing whose edition names the token's art. */
     sourceId: string;
     /** Names of the cards that make it. */
@@ -14,15 +14,23 @@ export interface DeckToken {
     makerIds: string[];
 }
 
+/** A token's printed power or toughness: "X" when only the resolution knows
+ *  it (Skyclave Apparition's X/X, issue #15647). */
+export function tokenSizeLabel(
+    value: EffectValue | undefined
+): number | "X" | undefined {
+    return value === undefined || typeof value === "number" ? value : "X";
+}
+
 /** Every `createToken` Op inside a Card Definition, however deep: an Effect
  *  Script nests Ops in modes, branches and granted abilities. */
-function tokenSpecsIn(root: unknown): TokenSpec[] {
-    const found: TokenSpec[] = [];
+function tokenSpecsIn(root: unknown): EffectTokenSpec[] {
+    const found: EffectTokenSpec[] = [];
     const seen = new WeakSet<object>();
     const walk = (node: unknown) => {
         if (typeof node !== "object" || node === null || seen.has(node)) return;
         seen.add(node);
-        const op = node as { op?: unknown; token?: TokenSpec };
+        const op = node as { op?: unknown; token?: EffectTokenSpec };
         if (op.op === "createToken" && op.token?.name) found.push(op.token);
         for (const child of Object.values(node)) walk(child);
     };
@@ -39,7 +47,7 @@ export function deckTokens(cards: readonly DeckCard[]): DeckToken[] {
         const def = definitionOfDeckEntry(card.cardId, card);
         if (!def) continue;
         for (const spec of tokenSpecsIn(def)) {
-            const key = `${spec.name}|${spec.power}|${spec.toughness}`;
+            const key = `${spec.name}|${tokenSizeLabel(spec.power)}|${tokenSizeLabel(spec.toughness)}`;
             const token = tokens.get(key) ?? {
                 key,
                 spec,
