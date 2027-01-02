@@ -34895,6 +34895,7 @@
         {"id":"406.3","line":"// CR 406.3 is the whole reason this is DERIVED and not a parameter: the","sites":1,"status":"baseline"},
         {"id":"305.2","line":"// CR 305.2 — the drop is recorded only as the land settles.","sites":1,"status":"confirmed","ruleHash":"5c0aa702bd595527"},
         {"id":"603.6a","line":"// The ETB (CR 603.6a) is Dragon Arch's hand → battlefield shape","sites":1,"status":"confirmed","ruleHash":"626467d194403c4b"},
+        {"id":"603.4","line":"/** CR 603.4 — the descriptor's intervening-if, as data. */","sites":1,"status":"confirmed","ruleHash":"1cf8dd0b467f3ede"},
         {"id":"702.156a","line":"// (CR 702.156a). First card: Jacked Rabbit (blc/white.ts).","sites":1,"status":"baseline"},
         {"id":"202.2","line":"// 701.6a counter, 202.2 color filter on stack target). Mirror of Deathgrip.","sites":1,"status":"confirmed","ruleHash":"223ac4dfab3c4c25"},
         {"id":"701.9","line":"* built position: a hand-sought name (Cabal Therapy's discard, CR 701.9)","sites":1,"status":"confirmed","ruleHash":"9ee5da92c2a063f8"},
