@@ -1402,7 +1402,7 @@ function completeForcedBlocks(
                 short.push(blocker.id);
             }
         }
-        // CR 509.1a — only an idle creature takes a new slot under the cap.
+        // Only an idle creature takes a new slot under the declared-blocker cap.
         const freeSlots = Math.max(0, cap - distinctBlockerIds(state).length);
         const partners = spare
             .concat(idle.slice(0, freeSlots), voluntary, short)

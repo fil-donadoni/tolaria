@@ -130,7 +130,7 @@ describe("a forced block on a menace attacker (CR 509.1c / 702.111b)", () => {
         expect(confirmed(state)).toEqual({ a: ["x"] });
     });
 
-    it("does not hold a declared-blocker cap slot it cannot use (CR 509.1a)", () => {
+    it("does not hold a declared-blocker cap slot it cannot use", () => {
         const grounds = creature("grounds", "p1", {}, DUELING_GROUNDS);
         const state = blocking(
             [menace("m"), plain("x"), grounds],
