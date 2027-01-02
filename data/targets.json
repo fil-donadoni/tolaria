@@ -20,6 +20,11 @@
             "source": "data/modern-metagame-decks.json"
         },
         {
+            "id": "modern-golgari-elves",
+            "kind": "deck-list",
+            "source": "data/modern-metagame-decks.json#golgari-elves"
+        },
+        {
             "id": "modern-living-end",
             "kind": "deck-list",
             "source": "data/modern-preset-decks.json#living-end"
@@ -193,6 +198,11 @@
             "id": "legacy-rakdos-reanimator",
             "kind": "deck-list",
             "source": "data/legacy-metagame-decks.json#rakdos-reanimator"
+        },
+        {
+            "id": "legacy-jund-goblins",
+            "kind": "deck-list",
+            "source": "data/legacy-metagame-decks.json#jund-goblins"
         },
         {
             "id": "vintage-metagame",
