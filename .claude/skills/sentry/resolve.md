@@ -5,7 +5,7 @@
 1. Load `sentry:sentry-debug-issue` and follow its steps 1–3 on this issue
    (`get_sentry_resource` takes the ID or the URL). Then `get_issue_activity`:
    someone may have worked on it already.
-2. `find_related_issues`. Judge duplicates by the table in `triage.md` § 2 and
+2. Read its related issues. Judge duplicates by the table in `triage.md` § 2 and
    merge the certain ones now, so one fix closes them all.
 3. Search GitHub for the short ID and for the mechanism, closed issues too.
    Already fixed on the base → go to § 3 with that commit. Already released →
@@ -91,6 +91,9 @@ event from a tab still on the old build is not a failed fix: compare its
 `/assets/index-*.js` name with the one production serves.
 
 **Still broken** → do not resolve. Back to § 1 with the new event.
+
+**Another cause in the same issue** (trap 2), not covered by this fix → do not
+resolve: note on Sentry what is fixed and what is left, and report it.
 
 **Done when:** the check is named, with what you saw.
 

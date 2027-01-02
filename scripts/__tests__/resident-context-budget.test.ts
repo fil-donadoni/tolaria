@@ -99,7 +99,7 @@ const SKILL_MANIFEST_CEILING_BYTES: Record<string, number> = {
     "profile-census": 8_155,
     prototype: 2_931,
     retro: 4_585,
-    sentry: 2_877, // owner slash command; its two paths are sibling files (issue #15700)
+    sentry: 3_849, // owner slash command; its two paths are sibling files (issue #15700)
     "to-prd": 5_824,
     "to-tickets": 13_432,
     triage: 6_755,
