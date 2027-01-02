@@ -10756,6 +10756,15 @@ export function exileWithAttachments(
          *  itself came back with its leftover fade counters PLUS Fading's
          *  fresh five, and the loop grew forever. */
         noteCounters?: boolean;
+        /** CR 607.2a / 400.7 — the return is a printed ability LINKED to this
+         *  exile ("return the exiled card"), with no duration. A source that
+         *  has already left the battlefield still exiles the card, but arms
+         *  no return: whatever that card becomes when it comes back is a new
+         *  object, linked to nothing this exile did. The test is "not on the
+         *  battlefield by id", so a source flickered back under the same id
+         *  reads as never having left, as the `untilEvent` guard does.
+         *  Default `false`. */
+        linkedReturn?: boolean;
     }
 ): string | null {
     const found = findOnBattlefield(state, targetId);
@@ -10768,6 +10777,11 @@ export function exileWithAttachments(
     ) {
         return null;
     }
+    // CR 607.2a / 400.7 — a linked return whose source is already gone has
+    // already come and gone: the card is exiled for good, nothing is held.
+    const arms = !(
+        opts.linkedReturn && sourceAlreadyLeftBattlefield(state, opts.sourceId)
+    );
     const host = found.card;
     const hostOwnerId = host.ownerId;
     // CR 122.2 — the counters are noted only when the effect says so.
@@ -10803,6 +10817,7 @@ export function exileWithAttachments(
         }
         return removePermanentTo(state, targetId, "exile");
     });
+    if (!arms) return null;
     // CR 713.8 / 713.8e — a melded host is two cards exiled.
     const meldPartners =
         movedHost && movedHost.zone === "exile"

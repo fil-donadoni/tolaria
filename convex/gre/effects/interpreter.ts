@@ -5673,13 +5673,16 @@ export const OP_EXECUTORS: {
             // CR 122.2 (issue #3590) — counters travel back only when the
             // card notes them.
             noteCounters: op.noteCounters ?? false,
-            // CR 610.3b — this Op IS the "until THIS leaves the battlefield"
-            // family, so the source's departure is the specified event. If it
-            // already happened (the O-Ring was destroyed in response to its own
-            // ETB trigger), the object doesn't move at all — exiling it here
-            // would strand it, since the return trigger has already come and
-            // gone with nothing held.
-            untilEvent: { kind: "source-leaves" },
+            // CR 610.3b — the "until THIS leaves the battlefield" form: the
+            // source's departure is the specified event. If it already
+            // happened (Banishing Light destroyed in response to its own ETB
+            // trigger), the object doesn't move at all — exiling it here would
+            // strand it, since the return trigger has already come and gone.
+            // CR 607.2a — the printed pair (`untilLeaves: false`) has no
+            // duration: the card is exiled for good, and nothing is held.
+            ...(op.untilLeaves === false
+                ? { linkedReturn: true }
+                : { untilEvent: { kind: "source-leaves" } as const }),
         });
         // CR 607.2a — stamp the host for a linked "exiled with this" reader.
         // An exile CR 610.3b refused leaves nothing in exile to stamp.

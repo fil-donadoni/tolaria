@@ -43281,6 +43281,26 @@
         "source": "compiled"
     },
     {
+        "name": "Faceless Butcher",
+        "scryfallId": "4073be21-c54a-4eee-9109-f3adfe757c4e",
+        "oracleId": "5237a105-60c4-4597-b24e-84c12ce7b01f",
+        "firstSet": "tor",
+        "firstPrintId": "4073be21-c54a-4eee-9109-f3adfe757c4e",
+        "firstPrintSet": "tor",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Faceless Devourer",
+        "scryfallId": "d17146f8-d517-4941-b01e-09ecf00ec8e4",
+        "oracleId": "be291913-dd50-4443-ad06-7cfd04a643eb",
+        "firstSet": "tsp",
+        "firstPrintId": "d17146f8-d517-4941-b01e-09ecf00ec8e4",
+        "firstPrintSet": "tsp",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
         "name": "Facet Reader",
         "scryfallId": "b1199596-ae77-4192-ae70-3e2ebd009b64",
         "oracleId": "7aefe7a9-d696-4e2e-b1a5-d041d9e4e213",
@@ -45688,6 +45708,16 @@
         "firstPrintId": "d0870d21-603f-4d36-8054-943adba06301",
         "firstPrintSet": "emn",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Fiend Hunter",
+        "scryfallId": "f1e4c7d8-11a5-40fe-962b-7e938bf08616",
+        "oracleId": "cb9d557a-fc06-428c-8be6-7d28add33028",
+        "firstSet": "isd",
+        "firstPrintId": "f1e4c7d8-11a5-40fe-962b-7e938bf08616",
+        "firstPrintSet": "isd",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {
@@ -69581,6 +69611,16 @@
         "source": "compiled"
     },
     {
+        "name": "Journey to Nowhere",
+        "scryfallId": "09cfe585-8a55-4b27-89e0-dfb6946fe1f3",
+        "oracleId": "2bfec482-be0d-4768-84e7-1c2c74ea1373",
+        "firstSet": "zen",
+        "firstPrintId": "09cfe585-8a55-4b27-89e0-dfb6946fe1f3",
+        "firstPrintSet": "zen",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Journeyer's Kite",
         "scryfallId": "3aa17062-4355-468f-b8ba-352b7511b847",
         "oracleId": "10aab5bc-5758-443b-ba4c-49f6c6d91262",
@@ -75196,6 +75236,16 @@
         "firstSet": "dst",
         "firstPrintId": "02c14e05-8c50-44de-8cd4-5b3a11ecdb30",
         "firstPrintSet": "dst",
+        "rarity": "uncommon",
+        "source": "compiled"
+    },
+    {
+        "name": "Leonin Relic-Warder",
+        "scryfallId": "dd0900e1-df78-466d-b747-33f22c273d67",
+        "oracleId": "8e720216-a980-4a34-8aef-62ac3ef15a6e",
+        "firstSet": "mbs",
+        "firstPrintId": "dd0900e1-df78-466d-b747-33f22c273d67",
+        "firstPrintSet": "mbs",
         "rarity": "uncommon",
         "source": "compiled"
     },
@@ -91236,6 +91286,16 @@
         "source": "compiled"
     },
     {
+        "name": "Oblivion Ring",
+        "scryfallId": "1c7fffe8-709c-4cb4-bbad-e4a0c35b616a",
+        "oracleId": "bd9b9772-f5f9-4c6b-913e-7193bea5d0a7",
+        "firstSet": "lrw",
+        "firstPrintId": "1c7fffe8-709c-4cb4-bbad-e4a0c35b616a",
+        "firstPrintSet": "lrw",
+        "rarity": "common",
+        "source": "compiled"
+    },
+    {
         "name": "Oblivion Strike",
         "scryfallId": "24e30acf-b30f-4bb3-b80e-dc7e9559da51",
         "oracleId": "ad3564f5-11f7-456b-8881-4db00a18a2ed",
@@ -95654,6 +95714,16 @@
         "firstSet": "leg",
         "firstPrintId": "5ef99f07-c987-451a-b18a-2719eea654cd",
         "firstPrintSet": "leg"
+    },
+    {
+        "name": "Petravark",
+        "scryfallId": "ffc98d09-439e-426b-8403-4a3e12167336",
+        "oracleId": "aedf022c-6065-42cb-85bb-225ae1650a5c",
+        "firstSet": "tor",
+        "firstPrintId": "ffc98d09-439e-426b-8403-4a3e12167336",
+        "firstPrintSet": "tor",
+        "rarity": "common",
+        "source": "compiled"
     },
     {
         "name": "Petrified Field",
@@ -121435,6 +121505,16 @@
         "firstPrintId": "6d35cb39-8832-4cf1-be73-8de49fbea529",
         "firstPrintSet": "tmt",
         "rarity": "common",
+        "source": "compiled"
+    },
+    {
+        "name": "Slithery Stalker",
+        "scryfallId": "0c875bb6-55bb-41cc-8825-8011581ff001",
+        "oracleId": "0c31edd0-a471-4994-8209-b0a7370fc27b",
+        "firstSet": "tor",
+        "firstPrintId": "0c875bb6-55bb-41cc-8825-8011581ff001",
+        "firstPrintSet": "tor",
+        "rarity": "uncommon",
         "source": "compiled"
     },
     {

@@ -10,14 +10,14 @@
  * that trigger: the sentence lowers to the arming half, and this pass tells
  * the card to add the return.
  *
- * The PRINTED pair is a different rule, and is refused. "When this enchantment
- * enters, exile target creature." + "When this enchantment leaves the
- * battlefield, return the exiled card …" are two abilities linked by CR 607.2a,
- * with NO duration: if the source leaves while the exile trigger is still on
- * the stack, the return finds nothing and the exile then resolves for good.
- * `exileWithAttachments` always applies CR 610.3a/b's guard (the interpreter
- * passes `untilEvent: source-leaves`), so it would exile nothing there — the
- * Op has no non-duration form, and lowering the pair onto it is a misread.
+ * The PRINTED pair is a different rule. "When this enchantment enters, exile
+ * target creature." + "When this enchantment leaves the battlefield, return
+ * the exiled card …" are two abilities linked by CR 607.2a, with NO duration:
+ * if the source leaves while the exile trigger is still on the stack, the
+ * return finds nothing and the exile then resolves for good. The pair's ONE
+ * battlefield `exile` of one announced target becomes the bundle Op's
+ * non-duration form (`untilLeaves: false`), which skips CR 610.3b's guard; the
+ * printed return is the bundle's `returnExiledForSource`.
  *
  * The hand return ("return the exiled card to its owner's hand") lowers to
  * `moveZone` over `exiledWithSource`, the selector that reads the stamp
@@ -118,7 +118,7 @@ export type ExileLink =
  * (the ops are the definition's own).
  */
 export function linkExileAndReturn(
-    printed: readonly (readonly EffectOp[])[],
+    printed: readonly LinkableAbility[],
     granted: readonly (readonly EffectOp[])[],
     keywords: readonly string[]
 ): ExileLink {
@@ -141,12 +141,9 @@ export function linkExileAndReturn(
             reason: "a granted ability's exile-and-return keys to the grantee, not this card (CR 607.2a)",
         };
     const ops: Record<string, unknown>[] = [];
-    for (const script of printed) collectOps(script, ops);
+    for (const ability of printed) collectOps(ability.effects, ops);
     if (ops.some((op) => op.op === "returnExiledForSource"))
-        return {
-            ok: false,
-            reason: '"the exiled card" is a CR 607.2a linked exile with no duration, which no Op encodes (the bundle Op applies CR 610.3b)',
-        };
+        return linkPrintedBundleReturn(printed, ops, keywordExiles);
     // CR 607.2a — the printed pair "exile …" / "return the exiled card to its
     // owner's hand": the two abilities are linked, so the exile instruction
     // stamps its card (`linkToSource`) for the return to name. The stamp is
@@ -222,6 +219,59 @@ export function linkExileAndReturn(
         ok: true,
         untilLeaves: ops.some((op) => op.op === "exileWithAttachments"),
     };
+}
+
+/**
+ * CR 607.2a — the printed pair "exile target …" / "return the exiled card to
+ * the battlefield": the card's ONE exile instruction, a battlefield `exile` of
+ * one announced target, becomes the bundle exile the printed return restores,
+ * IN PLACE. It has no duration (`untilLeaves: false`): CR 610.3b's guard is
+ * for an "until" exile, and here a source already gone still exiles for good.
+ * Any other exile instruction, a second return, or a hideaway keyword leaves
+ * which card the return names unread — refused.
+ */
+function linkPrintedBundleReturn(
+    printed: readonly LinkableAbility[],
+    ops: readonly Record<string, unknown>[],
+    keywordExiles: number
+): ExileLink {
+    const refused: ExileLink = {
+        ok: false,
+        reason: '"the exiled card" names no single exile instruction this card prints (CR 607.2a)',
+    };
+    const returns = ops.filter((op) => op.op === "returnExiledForSource");
+    const exiles = ops.filter(
+        (op) =>
+            op.op !== "returnExiledForSource" && /exile/i.test(op.op as string)
+    );
+    if (
+        keywordExiles > 0 ||
+        returns.length !== 1 ||
+        exiles.length !== 1 ||
+        exiles[0]!.op !== "exile" ||
+        ops.some(
+            (op) =>
+                isLinkedReturn(op) || isLinkedPileReturn(op) || isLinkedCopy(op)
+        )
+    )
+        return refused;
+    const exile = exiles[0]!;
+    const target = exile.target as Record<string, unknown> | undefined;
+    const owner = printed.find((ability) => {
+        const own: Record<string, unknown>[] = [];
+        collectOps(ability.effects, own);
+        return own.includes(exile);
+    });
+    if (
+        owner === undefined ||
+        target?.target !== 0 ||
+        Object.keys(target).length !== 1 ||
+        !singleTarget(owner.targetRequirement)
+    )
+        return refused;
+    exile.op = "exileWithAttachments";
+    exile.untilLeaves = false;
+    return { ok: true, untilLeaves: false };
 }
 
 /** A printed line that READS the linked pile: "the number of cards exiled with it". */

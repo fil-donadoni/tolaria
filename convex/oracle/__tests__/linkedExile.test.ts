@@ -20,6 +20,20 @@
 //     (fail-closed, ADR 0105 § 2).
 
 import { describe, expect, it } from "vitest";
+import {
+    makeInstance,
+    makePlayer,
+    makeState,
+} from "../../cards/__tests__/setup.helper";
+import { getDefinition, withTemporaryDefinition } from "../../cards/registry";
+import { projectPublicState } from "../../gameProjections";
+import {
+    processPendingActionTriggers,
+    removePermanentTo,
+    resolveTopOfStack,
+    type GameState,
+    type StackItem,
+} from "../../gre/state";
 import { compileCard } from "../compile";
 import { sortKeys } from "../gates";
 import { oracleCard } from "./oracle.fixture";
@@ -291,6 +305,60 @@ describe("linked exile and return — golden fixtures", () => {
     });
 });
 
+describe("linked exile and return — the printed pair (CR 607.2a)", () => {
+    it("the printed return links the one exile, with no duration: Journey to Nowhere", () => {
+        expect(sortKeys(compiledDefinition(JOURNEY_TO_NOWHERE))).toEqual(
+            sortKeys({
+                name: "Journey to Nowhere",
+                types: ["Enchantment"],
+                manaCost: { X: 1, W: 1 },
+                oracleText: JOURNEY_TO_NOWHERE.oracleText,
+                triggerDescriptors: [
+                    {
+                        id: "journey-to-nowhere-trigger",
+                        oracleText:
+                            "When this enchantment enters, exile target creature.",
+                        head: { kind: "entered", scope: "self" },
+                        targetRequirement: { type: "Creature", count: 1 },
+                        effects: [
+                            {
+                                op: "exileWithAttachments",
+                                target: { target: 0 },
+                                untilLeaves: false,
+                            },
+                        ],
+                    },
+                    {
+                        id: "journey-to-nowhere-trigger-2",
+                        oracleText:
+                            "When this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+                        head: { kind: "left", scope: "self" },
+                        effects: [{ op: "returnExiledForSource" }],
+                    },
+                ],
+            })
+        );
+    });
+
+    it("two exile instructions leave which card the printed return names unread", () => {
+        const outcome = compileCard(
+            oracleCard({
+                name: "Probe",
+                manaCost: "{W}",
+                typeLine: "Creature — Cat",
+                power: "1",
+                toughness: "1",
+                oracleText:
+                    "When this creature enters, exile target creature.\nWhenever this creature attacks, exile target artifact.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+            })
+        );
+        expect(outcome.state).toBe("unparsed");
+        expect(JSON.stringify(outcome)).toContain(
+            "names no single exile instruction"
+        );
+    });
+});
+
 describe("linked exile and return — refusals", () => {
     it("exiling this card from a graveyard is not the spell exiling itself", () => {
         expectUnparsed(
@@ -348,15 +416,6 @@ describe("linked exile and return — refusals", () => {
         );
     });
 
-    it("the printed pair is CR 607.2a with no duration, which no Op encodes: Journey to Nowhere", () => {
-        // `exileWithAttachments` applies CR 610.3b: killed in response, the
-        // source would exile nothing, where the printed ETB exiles for good.
-        expectUnparsed(
-            "When this enchantment enters, exile target creature.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
-            "Enchantment"
-        );
-    });
-
     it('"the exiled card" behind a head other than the departure is a neighbour', () => {
         expectUnparsed(
             "When this enchantment enters, exile target creature.\nAt the beginning of your upkeep, return the exiled card to the battlefield under its owner's control.",
@@ -396,5 +455,126 @@ describe("linked exile and return — refusals", () => {
             "When this creature enters, exile target creature card from a graveyard until this creature leaves the battlefield.",
             "Creature — Human"
         );
+    });
+});
+
+const JOURNEY_TO_NOWHERE = oracleCard({
+    name: "Journey to Nowhere",
+    manaCost: "{1}{W}",
+    typeLine: "Enchantment",
+    oracleText:
+        "When this enchantment enters, exile target creature.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+    oracleId: "2bfec482-be0d-4768-84e7-1c2c74ea1373",
+    layout: "normal",
+});
+
+const BANISHING_LIGHT = oracleCard({
+    name: "Banishing Light",
+    manaCost: "{2}{W}",
+    typeLine: "Enchantment",
+    oracleText:
+        "When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.",
+    oracleId: "f28b21a6-f7ce-437a-8c5b-0423cb55cefb",
+    layout: "normal",
+});
+
+describe("the printed O-Ring pair on the battlefield (CR 607.2a, CR 610.3b)", () => {
+    const SOURCE_ID = "compiled-linked-exile-source";
+    const BEARS = getDefinition("ce2d603a-3231-4a8c-bf39-1617586ea870").id;
+
+    /** p1's compiled source on the battlefield, its enters trigger on the
+     *  stack aimed at p2's creature. `killFirst` sends the source to the
+     *  graveyard in response, resolving whatever that triggers before the
+     *  exile. Returns the state after the exile resolved. */
+    function etbResolved(
+        card: ReturnType<typeof oracleCard>,
+        killFirst: boolean,
+        after?: (state: GameState) => void
+    ): GameState {
+        const definition = { ...compiledDefinition(card), id: SOURCE_ID };
+        return withTemporaryDefinition(
+            { ...definition, rarity: "common" },
+            () => {
+                const source = makeInstance(SOURCE_ID, {
+                    id: "src",
+                    controllerId: "p1",
+                    ownerId: "p1",
+                });
+                const state = makeState({
+                    players: [
+                        makePlayer("p1", { battlefield: [source] }),
+                        makePlayer("p2", {
+                            battlefield: [
+                                makeInstance(BEARS, {
+                                    id: "bear",
+                                    controllerId: "p2",
+                                    ownerId: "p2",
+                                }),
+                            ],
+                        }),
+                    ],
+                    activePlayerId: "p1",
+                    priorityPlayerId: "p1",
+                });
+                const etb: StackItem = {
+                    ...source,
+                    id: "src-etb-trig",
+                    zone: "stack",
+                    castById: "p1",
+                    triggeredAbilityId: definition.triggerDescriptors![0]!.id,
+                    triggerSourceId: "src",
+                    triggerEvent: {
+                        type: "PERMANENT_ENTERED",
+                        instanceId: "src",
+                        controllerId: "p1",
+                        types: ["Enchantment"],
+                    } as StackItem["triggerEvent"],
+                    targets: [{ type: "permanent", id: "bear" }],
+                };
+                state.stack.push(etb);
+                if (killFirst) {
+                    removePermanentTo(state, "src", "graveyard");
+                    processPendingActionTriggers(state);
+                    // The departure trigger resolves first, with nothing held.
+                    while (state.stack.length > 1) resolveTopOfStack(state);
+                }
+                resolveTopOfStack(state);
+                after?.(state);
+                return state;
+            }
+        );
+    }
+
+    const exiledIds = (state: GameState) =>
+        state.players[1].exile.map((c) => c.id);
+    const battlefieldIds = (state: GameState) =>
+        state.players[1].battlefield.map((c) => c.id);
+
+    it("Journey to Nowhere killed in response: the return found nothing, the exile is for good", () => {
+        const state = etbResolved(JOURNEY_TO_NOWHERE, true);
+        expect(exiledIds(state)).toEqual(["bear"]);
+        expect(battlefieldIds(state)).toEqual([]);
+        // No bundle keyed to the departed source: the same card re-entering is
+        // a new object (CR 400.7) with no link to this exile.
+        expect(state.exileHeld ?? []).toEqual([]);
+        const projected = projectPublicState(state, 1, "p1");
+        expect(projected.players[1].battlefield).toEqual([]);
+    });
+
+    it("Journey to Nowhere: the exiled card returns when the source leaves later", () => {
+        const state = etbResolved(JOURNEY_TO_NOWHERE, false, (s) => {
+            expect(exiledIds(s)).toEqual(["bear"]);
+            removePermanentTo(s, "src", "graveyard");
+            processPendingActionTriggers(s);
+            while (s.stack.length > 0) resolveTopOfStack(s);
+        });
+        expect(exiledIds(state)).toEqual([]);
+        expect(battlefieldIds(state)).toEqual(["bear"]);
+    });
+
+    it("Banishing Light killed in response: an until exile moves nothing (CR 610.3b)", () => {
+        const state = etbResolved(BANISHING_LIGHT, true);
+        expect(exiledIds(state)).toEqual([]);
+        expect(battlefieldIds(state)).toEqual(["bear"]);
     });
 });
