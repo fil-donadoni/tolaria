@@ -29936,7 +29936,7 @@ export const BLADE_SCENARIOS: RegistryBladeScenario[] = [
             phase: "POSTCOMBAT_MAIN",
             activePlayer: "me",
             turn: 11,
-            life: { me: 3, opp: 2 },
+            life: { me: 3, opp: 6 },
             cards: [
                 { name: "Island", owner: "me", zone: "battlefield", count: 4 },
                 { name: "Teferi's Drake", owner: "me", zone: "hand" },
