@@ -5,6 +5,7 @@
 // mutation is called, the Bot enumerating moves — goes through these helpers
 // with the board facts it can see, so none of them executes card code.
 
+import { ConvexError } from "convex/values";
 import type {
     ActivationConditionComparison,
     ModeCountCondition,
@@ -204,7 +205,7 @@ export function validateChosenModeIds(args: {
     ownerName: string;
 }): string[] {
     const violation = chosenModeIdsViolation(args);
-    if (violation !== undefined) throw new Error(violation);
+    if (violation !== undefined) throw new ConvexError(violation);
     return normalizeChosenModeIds(args.modes, args.ids ?? []);
 }
 

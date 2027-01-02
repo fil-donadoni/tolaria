@@ -1653,9 +1653,10 @@ const NON_PERMANENT_TARGET_TYPES = new Set([
  * gate never hides a legal ability:
  *  - a requirement in a non-battlefield zone (graveyard), or whose type names a
  *    player / spell / any card, is not judged;
- *  - only `type`, `subtypeFilter`, `controller`, `controlledSinceTurnStart` and
- *    the self-exclusion are applied — the finer filters (power/toughness,
- *    colour, protection, shroud, intrinsic per-card filters) are the server's,
+ *  - only `type`, `subtypeFilter`, `excludeSupertypes`, `controller`,
+ *    `controlledSinceTurnStart` and the self-exclusion are applied — the finer
+ *    filters (power/toughness, colour, protection, shroud, intrinsic per-card
+ *    filters) are the server's,
  *    whose `getLegalTargets` / `selectTarget` remain the single authority.
  * So a "no candidates" answer is reliable; a "has candidates" answer only means
  * the ability is worth offering.
@@ -1746,6 +1747,7 @@ export function hasBattlefieldTargetCandidate(
     // range, e.g. Fire Covenant/Meteor Shower with X = 0) needs no candidate
     // at all — CR 601.2d, there is nothing to divide.
     if (required <= 0) return true;
+    const excludedSupertypes = shorthandArray(requirement.excludeSupertypes);
     let matchCount = 0;
     for (const player of stateView.players) {
         for (const permanent of player.battlefield) {
@@ -1775,6 +1777,15 @@ export function hasBattlefieldTargetCandidate(
                     permanent as unknown as CardInstanceState,
                     values
                 ) !== null
+            ) {
+                continue;
+            }
+            // The row carries its LIVE supertypes resolved, not the ledgers the
+            // registry's check reads, so the answer is read off the row.
+            if (
+                excludedSupertypes?.some((t) =>
+                    permanent.supertypes?.includes(t)
+                )
             ) {
                 continue;
             }
@@ -3421,6 +3432,24 @@ export function getStackAbilities(
         .map((a) => ({ id: a.id, oracleText: a.oracleText }));
 }
 
+/** CR 602.2b — {@link hasBattlefieldTargetCandidate} for an ability activated
+ *  from a hand, a graveyard or exile. A card there has no controller: its
+ *  owner activates, so the owner is the "you" of the requirement. */
+function zoneAbilityHasTarget(
+    ability: { targetRequirement?: TargetRequirement },
+    card: CardInstance,
+    stateView: TriggerStateView
+): boolean {
+    return (
+        ability.targetRequirement === undefined ||
+        hasBattlefieldTargetCandidate(
+            ability.targetRequirement,
+            { ...card, controllerId: card.ownerId },
+            stateView
+        )
+    );
+}
+
 /** CR 113.6 / 602.5b — activated abilities the viewer may announce on a card in
  *  their OWN graveyard (Ashen Ghoul's "{B}: Return this card from your graveyard
  *  to the battlefield. Activate only during your upkeep and only if three or
@@ -3496,6 +3525,7 @@ export function getGraveyardStackAbilities(
             // cost" throw on click.
             if (!canGiveUpPermanents(a.cost, card, card.ownerId, stateView))
                 return false;
+            if (!zoneAbilityHasTarget(a, card, stateView)) return false;
             // CR 602.1b — the shared precondition authority (data condition
             // and closure alike), see `getStackAbilities`.
             if (
@@ -3565,6 +3595,7 @@ export function getExileStackAbilities(
         if (!canGiveUpPermanents(a.cost, card, card.ownerId, stateView)) {
             continue;
         }
+        if (!zoneAbilityHasTarget(a, card, stateView)) continue;
         if (
             activationPreconditionViolation(
                 stateView,
@@ -3677,6 +3708,7 @@ export function getHandStackAbilities(
             // card is in hand, so its owner is the one who pays.
             if (!canGiveUpPermanents(a.cost, card, card.ownerId, stateView))
                 return false;
+            if (!zoneAbilityHasTarget(a, card, stateView)) return false;
             // CR 602.2b / 601.2g (issue #10370) — an unfundable mana cost.
             if (!isAbilityManaAffordable(card, a.id)) return false;
             // CR 602.1b — the shared precondition authority (data condition
