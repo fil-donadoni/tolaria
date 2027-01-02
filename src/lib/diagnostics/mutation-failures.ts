@@ -12,7 +12,8 @@
 //
 // A REFUSAL (a `ConvexError`, the app's own "no") and a FAILURE (a timeout, a
 // crash, a lost connection) are told apart by the `kind` tag and the
-// fingerprint, and never share a Sentry issue. Nothing caps the count.
+// fingerprint, and never share a Sentry issue. Nothing caps the count. One
+// refusal is not sent: a sign-in the person mistyped (issue #15714).
 //
 // A SUBSCRIBED query does not pass there: its error is thrown into the render
 // and captured from the route's boundary, or handed over as a value
@@ -24,12 +25,13 @@
 // production is that same name and id. Never an argument: they hold card names,
 // ids of other players and free text. So the page's address (an event's id is in
 // it) and the session's breadcrumbs are taken off (`sendableErrorEvent`), and
-// only a production build reports (`main.tsx`): a dev deployment quotes
+// only the production site reports (`main.tsx`): a dev deployment quotes
 // arguments in its messages.
 
 import * as Sentry from "@sentry/react";
 import type { ConvexReactClient } from "convex/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
+import { isSignInRefusal } from "@convex/authRefusal";
 import { markReported, wasReported } from "./handled-errors";
 
 const FEATURE = "mutation-failure";
@@ -153,6 +155,7 @@ export function reportMutationFailures(
                     reference as FunctionReference<"mutation">
                 );
                 markReported(error);
+                if (isSignInRefusal(error)) return;
                 sink(error, {
                     mutation,
                     kind: failureKindOf(error),

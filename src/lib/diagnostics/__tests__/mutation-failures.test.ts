@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ConvexReactClient } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import { ConvexError } from "convex/values";
+import { SIGN_IN_REFUSED } from "@convex/authRefusal";
 import { wasReported } from "../handled-errors";
 import {
     failureKindOf,
@@ -91,6 +92,30 @@ describe("reportMutationFailures (issue #15346)", () => {
             kind: "failure",
             via: "action",
         });
+    });
+
+    it("a refused sign-in is not reported, a failed one is (issue #15714)", async () => {
+        const signIn = makeFunctionReference<"action">("auth:signIn");
+        const attempt = async (error: Error) => {
+            const client = {
+                query: vi.fn(),
+                mutation: vi.fn(),
+                action: vi.fn(() => Promise.reject(error)),
+            } as unknown as ConvexReactClient;
+            const sink = vi.fn<MutationFailureSink>();
+            reportMutationFailures(client, sink);
+            await expect(client.action(signIn, {})).rejects.toBe(error);
+            return sink;
+        };
+        const refused = refusal(SIGN_IN_REFUSED);
+        expect(await attempt(refused)).not.toHaveBeenCalled();
+        // Nor by the SDK, should a caller drop the rejection.
+        expect(
+            sendableErrorEvent({}, { originalException: refused })
+        ).toBeNull();
+        expect(await attempt(serverError("auth:signIn"))).toHaveBeenCalledTimes(
+            1
+        );
     });
 
     it("a mutation that succeeds passes through with its arguments", async () => {

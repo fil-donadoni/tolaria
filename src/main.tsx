@@ -17,6 +17,7 @@ import {
     enableHandledErrorReports,
     reportHandledError,
 } from "~/lib/diagnostics/handled-errors";
+import { isProductionSite } from "~/lib/diagnostics/production-site";
 import { watchPreloadErrors } from "~/lib/stale-build";
 import { sampleStorageFacts } from "~/lib/diagnostics/environment";
 import {
@@ -42,8 +43,16 @@ void sampleStorageFacts();
 // A chunk a release took away: the player is told to reload (issue #15646).
 watchPreloadErrors();
 
+// Sentry hears from the production site only (issue #15714): not from the dev
+// server, nor from a production build served on a local address.
+const reportsToSentry = isProductionSite(
+    import.meta.env.PROD,
+    window.location.hostname
+);
+
 Sentry.init({
     dsn: SENTRY_DSN,
+    enabled: reportsToSentry,
     // First-party route (issue #10414): content blockers drop every request
     // to `*.ingest.sentry.io`, so envelopes go to this same-origin path and
     // the host forwards them — a `vercel.json` rewrite in production, the
@@ -59,8 +68,8 @@ Sentry.init({
     enableLogs: true,
     // Tracing (issue #10214): page loads and route navigations, named by
     // TanStack Router's parameterised route (`/game/$gameId`, not the id).
-    // Production builds only — the local dev server must not spend the
-    // free-tier span quota (ADR 0139 § 4). `tracePropagationTargets` stays
+    // The production site only: nothing else may spend the free-tier span
+    // quota (ADR 0139 § 4). `tracePropagationTargets` stays
     // the default (same origin): Convex is cross-origin and runs no Sentry
     // SDK, so a `sentry-trace` header on its requests buys nothing and risks
     // a CORS preflight failure.
@@ -71,7 +80,7 @@ Sentry.init({
     // session's breadcrumbs, and a consult's is stripped further, of the
     // page URL and the user-agent header the SDK adds to every transaction
     // — `~/lib/diagnostics/tracing`.
-    tracesSampler: tracesSamplerFor(import.meta.env.PROD),
+    tracesSampler: tracesSamplerFor(reportsToSentry),
     beforeSend: (event, hint) => sendableErrorEvent(event, hint),
     beforeSendTransaction: (event) => sendableTransaction(event),
 });
@@ -81,7 +90,7 @@ const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
 // pages catch a failed mutation or action to show it, so the SDK never sees it
 // as an uncaught error (issue #15346); a boundary, a Worker and a `catch` report
 // through `reportHandledError`.
-if (import.meta.env.PROD) {
+if (reportsToSentry) {
     reportMutationFailures(convex);
     enableHandledErrorReports();
 }
@@ -106,8 +115,9 @@ createRoot(document.getElementById("root")!, {
     // An error a boundary catches (the router has one per route, so a failed
     // query lands here): React reports it to this callback, never to the SDK.
     // A warning, so the console ring still shows it and Sentry sees it once.
-    // Production only, like every report: elsewhere React's own log stays.
-    ...(import.meta.env.PROD
+    // The production site only, like every report: elsewhere React's own log
+    // stays.
+    ...(reportsToSentry
         ? {
               onCaughtError: Sentry.reactErrorHandler((error) =>
                   console.warn("[react] a boundary caught", error)

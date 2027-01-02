@@ -22,8 +22,8 @@
 // every root span after it joins it), so a consult's transaction and that
 // navigation's are one trace in Sentry.
 //
-// Production builds only: the local dev server must not spend the free-tier
-// span quota (ADR 0139 § 4).
+// The production site only (`production-site.ts`): nothing else may spend the
+// free-tier span quota (ADR 0139 § 4).
 
 /** The name and `op` of a Brain consult's span (`~/lib/ai/bot-consult-span`):
  *  what this sampler and a Sentry query match. */
