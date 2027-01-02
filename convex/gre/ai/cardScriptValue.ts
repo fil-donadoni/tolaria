@@ -738,6 +738,8 @@ function abilityScriptOpValue(
          *  arguments a hand-built factory call was given; absent on an
          *  activated ability. */
         head?: TriggeredAbility["head"];
+        /** CR 603.4 — the descriptor's intervening-if, as data. */
+        headCondition?: TriggeredAbility["headCondition"];
         factoryHead?: TriggeredAbility["factoryHead"];
         targetRequirement?: TargetRequirement;
         additionalTargetRequirements?: readonly TargetRequirement[];
