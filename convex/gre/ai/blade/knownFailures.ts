@@ -111,10 +111,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         issue: 15498,
     },
     {
-        label: "hold Disenchant: Sunken Hope bounces only the opponent's own creature",
-        issue: 15498,
-    },
-    {
         label: "tutor Pact: takes the hit instead of fetching a flash blocker with a Pact whose second green it cannot pay",
         issue: 15498,
     },
@@ -293,10 +289,6 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
     },
     {
         label: "equipment: the last mana puts Skullclamp on the spent Llanowar Elves, not on Serra Angel",
-        issue: 15498,
-    },
-    {
-        label: "graveyard exile: holds the only mana while the opponent's looting is still to put the reanimation target in the graveyard",
         issue: 15498,
     },
     {
