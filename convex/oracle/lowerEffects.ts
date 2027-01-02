@@ -14369,7 +14369,7 @@ function playerStatePredicate(
                 op: "ge",
                 right: 1,
             });
-        // CR 109.5 — a permanent the member controls, counted live.
+        // CR 110.2 — a permanent the member controls, counted live.
         case "controls": {
             if (state.condition.filter.excludeSource === true)
                 return unlowerable(

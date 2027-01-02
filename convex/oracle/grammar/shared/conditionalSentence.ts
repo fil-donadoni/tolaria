@@ -266,7 +266,7 @@ const CONTROLS = /^controls (an? .+)$/;
 
 /**
  * The state that narrows the group, read from the words between "who" and
- * the verb: a permanent the player controls (CR 109.5 — read by the shared
+ * the verb: a permanent the player controls (CR 110.2 — read by the shared
  * controls clause, so a descriptor one site accepts is never refused here), a
  * permanent bearing the card's own name (CR 201.2), or a count of poison
  * counters (CR 122.1f). `null` when the words are none of these.

@@ -2076,7 +2076,7 @@ export interface PlayerPaymentIR {
 /** What a player of a group is counted for (CR 608.2h — read as the ability
  *  resolves): the size of their hand, a comparison with the controller's hand
  *  or creatures, life lost this turn (CR 119.3), a permanent they control
- *  (CR 109.5 — "controls a <descriptor>", or one bearing the card's own name,
+ *  (CR 110.2 — "controls a <descriptor>", or one bearing the card's own name,
  *  CR 201.2), or the poison counters they have (CR 122.1f). */
 export type PlayerStateIR =
     | { readonly kind: "hand-at-most"; readonly count: number }

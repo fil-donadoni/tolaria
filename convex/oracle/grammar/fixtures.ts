@@ -33294,7 +33294,7 @@ export const GOLDEN_FIXTURES: readonly GoldenFixture[] = Object.freeze([
             ],
         },
     },
-    // CR 608.2c + CR 109.5 — "Each player who controls a <descriptor> <verb>".
+    // CR 608.2c + CR 110.2 — "Each player who controls a <descriptor> <verb>".
     {
         rule: "each player who",
         card: {
