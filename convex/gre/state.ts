@@ -12449,16 +12449,21 @@ function asOneSourceDamageEvent(state: GameState, run: () => void): void {
 
 /** CR 120.4a — deals `amount` to a permanent with the excess dealt to its
  *  controller instead, both as one damage event. `deal` is the caller's own
- *  sink, run once per non-empty part. */
+ *  sink, run once per non-empty part. Damage that can't be "dealt instead to
+ *  another permanent or player" (the Op's `unredirectable`, or the lock on the
+ *  creature) is not divided. */
 function dealWithExcessToController(
     state: GameState,
     target: TargetSelection,
     amount: number,
     sourceInstanceId: string,
+    unredirectable: boolean,
     deal: (target: TargetSelection, amount: number) => void
 ): void {
     const found =
-        target.type === "permanent"
+        target.type === "permanent" &&
+        !unredirectable &&
+        !isDamageLockedTarget(state, target)
             ? findOnBattlefield(state, target.id)
             : null;
     if (!found) {
@@ -17715,6 +17720,7 @@ export function buildSpellContext(
                     target,
                     amount,
                     item.id,
+                    unredirectableArg,
                     (part, partAmount) =>
                         buildSpellContext(state, item).dealDamage(
                             part,
@@ -18028,6 +18034,7 @@ export function buildSpellContext(
                     target,
                     amount,
                     sourceInstanceId,
+                    unredirectable,
                     (part, partAmount) =>
                         buildSpellContext(state, item).dealDamageFromPermanent(
                             sourceInstanceId,

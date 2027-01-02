@@ -233,6 +233,22 @@ describe("dealDamage { excessToController } (CR 120.4a)", () => {
         ]);
     });
 
+    it.each([
+        ["the creature is locked", { damageLockThisTurn: true }, {}],
+        ["the Op itself is unredirectable", {}, { unredirectable: true }],
+    ])(
+        "damage that can't be dealt instead to another player stays whole: %s",
+        (_why, bear, flags) => {
+            const state = resolve(
+                spellDef([{ ...BURN[0]!, ...flags } as EffectOp]),
+                ["bear"],
+                board(bear)
+            );
+            expect(bearOf(state)?.damageMarked).toBe(5);
+            expect(life(state, "p2")).toBe(20);
+        }
+    );
+
     it("without the field the whole amount stays on the creature", () => {
         const plain = [{ op: "dealDamage", amount: 5, to: { target: 0 } }];
         const state = resolve(spellDef(plain as EffectOp[]), ["bear"], board());
