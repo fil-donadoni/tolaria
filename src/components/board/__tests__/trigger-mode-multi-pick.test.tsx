@@ -108,7 +108,11 @@ describe("a multi-mode trigger announcement, GRE → projection → UI → GRE",
         fireEvent.click(row("tap"));
         expect((confirm as HTMLButtonElement).disabled).toBe(false);
         // The count is met: a fourth distinct mode cannot join.
-        expect((row("draw") as HTMLButtonElement).disabled).toBe(true);
+        expect(
+            row("draw")
+                .querySelector('[role="switch"]')
+                ?.hasAttribute("data-disabled")
+        ).toBe(true);
 
         fireEvent.click(confirm);
         await waitFor(() => expect(mutationSpy).toHaveBeenCalledTimes(1));
