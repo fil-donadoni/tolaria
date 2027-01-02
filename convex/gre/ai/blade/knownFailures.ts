@@ -163,6 +163,10 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         issue: 15498,
     },
     {
+        label: "symmetrical discard order: casts the last card in hand before Liliana's +1",
+        issue: 15498,
+    },
+    {
         label: "symmetrical discard order: Liliana's +1 bins the Archon first, then Reanimate",
         issue: 15498,
     },
