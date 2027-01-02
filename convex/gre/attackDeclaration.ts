@@ -3,6 +3,7 @@
 // ladder can confirm an open declaration, or complete a parked attack tax,
 // without a Convex context. `confirmAttackers`, the attack-tax resume paths,
 // `selectSacrificeOnState` and the ladder all call it; the rules live here once.
+import { ConvexError } from "convex/values";
 import type { PermanentFilter } from "../cards/filters";
 import type { ManaCost } from "../cards/types";
 import { assertGameNotOver } from "./activation";
@@ -56,13 +57,13 @@ function assertAttackConfirmationOpen(
     assertGameNotOver(state);
     assertExpectedInput(state, { playerId, expect: "priority" });
     if (state.phase !== "DECLARE_ATTACKERS") {
-        throw new Error("Not in DECLARE_ATTACKERS phase");
+        throw new ConvexError("Not in DECLARE_ATTACKERS phase");
     }
     if (playerId !== state.activePlayerId) {
-        throw new Error("Only the active player can confirm attackers");
+        throw new ConvexError("Only the active player can confirm attackers");
     }
     if (!state.combat) {
-        throw new Error("Attacker selection is not open");
+        throw new ConvexError("Attacker selection is not open");
     }
     return state.combat.confirmed ? null : state.combat;
 }
@@ -159,7 +160,7 @@ function confirmDeclaration(
     // (the mirror of validateMinimumBlockers).
     const declaredAttackCheck = validateDeclaredAttackers(state);
     if (!declaredAttackCheck.ok) {
-        throw new Error(declaredAttackCheck.reason);
+        throw new ConvexError(declaredAttackCheck.reason);
     }
 
     // CR 508.1h — per-attacker MANA attack tax directed at the taxing player
@@ -338,7 +339,7 @@ export function attackSacrificeTaxSelection(
     const landFilter: PermanentFilter = { types: ["Land"] };
     const totalNeeded = charges.reduce((a, ch) => a + ch.count, 0);
     if (sacrificeCandidates(state, payerId, landFilter).length < totalNeeded) {
-        throw new Error(charges[0].reason);
+        throw new ConvexError(charges[0].reason);
     }
     return {
         playerId: payerId,

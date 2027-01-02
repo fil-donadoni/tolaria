@@ -13,6 +13,7 @@
 // legal now — the caller discards its clone, exactly as a mutation does) or
 // returns whether it changed the state, so a caller can tell progress from a
 // no-op.
+import { ConvexError } from "convex/values";
 import {
     abandonPendingPayment,
     rollbackPendingActivation,
@@ -86,7 +87,7 @@ export function passPriorityOnState(
 
     // CR 103.5: no priority is given during the pre-game mulligan phase.
     if (state.phase === "MULLIGAN") {
-        throw new Error("Cannot pass priority during mulligan phase");
+        throw new ConvexError("Cannot pass priority during mulligan phase");
     }
 
     // Passing priority while a mana payment is still open abandons it
@@ -100,7 +101,7 @@ export function passPriorityOnState(
         state.combat &&
         !state.combat.confirmed
     ) {
-        throw new Error("Must declare attackers before passing priority");
+        throw new ConvexError("Must declare attackers before passing priority");
     }
 
     // Cannot pass priority before confirming blockers
@@ -109,7 +110,7 @@ export function passPriorityOnState(
         state.combat &&
         !state.combat.blockersConfirmed
     ) {
-        throw new Error("Must declare blockers before passing priority");
+        throw new ConvexError("Must declare blockers before passing priority");
     }
 
     // Cannot pass priority before confirming damage assignments
@@ -119,7 +120,9 @@ export function passPriorityOnState(
         state.combat &&
         state.combat.damageConfirmed === false
     ) {
-        throw new Error("Must assign combat damage before passing priority");
+        throw new ConvexError(
+            "Must assign combat damage before passing priority"
+        );
     }
 
     state.passCount += 1;
@@ -178,14 +181,14 @@ function assertBlockConfirmationOpen(
     });
 
     if (state.phase !== "DECLARE_BLOCKERS") {
-        throw new Error("Not in DECLARE_BLOCKERS phase");
+        throw new ConvexError("Not in DECLARE_BLOCKERS phase");
     }
     if (!state.combat || state.combat.blockersConfirmed) {
-        throw new Error("Blocker selection is not open");
+        throw new ConvexError("Blocker selection is not open");
     }
     // Melee (#669) — the attacker confirms blocks under `blocksDeclaredByAttacker`.
     if (playerId !== getBlockDeclarerId(state)) {
-        throw new Error("You can't confirm blockers right now");
+        throw new ConvexError("You can't confirm blockers right now");
     }
     return state.combat;
 }
@@ -214,7 +217,7 @@ export function confirmBlockersOnState(
     // confirm time rather than per-blocker at assignment time.
     const minBlockerCheck = validateMinimumBlockers(state);
     if (!minBlockerCheck.ok) {
-        throw new Error(minBlockerCheck.reason);
+        throw new ConvexError(minBlockerCheck.reason);
     }
 
     // CR 509.1b — count-aware block restrictions (Orcish Conscripts "can't
@@ -222,7 +225,7 @@ export function confirmBlockersOnState(
     // COMPLETE declared-blocker set, so enforced here at confirm.
     const declaredBlockCheck = validateDeclaredBlockers(state);
     if (!declaredBlockCheck.ok) {
-        throw new Error(declaredBlockCheck.reason);
+        throw new ConvexError(declaredBlockCheck.reason);
     }
 
     // CR 509.1b — pay-to-block bypass costs (Hipparion "can't block

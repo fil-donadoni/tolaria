@@ -1167,6 +1167,22 @@ function collectDeclaredBlockRestrictions(
     return restrictions;
 }
 
+/** The first count-aware restriction (CR 509.1b) `blocker` breaks when exactly
+ *  `declared` block. */
+function brokenDeclaredBlockRestriction(
+    blocker: CardInstanceState,
+    declared: CardInstanceState[],
+    state: GameState
+): StaticDeclaredBlockRestriction | undefined {
+    return collectDeclaredBlockRestrictions(blocker, state).find(
+        (r) =>
+            !r.predicate(
+                blocker as unknown as PermanentView,
+                declared as unknown as PermanentView[]
+            )
+    );
+}
+
 /** The distinct creatures declared as blockers this combat (each blocking at
  *  least one attacker), as instances on the defending player's battlefield. */
 function declaredBlockerInstances(state: GameState): CardInstanceState[] {
@@ -1298,6 +1314,163 @@ function rerouteFullBlockersToRequirement(state: GameState): void {
     }
 }
 
+/** True when the fold, not the player, made `blockerId` block `attackerId`. */
+function isForcedBlock(
+    declared: Record<string, string[]>,
+    blockerId: string,
+    attackerId: string
+): boolean {
+    return !(declared[blockerId] ?? []).includes(attackerId);
+}
+
+/** The creatures currently assigned to block `attackerId`. */
+function blockerIdsOf(
+    assignments: Record<string, string[]>,
+    attackerId: string
+): string[] {
+    return Object.keys(assignments).filter((id) =>
+        assignments[id].includes(attackerId)
+    );
+}
+
+/** CR 509.1c — when a forced block leaves its attacker short of its minimum
+ *  number of blockers (menace), other able creatures must block it too: that
+ *  obeys one requirement more than blocking with nobody. Partners are taken in
+ *  the order that costs the player least: a blocker with a block to spare, an
+ *  idle creature, a voluntary blocker of something else, then a blocker of
+ *  another attacker that is itself short. Changes nothing when the minimum
+ *  stays out of reach. */
+function completeForcedBlocks(
+    state: GameState,
+    declared: Record<string, string[]>
+): void {
+    const combat = state.combat;
+    const attackingPlayer = state.players.find(
+        (p) => p.id === state.activePlayerId
+    );
+    const defender = state.players.find((p) => p.id !== state.activePlayerId);
+    if (!combat || !attackingPlayer || !defender) return;
+    const assignments = combat.blockerAssignments;
+    const cap = getBlockerCapEffect(state)?.max ?? Infinity;
+    const { baseline } = blockRequirementMaps(state);
+    const shortBy = (attackerId: string): number => {
+        const attacker = attackingPlayer.battlefield.find(
+            (c) => c.id === attackerId
+        );
+        const count = blockerIdsOf(assignments, attackerId).length;
+        if (!attacker || count === 0) return 0;
+        return Math.max(0, getMinimumBlockers(attacker) - count);
+    };
+
+    for (let i = 0; i < combat.attackerIds.length; i++) {
+        const attackerId = combat.attackerIds[i];
+        const needed = shortBy(attackerId);
+        const current = blockerIdsOf(assignments, attackerId);
+        if (
+            needed === 0 ||
+            !current.some((id) => isForcedBlock(declared, id, attackerId))
+        ) {
+            continue;
+        }
+        const attacker = attackingPlayer.battlefield.find(
+            (c) => c.id === attackerId
+        )!;
+        const spare: string[] = [];
+        const idle: string[] = [];
+        const voluntary: string[] = [];
+        const short: string[] = [];
+        for (let j = 0; j < defender.battlefield.length; j++) {
+            const blocker = defender.battlefield[j];
+            if (
+                current.includes(blocker.id) ||
+                !canBeRequiredToBlock(
+                    attacker,
+                    blocker,
+                    defender.battlefield,
+                    state
+                )
+            ) {
+                continue;
+            }
+            const blocks = assignments[blocker.id] ?? [];
+            if (blocks.length === 0) idle.push(blocker.id);
+            else if (blocks.length < getMaxBlockTargets(blocker)) {
+                spare.push(blocker.id);
+            } else if (blocksVoluntarily(state, blocker.id, baseline)) {
+                voluntary.push(blocker.id);
+            } else if (blocks.every((id) => shortBy(id) > 0)) {
+                short.push(blocker.id);
+            }
+        }
+        // CR 509.1a — only an idle creature takes a new slot under the cap.
+        const freeSlots = Math.max(0, cap - distinctBlockerIds(state).length);
+        const partners = spare
+            .concat(idle.slice(0, freeSlots), voluntary, short)
+            .slice(0, needed);
+        if (partners.length < needed) continue;
+        for (let j = 0; j < partners.length; j++) {
+            const id = partners[j];
+            assignments[id] = spare.includes(id)
+                ? assignments[id].concat(attackerId)
+                : [attackerId];
+        }
+    }
+}
+
+/** CR 509.1c — a requirement is obeyed only as far as no restriction is
+ *  disobeyed, so a forced block that still breaks one is taken back, and the
+ *  creature returns to the blocks the player gave it. Without this the
+ *  validation that follows refuses EVERY declaration, the empty one included,
+ *  and the game cannot leave the step. A block the player chose is never
+ *  touched: that one is theirs to correct. */
+function dropIllegalForcedBlocks(
+    state: GameState,
+    declared: Record<string, string[]>
+): void {
+    const combat = state.combat;
+    const attackingPlayer = state.players.find(
+        (p) => p.id === state.activePlayerId
+    );
+    if (!combat || !attackingPlayer) return;
+    const assignments = combat.blockerAssignments;
+    // Each pass takes back at least one forced block and adds none.
+    for (let changed = true; changed; ) {
+        changed = false;
+        const takeBack = (blockerId: string, attackerIds: string[]): void => {
+            const kept = assignments[blockerId].filter(
+                (id) =>
+                    !attackerIds.includes(id) ||
+                    !isForcedBlock(declared, blockerId, id)
+            );
+            if (kept.length === assignments[blockerId].length) return;
+            changed = true;
+            const own = declared[blockerId] ?? [];
+            if (kept.length > 0) assignments[blockerId] = kept;
+            else if (own.length > 0) assignments[blockerId] = own.slice();
+            else delete assignments[blockerId];
+        };
+        for (let i = 0; i < combat.attackerIds.length; i++) {
+            const attackerId = combat.attackerIds[i];
+            const attacker = attackingPlayer.battlefield.find(
+                (c) => c.id === attackerId
+            );
+            const blockerIds = blockerIdsOf(assignments, attackerId);
+            if (!attacker || blockerIds.length >= getMinimumBlockers(attacker))
+                continue;
+            for (let j = 0; j < blockerIds.length; j++) {
+                takeBack(blockerIds[j], [attackerId]);
+            }
+        }
+        const blockers = declaredBlockerInstances(state);
+        for (let i = 0; i < blockers.length; i++) {
+            const blocker = blockers[i];
+            if (brokenDeclaredBlockRestriction(blocker, blockers, state)) {
+                takeBack(blocker.id, assignments[blocker.id]);
+            }
+        }
+    }
+}
+
 /** CR 509.1a/509.1c — folds must-block requirements (Lure, Blaze of Glory)
  *  into the declaration, obeying the MAXIMUM number the declared-blocker cap
  *  leaves room for. The block-side twin of `foldAttackRequirements`, and the
@@ -1317,6 +1490,7 @@ export function foldBlockRequirements(state: GameState): void {
     if (!combat) return;
     const cap = getBlockerCapEffect(state)?.max;
     const assignments = combat.blockerAssignments;
+    const declared = structuredClone(assignments);
     const { baseline, missing } = blockRequirementMaps(state);
 
     const entries2 = Object.entries(missing);
@@ -1344,6 +1518,8 @@ export function foldBlockRequirements(state: GameState): void {
     // already spent) but that still obeys nothing it could have obeyed. Runs
     // after the cap trade so that path keeps resolving as it always did.
     rerouteFullBlockersToRequirement(state);
+    completeForcedBlocks(state, declared);
+    dropIllegalForcedBlocks(state, declared);
 }
 
 /** Validates the COMPLETE set of declared blockers against every blocker's
@@ -1374,19 +1550,13 @@ export function validateDeclaredBlockers(
         if (unobeyed) return { ok: false, reason: unobeyed };
     }
     if (declared.length === 0) return { ok: true };
-    const declaredViews = declared as unknown as PermanentView[];
-
     for (let i = 0; i < declared.length; i++) {
-        const blocker = declared[i];
-        const rList = collectDeclaredBlockRestrictions(blocker, state);
-        for (let j = 0; j < rList.length; j++) {
-            const r = rList[j];
-            if (
-                !r.predicate(blocker as unknown as PermanentView, declaredViews)
-            ) {
-                return { ok: false, reason: r.oracleText };
-            }
-        }
+        const broken = brokenDeclaredBlockRestriction(
+            declared[i],
+            declared,
+            state
+        );
+        if (broken) return { ok: false, reason: broken.oracleText };
     }
     return { ok: true };
 }
@@ -1397,6 +1567,36 @@ export interface BlockBypassCharge {
     controllerId: string;
     cost: ManaCost;
     reason: string;
+}
+
+/** The costs `blocker` owes to block `attacker` (CR 509.1b). A restriction whose
+ *  predicate already permits the block (Hipparion against power 2 or less)
+ *  costs nothing. */
+function blockBypassChargesFor(
+    attacker: CardInstanceState,
+    blocker: CardInstanceState,
+    state: GameState
+): BlockBypassCharge[] {
+    const restrictions = collectBlockRestrictions(
+        blocker,
+        "blocker",
+        state
+    ).filter((r) => r.bypassCost);
+    if (restrictions.length === 0) return [];
+    const effBlocker = { ...blocker, power: getEffectivePower(state, blocker) };
+    const effAttacker = {
+        ...attacker,
+        power: getEffectivePower(state, attacker),
+    };
+    return restrictions
+        .filter(
+            (r) => !blockRestrictionAllows(r, effBlocker, effAttacker, state)
+        )
+        .map((r) => ({
+            controllerId: blocker.controllerId,
+            cost: r.bypassCost!,
+            reason: r.oracleText,
+        }));
 }
 
 /** Scans the confirmed block assignments for blocks that are only legal because
@@ -1421,40 +1621,12 @@ export function collectBlockBypassCharges(
         if (!attackerIds || attackerIds.length === 0) continue;
         const blocker = defender.battlefield.find((c) => c.id === blockerId);
         if (!blocker) continue;
-        const restrictions = collectBlockRestrictions(
-            blocker,
-            "blocker",
-            state
-        ).filter((r) => r.bypassCost);
-        if (restrictions.length === 0) continue;
-        const effBlocker = {
-            ...blocker,
-            power: getEffectivePower(state, blocker),
-        };
-        const attackerIdList = attackerIds;
-        for (let j = 0; j < attackerIdList.length; j++) {
-            const attackerId = attackerIdList[j];
+        for (let j = 0; j < attackerIds.length; j++) {
             const attacker = activePlayer.battlefield.find(
-                (c) => c.id === attackerId
+                (c) => c.id === attackerIds[j]
             );
             if (!attacker) continue;
-            const effAttacker = {
-                ...attacker,
-                power: getEffectivePower(state, attacker),
-            };
-            for (let k = 0; k < restrictions.length; k++) {
-                const r = restrictions[k];
-                // The cost applies only when the restriction is actually
-                // triggered (e.g. the blocked attacker has power 3+). A block
-                // the predicate already permits costs nothing.
-                if (blockRestrictionAllows(r, effBlocker, effAttacker, state))
-                    continue;
-                charges.push({
-                    controllerId: blocker.controllerId,
-                    cost: r.bypassCost!,
-                    reason: r.oracleText,
-                });
-            }
+            charges.push(...blockBypassChargesFor(attacker, blocker, state));
         }
     }
     return charges;
@@ -1917,6 +2089,29 @@ function namedBlockRequirements(blocker: CardInstanceState): string[] {
     );
 }
 
+/** True when a requirement can make `blocker` block `attacker` (CR 509.1c): an
+ *  untapped creature, a legal block, and nothing to pay, since a player is
+ *  never required to pay a cost to block. */
+function canBeRequiredToBlock(
+    attacker: CardInstanceState,
+    blocker: CardInstanceState,
+    defenderBattlefield: CardInstanceState[],
+    state?: GameState
+): boolean {
+    return (
+        blocker.types.includes("Creature") &&
+        !blocker.isTapped &&
+        validateBlockerEligibility(
+            attacker,
+            blocker,
+            defenderBattlefield,
+            state
+        ).eligible &&
+        (state === undefined ||
+            blockBypassChargesFor(attacker, blocker, state).length === 0)
+    );
+}
+
 /** Computes mandatory blocker assignments for must-block requirements
  *  (CR 509.1c — Lure, Blaze of Glory mustBlockAll, the attacker-named
  *  requirements of `namedBlockRequirements`). Returns a map of
@@ -1924,7 +2119,8 @@ function namedBlockRequirements(blocker: CardInstanceState): string[] {
  *  blockerAssignments. Only assigns blockers that are:
  *  - untapped creatures
  *  - not already at their max block limit
- *  - able to legally block the attacker (evasion, protection, etc.) */
+ *  - able to legally block the attacker (evasion, protection, etc.) at no cost
+ *  An attacker whose minimum number of blockers is out of reach binds nobody. */
 export function getRequiredBlockerAssignments(
     attackerBattlefield: CardInstanceState[],
     defenderBattlefield: CardInstanceState[],
@@ -1934,13 +2130,31 @@ export function getRequiredBlockerAssignments(
 ): Record<string, string[]> {
     const result: Record<string, string[]> = {};
 
-    const attackers = attackerIds
-        .map((id) => attackerBattlefield.find((c) => c.id === id))
-        .filter((c): c is CardInstanceState => c !== undefined);
-
     const candidates = defenderBattlefield.filter(
         (c) => c.types.includes("Creature") && !c.isTapped
     );
+
+    // CR 509.1c — an attacker nobody can block in sufficient number (menace
+    // against a lone creature, or under a declared-blocker cap of one) binds
+    // no one: obeying the requirement would disobey the restriction.
+    const cap = (state && getBlockerCapEffect(state)?.max) ?? Infinity;
+    const attackers = attackerIds
+        .map((id) => attackerBattlefield.find((c) => c.id === id))
+        .filter((c): c is CardInstanceState => c !== undefined)
+        .filter((attacker) => {
+            const min = getMinimumBlockers(attacker);
+            if (min <= 1) return true;
+            if (min > cap) return false;
+            const able = candidates.filter((blocker) =>
+                canBeRequiredToBlock(
+                    attacker,
+                    blocker,
+                    defenderBattlefield,
+                    state
+                )
+            );
+            return able.length >= min;
+        });
 
     // Phase 1: Collect attackers that have block requirements (Lure)
     const attackersWithRequirement: CardInstanceState[] = [];
@@ -1974,12 +2188,12 @@ export function getRequiredBlockerAssignments(
             const attacker = attackers.find((a) => a.id === attackerId);
             if (!attacker) continue;
             if (
-                validateBlockerEligibility(
+                canBeRequiredToBlock(
                     attacker,
                     blocker,
                     defenderBattlefield,
                     state
-                ).eligible
+                )
             ) {
                 if (!result[blocker.id]) result[blocker.id] = [];
                 result[blocker.id].push(attacker.id);
@@ -1993,12 +2207,12 @@ export function getRequiredBlockerAssignments(
             if (currentBlocks.length >= maxTargets) break;
             if (currentBlocks.includes(attacker.id)) continue;
             if (
-                validateBlockerEligibility(
+                canBeRequiredToBlock(
                     attacker,
                     blocker,
                     defenderBattlefield,
                     state
-                ).eligible
+                )
             ) {
                 if (!result[blocker.id]) result[blocker.id] = [];
                 result[blocker.id].push(attacker.id);
@@ -2016,12 +2230,12 @@ export function getRequiredBlockerAssignments(
                 if (currentBlocks.length >= maxTargets) break;
                 if (currentBlocks.includes(attacker.id)) continue;
                 if (
-                    validateBlockerEligibility(
+                    canBeRequiredToBlock(
                         attacker,
                         blocker,
                         defenderBattlefield,
                         state
-                    ).eligible
+                    )
                 ) {
                     if (!result[blocker.id]) result[blocker.id] = [];
                     result[blocker.id].push(attacker.id);
