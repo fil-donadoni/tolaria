@@ -208,6 +208,7 @@ const STORED: Required<ScenarioSpec> = {
     spellCounterImmunityThisTurn: { me: true },
     nextSpellCounterImmunityThisTurn: { opp: true },
     playerProtectionFromEverything: { me: true },
+    namedLibrary: { me: true },
     playerRestrictions: [{ player: "opp", kind: "cantGainLife" }],
     maxHandSizeOverride: { me: "unlimited" },
     // CR 117.3c / 733.1a — the client automation fields, all `preserved`.

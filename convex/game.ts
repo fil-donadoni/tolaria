@@ -16607,6 +16607,14 @@ export const debugSetupScenario = mutation({
                 opp: v.optional(v.number()),
             })
         ),
+        /** CR 701.23a — the seats whose library is exactly their named
+         *  `zone: "library"` entries (a lowered whole-library search). */
+        namedLibrary: v.optional(
+            v.object({
+                me: v.optional(v.boolean()),
+                opp: v.optional(v.boolean()),
+            })
+        ),
         /** Override the turn number. Default: unchanged (turn 1 of a fresh solo
          *  game skips the draw step — set ≥2 to exercise draw-step effects). */
         turn: v.optional(v.number()),
