@@ -1,5 +1,5 @@
 import TokenPlaceholder from "~/components/cards/token-placeholder";
-import type { DeckToken } from "~/lib/deck-page/deckTokens";
+import { tokenSizeLabel, type DeckToken } from "~/lib/deck-page/deckTokens";
 import { getImageUrl } from "~/lib/images";
 import { resolveTokenPrintId, type TokenPrintIndex } from "~/lib/tokenArt";
 
@@ -28,8 +28,8 @@ export default function DeckTokenFigure({
                         name={spec.name}
                         types={spec.types}
                         subtypes={spec.subtypes}
-                        power={spec.power}
-                        toughness={spec.toughness}
+                        power={tokenSizeLabel(spec.power)}
+                        toughness={tokenSizeLabel(spec.toughness)}
                     />
                 )}
             </div>

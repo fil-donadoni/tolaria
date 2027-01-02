@@ -10,8 +10,9 @@ type TokenPlaceholderProps = {
     name: string;
     types: ReadonlyArray<string>;
     subtypes?: ReadonlyArray<string>;
-    power?: number;
-    toughness?: number;
+    /** "X" for a token sized only at resolution (a deck page's preview). */
+    power?: number | "X";
+    toughness?: number | "X";
     staticAbilities?: ReadonlyArray<string>;
 };
 
