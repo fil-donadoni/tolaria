@@ -97,9 +97,10 @@ import {
 import { pendingDrawCount } from "./ai/pendingDraw";
 import { exileWaitingReturns } from "./ai/exileWaitingPayoff";
 import {
-    hasGraveyardRecursionAccess,
+    graveyardRecursionReach,
     isSelfReachableInGraveyard,
     latentGraveyardValue,
+    reachesGraveyardCard,
     returnsToHandAtOwnUpkeep,
 } from "./ai/graveyardReach";
 import {
@@ -2065,9 +2066,10 @@ function graveyardReachTerm(
 ): number {
     const cap = weights.graveyardReachCap;
     if (player.graveyard.length === 0 || cap <= 0) return 0;
-    // Cheapest gate first: with recursion access every graveyard card is a
-    // candidate, so the per-card castability walk is skipped entirely.
-    const recursion = hasGraveyardRecursionAccess(player);
+    // Cheapest gate first: a graveyard card the player's recursion can return
+    // is a candidate, so the per-card castability walk is skipped for it. A
+    // typed recursion ("return target artifact card") reaches its types only.
+    const recursion = graveyardRecursionReach(player);
     // Issue #5012 — the graveyard card is priced at THIS vector's creature
     // discounts, the same ones the hand term applies to the copy in hand.
     const creatureDiscounts = {
@@ -2082,7 +2084,10 @@ function graveyardReachTerm(
     const cardList = player.graveyard;
     for (let j = 0; j < cardList.length; j++) {
         const card = cardList[j];
-        if (!recursion && !isSelfReachableInGraveyard(state, player, card)) {
+        if (
+            !reachesGraveyardCard(recursion, card) &&
+            !isSelfReachableInGraveyard(state, player, card)
+        ) {
             continue;
         }
         // The hand term already holds it (`heldCardsWorth`).
