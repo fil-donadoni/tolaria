@@ -208,7 +208,7 @@ import { ConvexError } from "convex/values";
 
 /** Guard: reject actions on a finished game. */
 export function assertGameNotOver(state: GameState) {
-    if (state.gameOver) throw new ConvexError("Game is over");
+    if (state.gameOver) throw new Error("Game is over");
 }
 
 /** Guard: reject actions while the engine is suspended awaiting
