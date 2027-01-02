@@ -28,10 +28,14 @@ const reboundDraw: CardDefinition = {
     effects: [{ op: "draw", player: "controller", count: 2 }],
 };
 
+/** Past the evaluator's decking horizon (`deckingHorizon`, 12), so drawing
+ *  two is not priced as decking oneself (issue #15598). */
+const LIBRARY_SIZE = 40;
+
 /** A hand-cast rebound sorcery resolves, the caster's next upkeep fires its
  *  delayed trigger, and resolving that opens the window. */
 function openWindow(): { state: GameState; id: string } {
-    const library = Array.from({ length: 10 }, (_, i) =>
+    const library = Array.from({ length: LIBRARY_SIZE }, (_, i) =>
         makeInstance(SORCERY_ID, {
             id: `lib-${i}`,
             controllerId: "p1",
@@ -39,7 +43,7 @@ function openWindow(): { state: GameState; id: string } {
             zone: "library",
         })
     );
-    const oppLibrary = Array.from({ length: 10 }, (_, i) =>
+    const oppLibrary = Array.from({ length: LIBRARY_SIZE }, (_, i) =>
         makeInstance(SORCERY_ID, {
             id: `opp-lib-${i}`,
             controllerId: "p2",
