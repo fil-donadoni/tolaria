@@ -28,4 +28,13 @@ import type { RobustnessBaselineRow } from "./robustness";
 // per tree, and a fragile entry flips between ROBUST and NOISE-PINNED as
 // unrelated Bot changes move its root visits. History of each row lives in
 // git and in its owning issue.
-export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [];
+export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
+    {
+        label: "Library-dug name: names the four-of removal, not the single sweeper",
+        issue: 15702,
+    },
+    {
+        label: "untap: pays Magnetic Mountain for the flyer that wins, not for the ground body or the next spell",
+        issue: 15702,
+    },
+];
