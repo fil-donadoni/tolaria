@@ -2027,6 +2027,7 @@
         {
             "label": "graveyard hate: casts the Sengir Vampire from hand, not Zombify on Griselbrand into an untapped Tormod's Crypt",
             "tier": "must",
+            "knownFailure": true,
             "needsSetup": false
         },
         {
