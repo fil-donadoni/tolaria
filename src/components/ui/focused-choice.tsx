@@ -40,7 +40,7 @@ function keepPressKeys(e: React.KeyboardEvent) {
  *  one surface for every choice that takes the player's focus off the board.
  *
  *  It has NO frame (owner ruling on issue #11648): everything sits straight on
- *  the blurred board. ONE layout (owner's pick on issue #15260): the ways out
+ *  the blurred board. ONE layout (owner's pick): the ways out
  *  on top — Cancel and the Game menu left, "Look at the board" right — the
  *  title right above the content, and at the bottom only ANSWERS, centred
  *  plates with the counter above them. So no control moves from one choice to
