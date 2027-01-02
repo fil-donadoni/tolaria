@@ -37,4 +37,8 @@ export const ROBUSTNESS_BASELINE: readonly RobustnessBaselineRow[] = [
         label: "untap: pays Magnetic Mountain for the flyer that wins, not for the ground body or the next spell",
         issue: 15702,
     },
+    {
+        label: "oath: accepts the reveal while its Serra Angels are still in the library",
+        issue: 15702,
+    },
 ];
