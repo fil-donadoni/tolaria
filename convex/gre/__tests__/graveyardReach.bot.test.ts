@@ -44,6 +44,8 @@ const LIVING_END = getCardByName("Living End").id; // the same relay, no mana co
 const OUTBURST = getCardByName("Violent Outburst").id; // CR 702.85 cascade, MV 3
 const AGENT = getCardByName("Shardless Agent").id; // cascade creature, MV 3
 const CRYPT = getCardByName("Tormod's Crypt").id; // exiles a graveyard, returns nothing
+const RECONSTRUCTION = getCardByName("Reconstruction").id; // ARTIFACT card -> hand
+const ORNITHOPTER = getCardByName("Ornithopter").id; // an artifact card
 
 function seat(
     id: string,
@@ -431,6 +433,57 @@ describe("graveyard reach — recursion a held cascade spell finds (issue #12018
         expect(evaluateBreakdown(dead, "p1").self.graveyardReach).toBe(0);
         expect(
             evaluateBreakdown(live, "p1").self.graveyardReach
+        ).toBeGreaterThan(0);
+    });
+});
+
+describe("graveyard reach — a typed recursion reaches only its type (issue #15599)", () => {
+    // CR 115.1a — "return target artifact card from your graveyard" names
+    // an artifact card and nothing else, so a creature card beside it is as
+    // dead as with no recursion at all.
+    it("a typed regrowth credits no card of another type", () => {
+        const state = stateWith(
+            seat("p1", {
+                graveyard: [makeInstance(GIANT, { zone: "graveyard" })],
+                hand: [makeInstance(RECONSTRUCTION, { zone: "hand" })],
+            })
+        );
+        expect(evaluateBreakdown(state, "p1").self.graveyardReach).toBe(0);
+    });
+
+    it("credits the card of its type, and only that one", () => {
+        const artifactOnly = stateWith(
+            seat("p1", {
+                graveyard: [makeInstance(ORNITHOPTER, { zone: "graveyard" })],
+                hand: [makeInstance(RECONSTRUCTION, { zone: "hand" })],
+            })
+        );
+        const both = stateWith(
+            seat("p1", {
+                graveyard: [
+                    makeInstance(ORNITHOPTER, { zone: "graveyard" }),
+                    makeInstance(GIANT, { zone: "graveyard" }),
+                ],
+                hand: [makeInstance(RECONSTRUCTION, { zone: "hand" })],
+            })
+        );
+        const credited = evaluateBreakdown(artifactOnly, "p1").self
+            .graveyardReach;
+        expect(credited).toBeGreaterThan(0);
+        expect(evaluateBreakdown(both, "p1").self.graveyardReach).toBe(
+            credited
+        );
+    });
+
+    it("an untyped regrowth still reaches every card", () => {
+        const state = stateWith(
+            seat("p1", {
+                graveyard: [makeInstance(GIANT, { zone: "graveyard" })],
+                hand: [makeInstance(REGROWTH, { zone: "hand" })],
+            })
+        );
+        expect(
+            evaluateBreakdown(state, "p1").self.graveyardReach
         ).toBeGreaterThan(0);
     });
 });
