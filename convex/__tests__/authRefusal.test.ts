@@ -33,28 +33,18 @@ async function thrownBy(
 }
 
 describe("a refused sign-in", () => {
-    it.each([
-        ["signIn", "InvalidAccountId"],
-        ["signIn", "InvalidSecret"],
-        ["signIn", "TooManyFailedAttempts"],
-        ["reset-verification", "InvalidAccountId"],
-    ])("%s, %s: the one opaque refusal", async (flow, answer) => {
-        const error = await thrownBy(flow, () => Promise.resolve(answer));
-        expect(error).toBeInstanceOf(ConvexError);
-        expect((error as ConvexError<string>).data).toBe(SIGN_IN_REFUSED);
-        expect(String(error)).not.toContain(answer);
-        expect(isSignInRefusal(error)).toBe(true);
-    });
-
-    it("a wrong reset code is the same refusal", async () => {
-        const stored = vi
-            .fn<() => Promise<unknown>>()
-            .mockResolvedValueOnce({ account: { userId: "u1" }, user: {} })
-            .mockResolvedValue(null);
-        const error = await thrownBy("reset-verification", stored);
-        expect(stored).toHaveBeenCalledTimes(2);
-        expect(isSignInRefusal(error)).toBe(true);
-    });
+    it.each(["InvalidAccountId", "InvalidSecret", "TooManyFailedAttempts"])(
+        "%s: the one opaque refusal",
+        async (answer) => {
+            const error = await thrownBy("signIn", () =>
+                Promise.resolve(answer)
+            );
+            expect(error).toBeInstanceOf(ConvexError);
+            expect((error as ConvexError<string>).data).toBe(SIGN_IN_REFUSED);
+            expect(String(error)).not.toContain(answer);
+            expect(isSignInRefusal(error)).toBe(true);
+        }
+    );
 
     it("a server fault passes through as it is", async () => {
         const fault = new Error("Function execution timed out");
@@ -63,10 +53,14 @@ describe("a refused sign-in", () => {
         expect(isSignInRefusal(error)).toBe(false);
     });
 
-    it("asking for a reset code never tells an unknown address apart", async () => {
-        const error = await thrownBy("reset", () =>
-            Promise.resolve("InvalidAccountId")
-        );
-        expect(isSignInRefusal(error)).toBe(false);
-    });
+    it.each(["reset", "reset-verification"])(
+        "%s never tells an unknown address apart",
+        async (flow) => {
+            const error = await thrownBy(flow, () =>
+                Promise.resolve("InvalidAccountId")
+            );
+            expect(isSignInRefusal(error)).toBe(false);
+            expect(error).not.toBeInstanceOf(ConvexError);
+        }
+    );
 });

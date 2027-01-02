@@ -4,7 +4,9 @@
  * Every auth flow reaches the client as one opaque `Error` whose message is a
  * server-side identifier (`InvalidAccountId`, `InvalidSecret`,
  * `TooManyFailedAttempts`) wrapped in Convex's own "[Request ID: …] Server
- * Error" envelope. Matching is therefore substring-based on purpose.
+ * Error" envelope. Matching is therefore substring-based on purpose. A refused
+ * sign-in is the exception: one code for every cause (`convex/authRefusal.ts`),
+ * which matches nothing here and reads as the generic sentence.
  *
  * The mapping is deliberately COARSER than the server's: sign-in never says
  * which half of the pair was wrong, and password reset never says whether the

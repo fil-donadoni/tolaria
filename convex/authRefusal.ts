@@ -14,18 +14,12 @@ import { ConvexError } from "convex/values";
 /** The `data` of a refused sign-in. */
 export const SIGN_IN_REFUSED = "SignInRefused";
 
-/** The flows a refusal is recognised in. Not `signUp` nor `reset`: there, telling
- *  a refusal from a fault would say whether the address has an account. */
-const FLOWS: readonly unknown[] = ["signIn", "reset-verification"];
-
-/** What the library throws for a wrong credential or a wrong reset code. */
+/** What the library throws for a wrong email or password. */
 const REFUSALS: readonly string[] = [
     "InvalidAccountId",
     "InvalidSecret",
     "TooManyFailedAttempts",
     "Invalid credentials",
-    "Invalid code",
-    "Could not verify code",
 ];
 
 type Authorize = (
@@ -34,7 +28,11 @@ type Authorize = (
 ) => Promise<unknown>;
 
 /** `provider` (a `Password`) with its credential refusals made opaque. Its
- *  `authorize` sits in `options`, which the library types as internal. */
+ *  `authorize` sits in `options`, which the library types as internal.
+ *
+ *  The `signIn` flow ONLY. In the others a refusal told apart from a fault says
+ *  whether the address has an account: a valid reset code sent with someone
+ *  else's address fails one way when that account exists, another when not. */
 export function withSignInRefusals<P extends object>(provider: P): P {
     const { options } = provider as unknown as {
         options: { authorize: Authorize };
@@ -44,7 +42,7 @@ export function withSignInRefusals<P extends object>(provider: P): P {
             return await options.authorize(params, ...rest);
         } catch (error) {
             if (
-                FLOWS.includes(params.flow) &&
+                params.flow === "signIn" &&
                 error instanceof Error &&
                 REFUSALS.includes(error.message)
             ) {

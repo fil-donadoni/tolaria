@@ -56,7 +56,8 @@ copy a raw value (user id, token, free text) into code, a test, an issue or a PR
    function and `kind` (`src/lib/diagnostics/mutation-failures.ts`), so every
    failure of one function shares an issue. With more than one event, open the
    first and the last (`search_issue_events`), not only the latest.
-3. **`environment: production` is not proof of a player.** `127.0.0.1`,
+3. **`environment: production` is not proof of a player** in an event older
+   than issue #15714 (2027-01-02), which silenced every other host. `127.0.0.1`,
    `localhost` or HeadlessChrome is a test run of a production build. Convex
    events carry no page URL and no breadcrumbs, on purpose: read the host in
    the stack frames' `absPath`. `usersImpacted` is always 0 (no user is sent).
