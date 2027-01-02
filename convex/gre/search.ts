@@ -9388,18 +9388,20 @@ function blockersOf(
  *    last useful window is before the declaration, as clause 5 already says
  *    of a haste grant, and the end step comes after it.
  *  - **A sorcery-speed cast opened** — in the mover's own sorcery window
- *    (CR 117.1a): after the resolution the mover may cast a card it already
- *    knew of and could not cast before, and that cast is legal only in a
- *    sorcery window (`castNeedsSorceryWindow`, the timing authority). The
- *    opponent's end step is no such window, so a deferral cannot take that
+ *    (CR 117.1a): after the resolution the mover may cast a card it could
+ *    not cast before, one it knew of or one it chose from its library, and
+ *    that cast is legal only in a sorcery window (`castNeedsSorceryWindow`,
+ *    the timing authority).
+ *    The opponent's end step is no such window, so a deferral cannot take that
  *    cast there; whether it comes back next turn depends on the permission
  *    (a flashback grant "until end of turn" does not), which this reading
  *    does not try to know — it only refuses to assume the same board. The
  *    shape: Snapcaster Mage granting flashback to a sorcery (CR 702.34a
  *    changes the zone and the cost, never the timing), held on every seed
- *    before this reading (issue #4217). A card the resolution DREW is not
- *    counted: the probe runs on the real, undeterminized root, so reading
- *    the mover's library would decide on hidden information.
+ *    before this reading (issue #4217). A card the resolution DREW, or took
+ *    off the top, is not counted: the mover does not know its library's
+ *    order, so that card is hidden information. One a search CHOSE is
+ *    (`chosenFromLibrary`): the mover knows what its library holds.
  *
  * KNOWN LIMIT, the mover's BLOCKING side: a flash body cast in the mover's
  * own main can block in the opponent's combat, and one cast at the end step
@@ -9425,11 +9427,41 @@ export function waitsUnchanged(
     before: WaitReading | undefined = waitReadingOf(state, pid)
 ): boolean {
     if (!before) return false;
+    const settled = resolvedProbe(state, pid, move, weights);
+    if (!settled) return false;
+    const after = waitReadingOf(settled, pid);
+    if (!after) return false;
+    if (after.opponent !== before.opponent) return false;
+    if (after.pool > before.pool) return false;
+    const opened = resolutionLoses(settled, pid, weights)
+        ? []
+        : after.sorceryCasts.filter((id) => !before.sorceryCasts.includes(id));
+    if (opened.some((id) => knownTo(state, pid, id))) return false;
+    const drawn = drawnBy(state, settled, pid);
+    const chosen = chosenFromLibrary(
+        state,
+        pid,
+        move,
+        weights,
+        opened.filter((id) => !drawn.includes(id))
+    );
+    if (chosen.length > 0) return false;
+    return !attacksBeforeTheWait(state, pid) || after.roster === before.roster;
+}
+
+/** `move` applied to a clone of `state` and its resolution read through the
+ *  rollout policy's one-resolution probe, or `undefined` when it cannot be
+ *  simulated. */
+function resolvedProbe(
+    state: GameState,
+    pid: string,
+    move: Move,
+    weights: EvalWeights
+): GameState | undefined {
     const probe = cloneGameState(state);
-    let settled: GameState;
     try {
         applyMoveInSearch(probe, pid, move);
-        settled = policyProbeState(
+        return policyProbeState(
             probe,
             move,
             weights,
@@ -9438,17 +9470,55 @@ export function waitsUnchanged(
             answeredStackItemId(state, pid, move)
         );
     } catch {
-        return false;
+        return undefined;
     }
-    const after = waitReadingOf(settled, pid);
-    if (!after) return false;
-    if (after.opponent !== before.opponent) return false;
-    if (after.pool > before.pool) return false;
-    const opened = after.sorceryCasts.filter(
-        (id) => !before.sorceryCasts.includes(id) && knownTo(state, pid, id)
-    );
-    if (opened.length > 0) return false;
-    return !attacksBeforeTheWait(state, pid) || after.roster === before.roster;
+}
+
+/** Whether the resolution leaves `pid` with a lost game — ended, or read as
+ *  a loss by the evaluation (a delayed trigger, CR 603.7a, whose effect
+ *  makes it lose the game, CR 104.3e, with a cost it cannot pay). A cast it
+ *  opens is then worth nothing, so it is no reason to act now rather than
+ *  wait. */
+function resolutionLoses(
+    settled: GameState,
+    pid: string,
+    weights: EvalWeights
+): boolean {
+    if (settled.gameOver) return settled.gameOver.winnerId !== pid;
+    return evaluate(settled, pid, weights) <= -terminalMagnitude(weights);
+}
+
+/** The cards `pid` drew between `before` and `after`: its draw tally
+ *  (`drawnThisTurn`) grows by each draw, in order (CR 121.1). */
+function drawnBy(before: GameState, after: GameState, pid: string): string[] {
+    const was = before.players.find((p) => p.id === pid)?.drawnThisTurn ?? [];
+    const now = after.players.find((p) => p.id === pid)?.drawnThisTurn ?? [];
+    return now.slice(was.length);
+}
+
+/** Of `opened` — cards the resolution made castable that sat in a hidden zone
+ *  before it, none of them drawn — the ones the mover CHOSE: the same
+ *  resolution on the mover's library in reverse order opens them too. A
+ *  search finds a card by what it is (CR 701.23a), so its pick does not
+ *  depend on the order; a look at the top cards does, and a reversed library
+ *  changes what it sees. The mover's library order is hidden from it, so only
+ *  the order-free outcome is information the real root may decide on. */
+function chosenFromLibrary(
+    state: GameState,
+    pid: string,
+    move: Move,
+    weights: EvalWeights,
+    opened: string[]
+): string[] {
+    if (opened.length === 0) return [];
+    const reversed = cloneGameState(state);
+    const me = reversed.players.find((p) => p.id === pid);
+    if (!me) return [];
+    me.library = [...me.library].reverse();
+    const settled = resolvedProbe(reversed, pid, move, weights);
+    if (!settled) return [];
+    const again = sorceryTimedCasts(settled, pid);
+    return opened.filter((id) => again.includes(id));
 }
 
 /** The evaluation terms an activation's own PAYMENT moves: the mana it taps

@@ -6,6 +6,28 @@
 
 import type { BladeLine } from "./types";
 
+/** The Bot's own decklist in the two Amulet Titan Lines, every card the spec
+ *  gives "me" in any zone: the production client rebuilds the Bot's library
+ *  from it (`stateAdapter.ts`), so the search knows what a tutor can find. */
+const AMULET_TITAN_DECK: string[] = [
+    ...Array<string>(4).fill("Amulet of Vigor"),
+    "Otawara, Soaring City",
+    "Simic Growth Chamber",
+    ...Array<string>(6).fill("Forest"),
+    "Tolaria West",
+    "Tolaria West",
+    "Summoner's Pact",
+    "Primeval Titan",
+    "Hanweir Battlements",
+    "Gruul Turf",
+    "Mirrorpool",
+    ...Array<string>(3).fill("Scapeshift"),
+    ...Array<string>(4).fill("Spelunking"),
+    ...Array<string>(3).fill("Green Sun's Zenith"),
+    "Explore",
+    ...Array<string>(3).fill("Malevolent Rumble"),
+];
+
 export const BLADE_LINES: BladeLine[] = [
     {
         label: "line: hold the pump through the upkeep, answer the Shock with it, then let the stack resolve",
@@ -117,6 +139,7 @@ export const BLADE_LINES: BladeLine[] = [
         },
 
         bot: "me",
+        deckKnowledge: [{ seat: "me", cards: AMULET_TITAN_DECK }],
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
         tier: "must",
@@ -157,7 +180,12 @@ export const BLADE_LINES: BladeLine[] = [
                     },
                 ],
             },
-            { expect: [{ kind: "resolution-choice", cards: ["Forest"] }] },
+            {
+                expect: [
+                    { kind: "resolution-choice", cards: ["Forest"] },
+                    { kind: "pass" },
+                ],
+            },
             {
                 expect: [
                     {
@@ -165,6 +193,7 @@ export const BLADE_LINES: BladeLine[] = [
                         card: "Hanweir Battlements",
                         target: "Primeval Titan",
                     },
+                    { kind: "resolution-choice", cards: ["Forest"] },
                 ],
             },
             { expect: [{ kind: "pass" }] },
@@ -181,7 +210,7 @@ export const BLADE_LINES: BladeLine[] = [
                 ],
             },
         ],
-        note: "Twenty Bot decisions inside one turn, on the Mono-Green Amulet Titan list (`data/modern-metagame-decks.json`). Exactly nine mana stands: Otawara and Simic Growth Chamber pay the transmute's {1}{U}{U} (CR 702.53a), six Forests pay Primeval Titan. The haste {R} comes from the Gruul Turf the Titan fetches, which Amulet of Vigor untaps, so the Line needs no tenth mana and its one-short sibling is short of the Titan itself. Turf returns a tapped Forest, Hanweir Battlements gives the Titan haste (CR 702.10b), it attacks and fetches Mirrorpool and the second Tolaria West. Decision 12 accepts either order, the bounce first or the haste first. The library holds no basic land, so the greedy pick generator can offer Turf with Battlements, and 23 cards, so it stays above the evaluator's decking horizon after six leave it.",
+        note: "Twenty Bot decisions inside one turn, on the Mono-Green Amulet Titan list (`data/modern-metagame-decks.json`). Exactly nine mana stands: Otawara and Simic Growth Chamber pay the transmute's {1}{U}{U} (CR 702.53a), six Forests pay Primeval Titan. The haste {R} comes from the Gruul Turf the Titan fetches, which Amulet of Vigor untaps, so the Line needs no tenth mana and its one-short sibling is short of the Titan itself. Turf returns a tapped Forest, Hanweir Battlements gives the Titan haste (CR 702.10b), it attacks and fetches Mirrorpool and the second Tolaria West. Decisions 12 to 14 accept either order, each as long as the other: the bounce first (pass, return a Forest, activate the haste) or the haste first (activate it, pass so it resolves, return a Forest); in each order the other's move is not legal at that decision. The Bot's own decklist is declared, as the production client knows it, so the search reads what the transmute and the Pact can find. The library holds no basic land, so the greedy pick generator can offer Turf with Battlements, and 23 cards, so it stays above the evaluator's decking horizon after six leave it.",
     },
     {
         label: "line: Amulet Titan one mana short \u2014 Tolaria West already transmuted, hold Summoner's Pact",
@@ -252,11 +281,12 @@ export const BLADE_LINES: BladeLine[] = [
             },
         ],
         bot: "me",
+        deckKnowledge: [{ seat: "me", cards: AMULET_TITAN_DECK }],
         budget: { iterations: 400 },
         seeds: [0xb1ade, 1, 2],
         tier: "must",
         steps: [{ expect: [{ kind: "pass" }] }],
-        note: "Not yet evidence that the Bot counts the mana: it also holds the Pact at decision 3 of the full Line, where casting it is right. The Minimal Pair on mana of the Amulet Titan Line: the same board with five Forests, the transmute and the Pact pick replayed in setup. Eight mana less the transmute's three leaves five, one short of Primeval Titan, so casting Summoner's Pact now only puts its {2}{G}{G} upkeep on next turn's mana and pushes the Titan a turn later; the Pact is an instant, held for the turn it can be followed. The transmute is right at both counts (the mana has no other use and the Pact waits in hand), so the pair is drawn at the Pact, where the Line commits.",
+        note: "The Minimal Pair on mana of the Amulet Titan Line: the same board with five Forests, the transmute and the Pact pick replayed in setup. Eight mana less the transmute's three leaves five, one short of Primeval Titan, so casting Summoner's Pact now only puts its {2}{G}{G} upkeep on next turn's mana and pushes the Titan a turn later; the Pact is an instant, held for the turn it can be followed. The transmute is right at both counts (the mana has no other use and the Pact waits in hand), so the pair is drawn at the Pact, where the Line commits.",
     },
     {
         label: "line: Tron over two turns \u2014 Expedition Map for Urza's Tower now, Sylvan Scrying for Urza's Mine next turn",
