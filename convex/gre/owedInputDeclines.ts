@@ -54,9 +54,14 @@ import { resolveTopOfStack, type GameState } from "./state";
 /** Why a decline core changed nothing. `not-priority-holder` — a pass from a
  *  player who does not hold priority (ADR 0047 "waiting for another player"):
  *  a harmless misclick for a human, a stale request for a scheduler.
+ *  `game-over` — a pass that reached the server after the game ended (a
+ *  Concede while the Bot was acting): nothing is left to pass.
  *  `already-confirmed` — a second confirmation of an attack declaration that
  *  is already locked in (a double-press, `gre/attackDeclaration.ts`). */
-export type DeclineNoOpReason = "not-priority-holder" | "already-confirmed";
+export type DeclineNoOpReason =
+    | "not-priority-holder"
+    | "game-over"
+    | "already-confirmed";
 
 /** What a decline core did: `changed` when it advanced the state, else the
  *  reason it was a no-op. An illegal decline throws instead. */
@@ -67,13 +72,14 @@ export type DeclineOutcome =
 /** Pass priority (CR 117.3d / 117.4). Both players passing in succession
  *  resolves the top of the stack, or — with an empty stack — ends the step
  *  (CR 500.2). A pass from a player who does not hold priority is a no-op
- *  reported as `not-priority-holder`, checked BEFORE `assertExpectedInput`,
- *  whose wrong-player throw would otherwise shadow it. */
+ *  reported as `not-priority-holder`, and one on a finished game is a no-op
+ *  reported as `game-over`: both checked BEFORE `assertExpectedInput`, whose
+ *  throws would otherwise shadow them. */
 export function passPriorityOnState(
     state: GameState,
     playerId: string
 ): DeclineOutcome {
-    assertGameNotOver(state);
+    if (state.gameOver) return { changed: false, reason: "game-over" };
 
     if (state.priorityPlayerId !== playerId) {
         return { changed: false, reason: "not-priority-holder" };
