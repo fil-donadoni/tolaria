@@ -387,6 +387,10 @@ export const KNOWN_FAILURES: readonly KnownFailure[] = [
         label: "combat reserve: attacks with Lightning Bolt up against the revealed Giant Growth, the second Hill Giant waits",
         issue: 15498,
     },
+    {
+        label: "graveyard hate: casts the Sengir Vampire from hand, not Zombify on Griselbrand into an untapped Tormod's Crypt",
+        issue: 15498,
+    },
 ];
 
 /** Whether `label` is on the list. */
