@@ -206,9 +206,10 @@ import { placePriorityAfterStackPush } from "./stackPushPriority";
 import type { ManaRestriction, RestrictionSubject } from "./types";
 import { ConvexError } from "convex/values";
 
-/** Guard: reject actions on a finished game. */
+/** Guard: reject actions on a finished game. A `ConvexError`, so the reason
+ *  survives a production deployment: an action can always race the game's end. */
 export function assertGameNotOver(state: GameState) {
-    if (state.gameOver) throw new Error("Game is over");
+    if (state.gameOver) throw new ConvexError("Game is over");
 }
 
 /** Guard: reject actions while the engine is suspended awaiting
