@@ -416,6 +416,24 @@ const ZONES_AND_IDENTITIES: ScenarioSpec = {
             owner: "opp",
             overlays: { abilityLosses: [{}, { source: onMine(BEARS) }] },
         },
+        {
+            name: "Llanowar Elves",
+            owner: "me",
+            overlays: {
+                abilityGrants: [
+                    {
+                        kind: "activated",
+                        card: "Urza's Saga",
+                        abilityId: "urzas-saga-construct",
+                    },
+                    {
+                        kind: "triggered",
+                        card: "Energy Flux",
+                        abilityId: "energy-flux-upkeep",
+                    },
+                ],
+            },
+        },
         { name: "Taiga", owner: "opp" },
         {
             name: GIANT,
