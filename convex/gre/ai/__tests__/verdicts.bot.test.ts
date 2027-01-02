@@ -22,6 +22,7 @@ import {
     verdictFromScenario,
     verdictsFromRegistry,
     withWeight,
+    weightValue,
     type Verdict,
     testPositionKeysOf,
 } from "../verdicts";
@@ -442,17 +443,36 @@ describe("the violation / contradiction report", () => {
 
     it("classifies each verdict by whether the evaluation already orders it", () => {
         const [a, b] = contradictoryPair();
-        const report = collectVerdictReport([a, b], {
-            testPositions: new Set(),
-        });
-        const rows = Object.fromEntries(
-            report.rows.map((r) => [r.verdictId, r])
+        // The pass-vs-cast margin on this board sits within a point of zero
+        // under the fitted vector, so a refit flips which side it takes
+        // (issue #15603). Steer the one fittable weight with the largest
+        // basis on this pair to a fixed margin each way instead: the report
+        // must then follow the evaluation's order in both directions.
+        const [pair] = evalPairsOf(a).pairs;
+        const steer = FITTABLE_WEIGHT_KEYS.reduce((best, k) =>
+            Math.abs(pair.basis[k]) > Math.abs(pair.basis[best]) ? k : best
         );
-        // Under today's weights the 1-ply evaluation still prefers passing on
-        // this board — the exact before-state `docs/research/greedy-vs-search.md`
-        // measured, and the reason the entry needs the search.
-        expect(rows["authored:passing-is-right"].ok).toBe(true);
-        expect(rows["authored:casting-is-right"].ok).toBe(false);
-        expect(rows["authored:casting-is-right"].violated).toBe(1);
+        const at = (margin: number) =>
+            withWeight(
+                DEFAULT_EVAL_WEIGHTS,
+                steer,
+                weightValue(DEFAULT_EVAL_WEIGHTS, steer) +
+                    (margin - pair.delta) / pair.basis[steer]
+            );
+        const rowsAt = (margin: number) =>
+            Object.fromEntries(
+                collectVerdictReport([a, b], {
+                    weights: at(margin),
+                    testPositions: new Set(),
+                }).rows.map((r) => [r.verdictId, r])
+            );
+        const passing = rowsAt(5);
+        expect(passing["authored:passing-is-right"].ok).toBe(true);
+        expect(passing["authored:casting-is-right"].ok).toBe(false);
+        expect(passing["authored:casting-is-right"].violated).toBe(1);
+        const casting = rowsAt(-5);
+        expect(casting["authored:passing-is-right"].ok).toBe(false);
+        expect(casting["authored:passing-is-right"].violated).toBe(1);
+        expect(casting["authored:casting-is-right"].ok).toBe(true);
     });
 });
