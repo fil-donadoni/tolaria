@@ -44,6 +44,7 @@ const IN_REPO_SKILLS = [
     "profile-census",
     "afk",
     "count-issues",
+    "sentry",
 ];
 
 function isTracked(relPath: string): boolean {

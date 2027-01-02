@@ -19,6 +19,10 @@
 # it settles the deploy of the release branch's tip and checks the app (a
 # retry after a red deploy).
 #
+# `pick` ships ONE base commit alone (issue #15700): cherry-picked onto the
+# release branch, type-checked, and pushed atomically with the base branch's
+# reconciling merge commit. It pushes only with `dry_run` off.
+#
 # A dispatch needs this file on the default branch; the base tip is named by
 # the script, not by GITHUB_SHA.
 name: release
@@ -34,6 +38,10 @@ on:
                 description: "Push nothing: wait for (or redeploy) the release branch's Vercel deploy, then check the app (needs dry_run off)"
                 type: boolean
                 default: false
+            pick:
+                description: "Ship only this base commit (sha), not the whole base"
+                type: string
+                default: ""
 
 permissions:
     contents: read
@@ -54,6 +62,12 @@ jobs:
                   fetch-depth: 0
                   token: ${{ secrets.STAGING_PUSH_TOKEN || github.token }}
             - uses: ./.github/actions/job-setup
+            - name: Commit identity (a pick writes two commits)
+              if: ${{ inputs.pick != '' }}
+              shell: bash
+              run: |
+                  git config --global user.name "tolaria-pipeline"
+                  git config --global user.email "tolaria-pipeline@users.noreply.github.com"
             - name: Release
               shell: bash
               env:
@@ -64,8 +78,10 @@ jobs:
                   VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
                   DRY_RUN: ${{ inputs.dry_run }}
                   DEPLOY_ONLY: ${{ inputs.deploy_only }}
+                  PICK: ${{ inputs.pick }}
               run: |
                   args=()
                   [ "$DRY_RUN" != "true" ] || args+=(--dry-run)
                   [ "$DEPLOY_ONLY" != "true" ] || args+=(--deploy-only)
+                  [ -z "$PICK" ] || args+=(--pick "$PICK")
                   bun run release "${args[@]}"

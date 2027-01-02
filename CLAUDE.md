@@ -101,7 +101,7 @@ command as an array, `CMD=(tool --a 1)` + `"${CMD[@]}"`.
 Intake converges on `/grill` → `/to-prd` → `/to-tickets` → issues labelled
 `ready-for-agent`; `/next-ticket` drains that queue, one issue per session
 (ADR 0110). Only the owner starts `/next-ticket`, `/new-set` (set rollout),
-`/audit-tracker` (stale roll-up), `/profile-census` and `/retro`: suggest them.
+`/audit-tracker` (stale roll-up), `/profile-census`, `/retro` and `/sentry`: suggest them.
 
 Workflow skills are versioned in `.claude/skills/`, never at user level. A rule
 that can be checked by a script belongs in a gated script, not in prose.

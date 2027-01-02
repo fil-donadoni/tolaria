@@ -23,13 +23,21 @@
 //   bun run release                # push, wait for the deploy, check the app
 //   bun run release --dry-run      # say what would move, push nothing
 //   bun run release --deploy-only  # no push: settle the deploy of origin/<release> and check
+//   bun run release --pick <sha>   # ship ONE base commit alone (scripts/lib/release-pick.ts)
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BASE_BRANCH, ORIGIN_BASE, RELEASE_BRANCH } from "./lib/branches";
+import {
+    BASE_BRANCH,
+    BRANCHES,
+    ORIGIN_BASE,
+    RELEASE_BRANCH,
+} from "./lib/branches";
+import { PRODUCT_TSCONFIGS } from "./lib/gate-plan";
 import { gh } from "./lib/gh";
+import { PickRefusal, releasePick } from "./lib/release-pick";
 import {
     readCommitStatuses,
     settleDeploy,
@@ -54,6 +62,8 @@ export const APP_MOUNT_MARKER = 'id="root"';
 export interface ReleaseArgs {
     dryRun: boolean;
     deployOnly: boolean;
+    /** The one base commit to ship alone; absent = the whole base. */
+    pick?: string;
 }
 
 /** The flags, pure. An unknown flag is an error: a typo must not push. */
@@ -61,14 +71,22 @@ export function parseReleaseArgs(
     argv: readonly string[]
 ): ReleaseArgs | { error: string } {
     const known = new Set(["--dry-run", "--deploy-only"]);
-    const unknown = argv.find((a) => !known.has(a));
+    const at = argv.indexOf("--pick");
+    const pick = at === -1 ? undefined : argv[at + 1];
+    if (at !== -1 && !/^[0-9a-f]{7,40}$/.test(pick ?? ""))
+        return { error: "--pick needs the sha of a commit on the base" };
+    if (at !== -1 && argv.includes("--deploy-only"))
+        return { error: "--pick pushes, --deploy-only pushes nothing" };
+    const flags = at === -1 ? argv : argv.toSpliced(at, 2);
+    const unknown = flags.find((a) => !known.has(a));
     if (unknown !== undefined)
         return {
-            error: `unknown argument ${JSON.stringify(unknown)} (usage: release [--dry-run] [--deploy-only])`,
+            error: `unknown argument ${JSON.stringify(unknown)} (usage: release [--dry-run] [--deploy-only | --pick <sha>])`,
         };
     return {
         dryRun: argv.includes("--dry-run"),
         deployOnly: argv.includes("--deploy-only"),
+        ...(pick === undefined ? {} : { pick }),
     };
 }
 
@@ -141,7 +159,7 @@ export function releaseIssueTitle(sha: string): string {
 /** The issue body: the sha, what failed, and that nothing was rolled back. */
 export function releaseIssueBody(sha: string, reason: string): string {
     return [
-        `The release of \`${sha}\` (\`${RELEASE_BRANCH}\` fast-forwarded from \`${BASE_BRANCH}\`) failed after the push.`,
+        `The release of \`${sha}\` (\`${RELEASE_BRANCH}\`, from \`${BASE_BRANCH}\`) failed after the push.`,
         "",
         `**What failed:** ${reason}`,
         "",
@@ -212,6 +230,24 @@ function git(args: string[], cwd: string): string {
     return r.stdout.trim();
 }
 
+/**
+ * The type check of a picked tree: no gate saw the fix without the commits it
+ * landed on top of. The gate's own product projects: a test file may be red on
+ * the release branch already, and it does not ship. Null = it compiles.
+ */
+function typecheckPick(dir: string): string | null {
+    const steps = [
+        ["bun", "run", "worktree:init"],
+        ["bun", "run", "tsc", "-b", ...PRODUCT_TSCONFIGS],
+    ];
+    for (const [cmd, ...args] of steps) {
+        const r = spawnSync(cmd, args, { cwd: dir, stdio: "inherit" });
+        if (r.status !== 0)
+            return `\`${[cmd, ...args].join(" ")}\` failed on it`;
+    }
+    return null;
+}
+
 /** Waits until production serves `sha`; null = it does, else why not. */
 async function awaitDeploy(sha: string): Promise<string | null> {
     const outcome = await settleDeploy(sha, {
@@ -256,7 +292,7 @@ async function main(): Promise<void> {
     git(["fetch", "origin", BASE_BRANCH, RELEASE_BRANCH, "-q"], cwd);
     const releaseTip = git(["rev-parse", `origin/${RELEASE_BRANCH}`], cwd);
     const baseTip = git(["rev-parse", ORIGIN_BASE], cwd);
-    const sha = args.deployOnly ? releaseTip : baseTip;
+    let sha = args.deployOnly ? releaseTip : baseTip;
     const ahead = git(
         ["rev-list", "--count", `origin/${RELEASE_BRANCH}..${ORIGIN_BASE}`],
         cwd
@@ -264,7 +300,29 @@ async function main(): Promise<void> {
     console.log(
         `release: ${ORIGIN_BASE} @ ${baseTip.slice(0, 8)} is ${ahead} commit(s) ahead of origin/${RELEASE_BRANCH} @ ${releaseTip.slice(0, 8)}`
     );
-    if (args.dryRun) {
+    if (args.pick !== undefined) {
+        try {
+            sha = releasePick({
+                cwd,
+                ref: args.pick,
+                branches: BRANCHES,
+                dryRun: args.dryRun,
+                check: typecheckPick,
+                log: (line) =>
+                    console.log(
+                        `release: ${args.dryRun ? "--dry-run — " : ""}${line}`
+                    ),
+            });
+        } catch (err) {
+            console.error(
+                err instanceof PickRefusal
+                    ? `release: nothing pushed — ${err.message}`
+                    : `release: the pick failed, read both branches before a retry — ${(err as Error).message}`
+            );
+            process.exit(1);
+        }
+        if (args.dryRun) return;
+    } else if (args.dryRun) {
         console.log(
             args.deployOnly || sha === releaseTip
                 ? `release: --dry-run — nothing to push; would settle the deploy of ${releaseTip.slice(0, 8)} and check the app`
@@ -273,7 +331,7 @@ async function main(): Promise<void> {
         return;
     }
 
-    if (!args.deployOnly && sha !== releaseTip) {
+    if (args.pick === undefined && !args.deployOnly && sha !== releaseTip) {
         git(releasePushArgs(sha, RELEASE_BRANCH), cwd);
         console.log(
             `release: ${RELEASE_BRANCH} → ${sha.slice(0, 8)} (fast-forward)`
