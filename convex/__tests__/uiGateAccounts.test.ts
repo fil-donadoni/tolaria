@@ -87,6 +87,30 @@ function seededDeployment(): Record<string, InMemoryRow[]> {
                 nickname: "dev",
             },
         ],
+        // The admin Users page's rows (issue #15571). The real account met the
+        // lane one: its record stays and loses the reference.
+        userActivity: [
+            { _id: "activitylane", userId: LANE, decks: 1, matchDays: [] },
+            { _id: "activityother", userId: OTHER, decks: 1, matchDays: [] },
+        ],
+        userDays: [
+            { _id: "daylane", userId: LANE, day: 1, hours: 1 },
+            { _id: "dayother", userId: OTHER, day: 1, hours: 1 },
+        ],
+        matchRecords: [
+            {
+                _id: "recordlane",
+                userId: LANE,
+                matchId: "matchpast",
+                opponentId: OTHER,
+            },
+            {
+                _id: "recordother",
+                userId: OTHER,
+                matchId: "matchpast",
+                opponentId: LANE,
+            },
+        ],
         userDecks: [
             { _id: "decklane", userId: LANE, name: "Autosaved" },
             { _id: "deckother", userId: OTHER, name: "Keep" },
@@ -318,6 +342,14 @@ describe("destroyLaneAccount (issue #3626)", () => {
         expect(db.tables.debugScenarios.map((r) => r._id)).toEqual([
             "scenarioshared",
         ]);
+        expect(db.tables.userActivity.map((r) => r._id)).toEqual([
+            "activityother",
+        ]);
+        expect(db.tables.userDays.map((r) => r._id)).toEqual(["dayother"]);
+        expect(db.tables.matchRecords.map((r) => r._id)).toEqual([
+            "recordother",
+        ]);
+        expect(db.tables.matchRecords[0]!.opponentId).toBeUndefined();
         expect(db.tables.authRateLimits.map((r) => r._id)).toEqual([
             "rateother",
         ]);

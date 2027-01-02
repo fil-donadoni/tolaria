@@ -165,6 +165,8 @@ describe("a drawn Limited pairing lands in the standings (issue #3336 review)", 
                 limitedEvents: [
                     {
                         _id: "event1",
+                        type: "sealed",
+                        packSlots: ["lea"],
                         status: "playing",
                         currentRound: 1,
                         seats: [],

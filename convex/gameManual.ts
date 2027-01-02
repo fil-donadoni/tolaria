@@ -2,6 +2,7 @@ import { ConvexError, v, type GenericId } from "convex/values";
 import { mutation, type MutationCtx } from "./_generated/server";
 import { getCurrentUser } from "./auth";
 import { gameBelongsToUser } from "./gameLifecycle";
+import { recordFinishedMatch } from "./userActivityStore";
 import {
     buildNextGameSeats,
     findActiveMatchForUser,
@@ -758,6 +759,11 @@ export const manualConcedeMatch = mutation({
         });
 
         await ctx.db.patch(game.matchId, { ...patch, updatedAt: now });
+        await recordFinishedMatch(
+            ctx,
+            { ...match, ...patch },
+            { ending: "conceded", tabletop: true, now }
+        );
 
         // Clean up manualStates — the game is over, and the log is the only
         // artefact worth keeping (ADR 0080 S12 open decision).

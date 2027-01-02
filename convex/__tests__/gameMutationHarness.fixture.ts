@@ -156,6 +156,10 @@ export function makeMutationCtx(
     const ctx = {
         auth: authAs(userId),
         db: {
+            // Real Convex checks the id's table; here an id is valid for a
+            // table when that table holds a row with it.
+            normalizeId: (table: string, id: string) =>
+                docs.get(id)?.__table === table ? id : null,
             get: async (id: string) => {
                 gets.push(id);
                 return docs.get(id) ?? null;

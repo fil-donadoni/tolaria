@@ -74,6 +74,8 @@ function makeCtx(userId: string, seeds: Row[]): Stub {
         },
         db: {
             get: async (id: string) => docs.get(id) ?? null,
+            normalizeId: (table: string, id: string) =>
+                tableRows(table).some((d) => d._id === id) ? id : null,
             insert: async (table: string, doc: Row) => {
                 const id = `${table}-${++counter}`;
                 docs.set(id, { ...doc, _id: id, __table: table });
@@ -1057,8 +1059,20 @@ describe("recording the result — the full path to the standings (issue #1645)"
             bestOf: 1,
             status: "playing",
             players: [
-                { id: "alice", name: "Alice", bgColor: "#1", score: 0 },
-                { id: "bob", name: "Bob", bgColor: "#2", score: 0 },
+                {
+                    id: "alice",
+                    name: "Alice",
+                    bgColor: "#1",
+                    score: 0,
+                    deck: { id: "a", name: "A", format: "limited" },
+                },
+                {
+                    id: "bob",
+                    name: "Bob",
+                    bgColor: "#2",
+                    score: 0,
+                    deck: { id: "b", name: "B", format: "limited" },
+                },
             ],
             currentGameNumber: 1,
             limitedEventId: "event-n",

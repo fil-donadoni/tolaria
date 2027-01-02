@@ -236,6 +236,11 @@ export const SHELL_ROUTE_RULES: readonly ShellRouteRule[] = [
         why: "Admin page — the card-profile editor, reached and left through the admin nav.",
     },
     {
+        pattern: "/admin/users",
+        mode: "browse",
+        why: "Admin page — every account with its activity, reached and left through the admin nav.",
+    },
+    {
         pattern: "/admin/testers",
         mode: "browse",
         why: "Admin page — the tester roster, reached and left through the admin nav.",
