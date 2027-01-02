@@ -13439,7 +13439,8 @@ export const passPriority = mutation({
         // A pass issued while this player does not hold priority is a
         // harmless misclick — the player mashed Space/Pass while the
         // opponent was acting (ADR 0047 "waiting for another player").
-        // Silent no-op instead of a server error surfaced to the console.
+        // So is one that lands after the game ended. Silent no-op instead of
+        // a server error surfaced to the console.
         if (!outcome.changed) return;
 
         const nextSeq = gameState.seq + 1;
