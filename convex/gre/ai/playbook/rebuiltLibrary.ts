@@ -26,7 +26,6 @@ import { isSpellStackItem } from "../../constants";
 import { knowledgeFor, type DeckKnowledgeBySeat } from "../../deckKnowledge";
 import type { CardInstanceState, GameState, PlayerState } from "../../state";
 import { buildPositionFromSpec } from "../blade/build";
-import { seatPlayerId } from "../blade/matcher";
 import type { BladeSetupStep } from "../blade/types";
 import {
     makeLibraryPlaceholders,
@@ -74,26 +73,21 @@ export function withRebuiltLibraries(
  *  READER of the board (the Judge's text), so the cards keep their instances
  *  and only filler is taken out or added, in the middle of the pile: a card the
  *  position places, or an open look at either end, keeps its depth. Unchanged
- *  where the position states the size (`libraryCount`) or names the whole
- *  library (`namedLibrary`), and for a seat with no list. Pure. */
+ *  where the position states the size (`libraryCount`), for a library it names
+ *  whole (`namedLibrary`, which holds no filler), and for a seat with no list.
+ *  Pure. */
 export function withCountedLibraries(
     state: GameState,
     position: { spec: ScenarioSpec; setup?: BladeSetupStep[] },
     decklists: readonly { playerId: string; cards: readonly string[] }[]
 ): GameState {
-    const { spec } = position;
-    if (spec.libraryCount !== undefined || decklists.length === 0) return state;
-    const named = new Set(
-        (["me", "opp"] as const)
-            .filter((seat) => spec.namedLibrary?.[seat])
-            .map((seat) => seatPlayerId(state, seat))
-    );
+    if (position.spec.libraryCount !== undefined) return state;
     const filler = fillerIds(position);
     return {
         ...state,
         players: state.players.map((p) => {
             const list = decklists.find((d) => d.playerId === p.id);
-            if (!list || named.has(p.id)) return p;
+            if (!list) return p;
             const count = cardsLeftOf(state, p, list.cards.length);
             return { ...p, library: resizedLibrary(p.library, filler, count) };
         }),
