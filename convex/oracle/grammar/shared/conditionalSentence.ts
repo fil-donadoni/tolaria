@@ -335,7 +335,7 @@ export function eachPlayerWhoSentenceRule(
             const read = gatedBody(
                 group === "player"
                     ? { kind: "player-who", state }
-                    : { kind: "opponent-who", state },
+                    : { kind: "opponent-who", state, subject: true },
                 body,
                 inner,
                 span,

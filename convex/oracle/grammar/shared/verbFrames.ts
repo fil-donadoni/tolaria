@@ -1853,7 +1853,14 @@ export type GateConditionIR =
       } & GraveyardKindIR)
     /** CR 102.2 + CR 608.2h — "<effect> for each opponent who <state>", with
      *  the one opponent of a two-player game. */
-    | { readonly kind: "opponent-who"; readonly state: PlayerStateIR }
+    | {
+          readonly kind: "opponent-who";
+          readonly state: PlayerStateIR;
+          /** "Each opponent who <state> <verb>": the clause narrows the
+           *  sentence's subject, so only that opponent's own actions are
+           *  gated. Absent on the trailing "<effect> for each opponent who". */
+          readonly subject?: true;
+      }
     /** CR 608.2c — "Each player who <state> <verb>": the instruction every
      *  player performs, each of them only when their own state holds as the
      *  ability resolves. */

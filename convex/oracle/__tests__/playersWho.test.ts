@@ -392,6 +392,22 @@ describe("each player / opponent who <state> — refusals (fail-closed)", () => 
         refused(testSorcery("For each opponent who can't, you draw a card."));
     });
 
+    it('"who can\'t" behind a discard of more than one card: one card discarded is not "can\'t" (CR 609.3)', () => {
+        refused(
+            testSorcery(
+                "Each opponent discards two cards. For each opponent who can't, you draw a card."
+            )
+        );
+    });
+
+    it("an opponent's state gates no clause about another player", () => {
+        refused(
+            testSorcery(
+                "Each opponent who has three or more poison counters loses 3 life and you gain 3 life."
+            )
+        );
+    });
+
     it('"If they can\'t" is another frame, not read here', () => {
         refused(
             testSorcery(
@@ -416,7 +432,7 @@ describe("each player / opponent who <state> — refusals (fail-closed)", () => 
         );
     });
 
-    it("poison counters under an amount the player ladder does not spell", () => {
+    it("a poison-counter state with words the form does not print", () => {
         refused(
             testSorcery(
                 "Each opponent who has three or more poison counters on them loses 3 life."

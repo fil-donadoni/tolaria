@@ -9723,6 +9723,17 @@ function lowerFrameChain(
                     gatedSite(frame, predicate.value, site)
                 );
                 if (!inner.ok) return inner;
+                // CR 608.2c — "Each opponent who <state> <verb>": the clause
+                // narrows its subject only, so the gated ops are that
+                // opponent's own.
+                if (
+                    frame.condition.kind === "opponent-who" &&
+                    frame.condition.subject === true &&
+                    !inner.value.every((op) => actsOnOpponent(op, inner.value))
+                )
+                    return unlowerable(
+                        '"Each opponent who <state>" gates an instruction about someone else too (CR 608.2c)'
+                    );
                 if (
                     pronounBehind(frame.condition) &&
                     !inner.value.every(handlesOnlyTheSource)
@@ -14297,20 +14308,35 @@ function lowerPlayerWho(
 }
 
 /**
+ * Whether `op` is the one opponent's own action: it names them as its player
+ * or token controller, or sacrifices what a `choice` of theirs in `ops` bound.
+ */
+function actsOnOpponent(op: EffectOp, ops: readonly EffectOp[]): boolean {
+    if ((op as { player?: unknown }).player === "opponent") return true;
+    if (op.op === "createToken") return op.controller === "opponent";
+    if (op.op === "sacrifice" && "permanents" in op) {
+        const ref = (op.permanents as { ref?: unknown }).ref;
+        return ops.some(
+            (other) =>
+                other.op === "choice" &&
+                other.bind === ref &&
+                other.player === "opponent"
+        );
+    }
+    return false;
+}
+
+/**
  * CR 101.3 + CR 701.9b — the pick an instruction of the one opponent left: a
- * `choice` of a fixed count that opponent makes, and the discard or sacrifice
- * of exactly what it bound. An empty pick is an opponent who could not carry
- * the instruction out. `null` when the ops end in anything else.
+ * `choice` of exactly one object that opponent makes, and the discard or
+ * sacrifice of what it bound. An empty pick is an opponent who could not carry
+ * the instruction out; a larger count is not read, since an opponent who did
+ * part of it (CR 609.3) is neither. `null` when the ops end in anything else.
  */
 function opponentPickEvidence(ops: readonly EffectOp[]): string | null {
     const pick = ops[ops.length - 2];
     const act = ops[ops.length - 1];
-    if (
-        pick?.op !== "choice" ||
-        pick.player !== "opponent" ||
-        typeof pick.count !== "number" ||
-        pick.count < 1
-    )
+    if (pick?.op !== "choice" || pick.player !== "opponent" || pick.count !== 1)
         return null;
     if (act?.op === "discard")
         return act.player === "opponent" && act.cards?.ref === pick.bind
