@@ -15,6 +15,11 @@
         "reason": "Pins that the mutation's entry point equals the pure activation function (drift guard)."
     },
     {
+        "file": "convex/__tests__/adminUsers.test.ts",
+        "test": "who may read it > covers every query of the module",
+        "reason": "Census floor for the it.each beside it: guards the query list from emptying out and silently vacating the admin-only check."
+    },
+    {
         "file": "convex/__tests__/debugSetupScenarioArgsLockStep.test.ts",
         "test": "debugSetupScenario args validator declares `life` (issue #2147, sixth site) > carries the same optional field names as scenarioSpecValidator, minus gameId (drift guard)",
         "reason": "Drift guard: args validator keys must match scenarioSpecValidator keys minus gameId."
