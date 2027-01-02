@@ -766,6 +766,11 @@ export const CARD_STATE_DISPOSITIONS: Readonly<
     // board's others is `ScenarioCard.timestamps`, written where the rebuild
     // would mint another order (`gre/scenarioTimestamps.ts`).
     staticSeq: LOWERED,
+    // CR 611.2a / 611.3a — an `auraId` row is re-derived from its source on
+    // the battlefield; a row with neither `auraId` nor `duration` was written
+    // by a resolving ability and is `ScenarioCard.overlays.abilityGrants`
+    // (`lowerAbilityGrants`, refused by name when it cannot be said); a
+    // `duration` row is reported dropped (`reportTemporaryGrantResidue`).
     grantedActivatedAbilities: LOWERED,
     grantedTriggeredAbilities: LOWERED,
     abilitiesSuppressedBy: LOWERED,

@@ -808,6 +808,15 @@ export type ScenarioTurnStructure = Omit<
  *    the permanent it lasts as long as (CR 611.2b, Tishana's Tidebinder);
  *    without one it does not end. One a static ability makes is not here: the
  *    rebuilt source makes it again.
+ *
+ * And the abilities a resolved effect GRANTED it with no duration:
+ *
+ *  - `abilityGrants` — CR 611.2a: each activated or triggered ability a
+ *    resolving ability granted (`grantedActivatedAbilities` /
+ *    `grantedTriggeredAbilities` rows with neither `auraId` nor `duration`:
+ *    Urza's Saga's chapters, an entry grant rider), in CR 613.7 timestamp
+ *    order, the template's card by name. A grant a static ability on the
+ *    battlefield makes is not here: the rebuilt source makes it again.
  */
 /** CR 205.4a — the `CardSupertype` union, member for member. */
 const scenarioSupertypeValidator = v.union(
@@ -957,6 +966,16 @@ export const scenarioCardOverlaysValidator = v.object({
             v.object({ source: v.optional(scenarioZoneObjectRefValidator) })
         )
     ),
+    abilityGrants: v.optional(
+        v.array(
+            v.object({
+                kind: v.union(v.literal("activated"), v.literal("triggered")),
+                card: v.string(),
+                abilityId: v.string(),
+                origin: v.optional(v.literal("card-abilities")),
+            })
+        )
+    ),
 });
 
 /**
@@ -1075,6 +1094,7 @@ export const scenarioCardTimestampsValidator = v.object({
     colorSets: v.optional(v.array(v.number())),
     control: v.optional(v.array(v.number())),
     abilityLosses: v.optional(v.array(v.number())),
+    abilityGrants: v.optional(v.array(v.number())),
 });
 
 /** See {@link scenarioCardTimestampsValidator}. */
@@ -4476,11 +4496,23 @@ export type ScenarioCardOverlays = {
     sourceTappedPT?: ScenarioSourceTappedPT[];
     enchantRestriction?: ScenarioEnchantRestriction;
     abilityLosses?: ScenarioAbilityLoss[];
+    abilityGrants?: ScenarioAbilityGrant[];
 };
 
 /** CR 613.1f — one "loses all abilities"; `source` is what it lasts as long
  *  as, absent when it does not end. */
 export type ScenarioAbilityLoss = { source?: ScenarioZoneObjectRef };
+
+/** CR 611.2a — one ability a resolved effect granted with no duration: the
+ *  template `abilityId` on the card named `card`, in that card's grant
+ *  templates (`triggeredGrantTemplates` for a triggered one), or in its own
+ *  `activatedAbilities` when `origin` is `"card-abilities"`. */
+export type ScenarioAbilityGrant = {
+    kind: "activated" | "triggered";
+    card: string;
+    abilityId: string;
+    origin?: "card-abilities";
+};
 
 /** CR 613.1b / 108.3 — the layer-2 control ledger a resolving ability left,
  *  rows in timestamp order, without their timestamps. */
@@ -6227,7 +6259,30 @@ function normalizeCardOverlays(raw: unknown): ScenarioCardOverlays | undefined {
         "abilityLosses",
         normalizeLedgerRows(raw.abilityLosses, normalizeAbilityLoss)
     );
+    set(
+        out,
+        "abilityGrants",
+        normalizeLedgerRows(raw.abilityGrants, normalizeAbilityGrant)
+    );
     return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** CR 611.2a — one stored no-duration ability grant. */
+function normalizeAbilityGrant(raw: unknown): ScenarioAbilityGrant | undefined {
+    if (!isRecord(raw)) return undefined;
+    if (raw.kind !== "activated" && raw.kind !== "triggered") return undefined;
+    if (typeof raw.card !== "string" || typeof raw.abilityId !== "string") {
+        return undefined;
+    }
+    const out: ScenarioAbilityGrant = {
+        kind: raw.kind,
+        card: raw.card,
+        abilityId: raw.abilityId,
+    };
+    if (raw.kind === "activated" && raw.origin === "card-abilities") {
+        out.origin = "card-abilities";
+    }
+    return out;
 }
 
 /** CR 113.1b — one stored player-granted ability. */
@@ -6705,6 +6760,7 @@ function normalizeCardTimestamps(
         "colorSets",
         "control",
         "abilityLosses",
+        "abilityGrants",
     ] as const) {
         const list = raw[key];
         if (!Array.isArray(list)) continue;
