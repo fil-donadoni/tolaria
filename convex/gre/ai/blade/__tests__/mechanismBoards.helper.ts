@@ -2808,7 +2808,7 @@ export const MECHANISM_BOARDS: BladeScenario[] = [
         note: "Issue #11125, right-hand half: only the spell in hand changed, to the {G}{G} Keen-Eyed Curator. Now the second green is the only pick that casts it.",
     },
     {
-        // CR 603.6a + CR 603.3d — Eternal Witness, a hand-written card whose
+        // CR 603.6a — Eternal Witness, a hand-written card whose
         // own enters trigger is a Trigger Descriptor (ADR 0182): "return
         // target card from your graveyard to your hand". The fourth Forest
         // casts the Llanowar Elves it returns in the same main phase, so the
