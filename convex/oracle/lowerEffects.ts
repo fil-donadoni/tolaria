@@ -3507,6 +3507,52 @@ function lowerDamageByPower(
     ]);
 }
 
+/**
+ * CR 120.4a — damage whose excess is dealt to the creature's controller
+ * instead: the damage sentence lowered as it stands, its one `dealDamage`
+ * carrying `excessToController`. Behind "If the creature you control has
+ * trample," the division is one arm of an `if` on the dealer, read as the
+ * damage is dealt; without the keyword the same damage is dealt undivided.
+ */
+function lowerExcessToController(
+    sentence: Extract<EffectSentenceIR, { kind: "deal-damage" }>,
+    walk: SentenceWalk,
+    site: SiteOptions
+): Lowered<EffectOp[]> {
+    const base = lowerSentenceBody(
+        { ...sentence, excessToController: undefined },
+        walk,
+        site
+    );
+    if (!base.ok) return base;
+    const damage = base.value[0];
+    if (
+        base.value.length !== 1 ||
+        damage?.op !== "dealDamage" ||
+        !("target" in damage.to)
+    )
+        return unlowerable(
+            "excess damage is divided on one creature target (CR 120.4a)"
+        );
+    const divided: EffectOp = { ...damage, excessToController: true };
+    if (sentence.excessToController === "always") return lowered([divided]);
+    if (damage.source === undefined)
+        return unlowerable(
+            '"the creature you control" names no dealer whose trample is read'
+        );
+    return lowered([
+        {
+            op: "if",
+            predicate: {
+                objectMatchesFilter: damage.source,
+                filter: { hasAbility: "trample" },
+            },
+            then: [divided],
+            else: [damage],
+        },
+    ]);
+}
+
 /** CR 608.2h — an Op that changes the ability's own source: `$source` by name,
  *  or a battlefield sweep the source may be a member of. */
 function actsOnSource(op: EffectOp): boolean {
@@ -4862,6 +4908,8 @@ function lowerSentenceBody(
             );
         }
         case "deal-damage": {
+            if (sentence.excessToController !== undefined)
+                return lowerExcessToController(sentence, walk, site);
             // CR 120.1 — a creature other than the source is the dealer.
             if (sentence.dealer !== undefined)
                 return lowerDamageByPower(
