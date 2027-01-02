@@ -288,6 +288,23 @@ describe("no-duration ability grants lower (CR 611.2a)", () => {
         expect(keys(rebuilt, rebuilt.players[0].id)).toEqual(liveKeys);
     });
 
+    it("a grant on a card in exile refuses by name: the spec places grants on the battlefield only", () => {
+        const { state, botId } = board([
+            { name: "Lightning Bolt", owner: "me", zone: "exile" },
+        ]);
+        const bolt = state.players[0].exile.find(
+            (c) => cardNameOf(c) === "Lightning Bolt"
+        )!;
+        bolt.grantedActivatedAbilities = [
+            {
+                sourceCardId: getCardByName(SAGA).id,
+                abilityId: MANA,
+                seq: allocStaticTimestamp(state),
+            },
+        ];
+        expect(uncaptured(state, botId)).toContain("grantedActivatedAbilities");
+    });
+
     it("a stored spec without the field normalizes and rebuilds unchanged", () => {
         const { state, botId } = board([{ name: SAGA, owner: "me" }]);
         const { spec } = specFromState(state, { mySeatId: botId });
