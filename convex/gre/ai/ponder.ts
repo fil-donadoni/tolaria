@@ -29,6 +29,7 @@
 import type { PublicGameState } from "../../gameProjections";
 import type { DeckKnowledgeBySeat } from "../deckKnowledge";
 import { actedSeatFor } from "../expectedInput";
+import { suspendedLandIsHidden } from "../playLand";
 import {
     adoptPonderRoot,
     createPonderSearch,
@@ -100,7 +101,8 @@ export type PonderSession = {
 /** Start pondering the human's decision `message.state`: re-root the
  *  keeper's tree there (or a fresh one) and hand back the session that grows
  *  it, or `null` when there is nothing to ponder — the position is the
- *  Bot's to answer (a consult is coming), or nobody's. Never throws on a
+ *  Bot's to answer (a consult is coming), or nobody's, or the human's choice
+ *  is about a land the Bot cannot see. Never throws on a
  *  position it cannot ponder; a throw from the projection adapter is the
  *  caller's to swallow (`null` is then the same answer). */
 export function startPonder(
@@ -112,6 +114,7 @@ export function startPonder(
     // The Bot answers here — for its own seat, or one it controls (CR 724.5):
     // that is a consult's decision, never a ponder's.
     if (actedSeatFor(position, botId) !== null) return null;
+    if (suspendedLandIsHidden(position)) return null;
 
     const catalogue = keeper.catalogue();
     const previous = keeper.kept;
