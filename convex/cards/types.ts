@@ -6728,6 +6728,10 @@ export interface SpellContext {
              *  resolving spell is its own source and has not "left the
              *  battlefield"). Absent = no guard. */
             untilEvent?: ExileUntilEvent;
+            /** CR 607.2a / 400.7 — the return is a printed ability linked to
+             *  this exile, with no duration: a source already gone still
+             *  exiles the card but arms no return. Default `false`. */
+            linkedReturn?: boolean;
         }
     ) => string | null;
     /** CR 603.7a / ADR 0028 — return every exile-and-return bundle held by
@@ -21622,6 +21626,12 @@ export type EffectOp =
           returnTapped?: boolean;
           includeAttachments?: boolean;
           noteCounters?: boolean;
+          /** CR 610.3b — default `true`: "exile … until this leaves the
+           *  battlefield", so a source already gone exiles nothing. `false`
+           *  is the printed CR 607.2a pair ("exile target creature" + "return
+           *  the exiled card"), which has no duration: a source already gone
+           *  still exiles the card, for good (CR 400.7). */
+          untilLeaves?: boolean;
           /** CR 607.2a — the exiled host is "exiled with" the source for a
            *  linked ability of it to read (`exiledWithSource`): "exile up to
            *  one target creature until …" beside "… a copy of a creature card

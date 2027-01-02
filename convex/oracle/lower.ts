@@ -2143,12 +2143,16 @@ export function lowerCard(
             fragment: "Read ahead",
         };
     // CR 610.3 — an "until" exile's return is owed by the whole card, never
-    // printed on a line; a printed CR 607.2a return is refused (`linkExile.ts`).
+    // printed on a line; a printed CR 607.2a return links to the card's one
+    // exile instruction, with no duration (`linkExile.ts`).
     const link = linkExileAndReturn(
         [
-            ...acc.triggerDescriptors.map((a) => a.effects),
-            ...acc.chapterAbilities.map((a) => a.effects),
-            ...acc.activatedAbilities.map((a) => a.effects ?? []),
+            ...acc.triggerDescriptors,
+            ...acc.chapterAbilities,
+            ...acc.activatedAbilities.map((a) => ({
+                effects: a.effects ?? [],
+                targetRequirement: a.targetRequirement,
+            })),
         ],
         [
             ...acc.grantTemplates.map((a) => a.effects ?? []),

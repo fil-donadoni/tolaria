@@ -5935,6 +5935,8 @@ const OP_SCHEMAS: OpSchemaTable = {
             returnTapped: isBoolean,
             includeAttachments: isBoolean,
             noteCounters: isBoolean,
+            // CR 610.3b — `false` drops the duration (the printed pair).
+            untilLeaves: isBoolean,
             // CR 607.2a — stamp the host for a linked "exiled with" reader.
             linkToSource: isBoolean,
             // CR 608.2h — the exiled object's last-known information.
