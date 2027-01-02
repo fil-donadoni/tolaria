@@ -3,6 +3,7 @@
 // the page that comes back.
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { getFunctionName, type FunctionReference } from "convex/server";
 import type { PendingChoice, Player } from "~/types/game";
 import { renderWithBoardContext } from "~/lib/testing/board-context";
 import PendingChoicePrompt from "~/components/board/pending-choice-prompt";
@@ -22,7 +23,10 @@ import { expandState, splitCompactState } from "@convex/gre/serialize";
 import { resolveTopOfStack, type GameState } from "@convex/gre/state";
 
 const { mutationSpy } = vi.hoisted(() => ({ mutationSpy: vi.fn() }));
-vi.mock("convex/react", () => ({ useMutation: () => mutationSpy }));
+vi.mock("convex/react", () => ({
+    useMutation: (ref: FunctionReference<"mutation">) => (args: unknown) =>
+        mutationSpy(getFunctionName(ref), args),
+}));
 
 /** The game as the server holds it between two requests: the documents
  *  `saveGameState` writes, read back. */
@@ -99,7 +103,11 @@ it("asks for the name again after a reload, and the answer resolves the spell", 
     fireEvent.change(nameField(), { target: { value: "grizzly bears" } });
     fireEvent.click(screen.getByRole("button", { name: "Name it" }));
     await waitFor(() => expect(mutationSpy).toHaveBeenCalledTimes(1));
-    const [args] = mutationSpy.mock.calls[0] as [SubmitNameCardArgs];
+    const [mutation, args] = mutationSpy.mock.calls[0] as [
+        string,
+        SubmitNameCardArgs,
+    ];
+    expect(mutation).toBe("game:submitNameCard");
     applyNameCardSubmit(server, args);
     expect(server.pendingChoices ?? []).toEqual([]);
     expect(server.stack).toEqual([]);
