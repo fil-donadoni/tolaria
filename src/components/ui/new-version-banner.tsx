@@ -11,7 +11,7 @@ import {
 /**
  * "A new version is out" (issue #15646): this tab was open across a release
  * and a file of its build is gone (`~/lib/stale-build`). Mounted once at the
- * router root, like `OfflineBanner`. The player reloads, never the page: a
+ * router root, like `OfflineBanner`. The notice never reloads by itself: a
  * game is saved on the server, but a choice in progress is not.
  */
 export default function NewVersionBanner() {

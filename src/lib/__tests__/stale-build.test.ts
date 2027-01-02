@@ -11,6 +11,8 @@ import {
     resetStaleBuildForTests,
     watchPreloadErrors,
 } from "../stale-build";
+import { resampleFace, type ResampleWorker } from "../faceBitmaps";
+import { loadFullCatalogue } from "../fullCatalogue";
 import { fetchJsonAsset } from "../fetchJsonAsset";
 import { receiveWorkerError } from "../diagnostics/handled-errors";
 import { WORKER_ERROR } from "../diagnostics/worker-errors";
@@ -133,6 +135,27 @@ describe("who notes a failure", () => {
         await expect(
             fetchJsonAsset("/assets/shard-x.json", "compiled shard")
         ).rejects.toThrow();
+        await vi.waitFor(() => expect(hasNewerBuild()).toBe(true));
+    });
+});
+
+describe("who notes a failure: the other build files", () => {
+    it("the Full Catalogue", async () => {
+        serve(shell(NEW));
+        await expect(loadFullCatalogue()).rejects.toThrow();
+        await vi.waitFor(() => expect(hasNewerBuild()).toBe(true));
+    });
+
+    it("the face Worker's script", async () => {
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        serve(shell(NEW));
+        const worker: ResampleWorker = {
+            postMessage: () => worker.onerror?.({}),
+            onmessage: null,
+            onerror: null,
+            terminate: () => {},
+        };
+        await resampleFace("https://art.test/a.jpg", 10, 10, () => worker);
         await vi.waitFor(() => expect(hasNewerBuild()).toBe(true));
     });
 });
